@@ -119,7 +119,14 @@ curso (parâmetro do handler), nunca persistido.
 > **OP-xx#E2 = 18 · CALC-xx#E2 = 8.** Cobertura: **E2-T03** (mapeamento) — estrutura de OP-E2-01;
 > **E2-T04** (`service`) — `OP-E2-01, 02, 13, 14, 17, 18`; **E2-T05** (`operation`) —
 > `OP-E2-03..08, 10..12, 15`; **E9** — `OP-E2-09` e montagens (d)/(e) do OP-E2-12; **E10** — montagem (c).
-> **CALC** e **`OP-E2-16`** (movida em 2026-10-21) → **`E2-T08`** (`parity`, adicionada na rodada do gate). Golden `origem=legado` executando o
+> **CALC** e **`OP-E2-16`** (movida em 2026-10-21) → **`E2-T08`** (`parity`, adicionada na rodada do gate).
+> **E2-T08 (2026-10-21):** golden `origem=legado` gerados executando o código legado em .NET Framework 4
+> (`specs/modulos/MOD-05/golden/legado/GeradorGoldenE2.cs` → `tests/.../E2/golden/CALC-E2-*.csv`, 72 casos) — **nenhuma
+> divergência**. Confirmados no legado: total do fechamento sem arredondamento (Q1); Situacao = 1 com diferença
+> arredondada 0 (`0.004`); lançamento com origem = destino atualiza os dois lados (comparação por referência);
+> domínio padrão só com cartão não entra no recálculo (fica zerado). Para testar o código real, o cálculo dos
+> lançamentos (CALC-E2-08) foi extraído para `LanctoPeriodoCalculadora`, usada pelos handlers do E2-T05, e o da
+> linha do resumo para `FechamentoPeriodoService.CalcularForma`. Golden `origem=legado` executando o
 > código legado (sem base de homologação — DÚVIDA-R3), como no E3-T09.
 
 ## `#E3` — Caixa e Banco (E3-T01)

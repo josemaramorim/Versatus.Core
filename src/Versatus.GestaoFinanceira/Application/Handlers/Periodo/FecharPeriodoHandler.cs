@@ -147,10 +147,11 @@ public class FecharPeriodoHandler(
             })]);
         }
 
-        // Demais formas: Valor = ValorCalculado (ValorInformado = ValorConferencia não é coluna); dinheiro vai
-        // para o caixa do domínio de destino.
-        var lancto = Novo(forma.TipoFormaPagto, forma.ValorCalculado);
-        if (forma.TipoFormaPagto == FormaPagtoTipo.Dinheiro)
+        // Demais formas — CALC-E2-08: Valor = ValorCalculado (ValorInformado = ValorConferencia não é coluna);
+        // dinheiro vai para o caixa do domínio de destino.
+        var valor = LanctoPeriodoCalculadora.Calcular(StatusDominioFinanceiro.Fechamento, 0m, 0m, [forma]).Single();
+        var lancto = Novo(valor.Forma, valor.Valor);
+        if (valor.Caixa == CaixaLanctoPeriodo.Destino)
             lancto.IdCaixaBanco = destino.IdCaixaBanco;
 
         return Result<IReadOnlyList<DominioPeriodoLacto>>.Ok([lancto]);

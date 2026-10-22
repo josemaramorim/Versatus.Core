@@ -55,6 +55,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<DominioPeriodoLactoService>();
         services.AddScoped<DominioPeriodoFormaPagtoService>();
         services.AddScoped<FechamentoPeriodoService>();
+
+        // E2 — recálculo do saldo do domínio (E2-T08, OP-E2-16)
+        services.AddScoped<IRecalculoSaldoDominioConsulta, RecalculoSaldoDominioConsulta>();
+        services.AddScoped<SaldoDominioService>();
         services.AddScoped<AbrirPeriodoHandler>();
         services.AddScoped<FecharPeriodoHandler>();
         services.AddScoped<SuprimentoDinheiroHandler>();

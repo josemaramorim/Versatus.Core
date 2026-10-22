@@ -79,6 +79,15 @@ public interface IParametroFinanceiroEscrita
     Task MarcarPerfilUsaDominioAsync(int idPerfil, CancellationToken cancellationToken = default);
 }
 
+/// <summary>
+/// Consulta do recálculo do saldo do domínio (SaldoDominioFormaHelper.GetFiltroRecalculoSaldo — 383-432): por
+/// domínio da filial com período aberto, SUM(CREDITO − DEBITO) da view de resumo por grupo de forma.
+/// </summary>
+public interface IRecalculoSaldoDominioConsulta
+{
+    Task<IReadOnlyList<Versatus.GestaoFinanceira.Domain.Services.LinhaRecalculoSaldo>> ListarAsync(CancellationToken cancellationToken = default);
+}
+
 /// <summary>Resumo por forma de pagamento do período (view VWRESUMODOMINIOPERIODOFORMAPAGTO).</summary>
 public interface IResumoFormaPagtoConsulta
 {

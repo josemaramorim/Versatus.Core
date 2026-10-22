@@ -59,14 +59,14 @@ public class SuprimentoDinheiroHandler(
         RegistrarAlteracao(periodo);
         await Periodos.SaveChangesAsync(cancellationToken);
 
-        var lancto = LanctoDinheiro(LanctoDominioPeriodoTipo.Suprimento, logado.IdDominioPeriodo, destino.IdDominioPeriodo,
-            destino.IdCaixaBanco, comando.Valor);
-        var gravado = await Lanctos.GravarAsync(lancto, StatusDominioFinanceiro.SuprimentoDinheiro, cancellationToken);
+        var (gravado, lanctos) = await GravarLanctosDinheiroAsync(StatusDominioFinanceiro.SuprimentoDinheiro, LanctoDominioPeriodoTipo.Suprimento,
+            comando.Valor, logado.SaldoDinheiro ?? 0m, logado.IdDominioPeriodo, destino.IdDominioPeriodo, logado.IdCaixaBanco, destino.IdCaixaBanco,
+            cancellationToken);
         if (!gravado.IsValid)
             return Result<int>.Fail([.. gravado.Errors]);
 
         await transacao.CommitAsync(cancellationToken);
-        return Result<int>.Ok(lancto.IdDominioPeriodoLacto);
+        return Result<int>.Ok(lanctos.Single().IdDominioPeriodoLacto);
     }
 
     private async Task<ValidationResult> ValidarAsync(SuprimentoDinheiroCommand comando, Domain.Dominio.Dominio logado, CancellationToken cancellationToken)

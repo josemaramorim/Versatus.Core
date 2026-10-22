@@ -234,6 +234,7 @@
 - **Cobre:** todas as `CALC-xx#E2` + `OP-E2-16` (movida do E2-T04 em 2026-10-21); RN-05-005, RN-05-013.
 - **Constituição:** Artigo IX.3.
 - **Adicionada no gate E2 (2026-10-05)** — V4: toda `CALC` precisa de tarefa `parity`.
+- **Implementado (2026-10-21):** `GeradorGoldenE2.cs` (cópia literal do legado, compilado com `csc.exe` do .NET Framework 4) → 8 CSV / 72 casos, sem divergência; `FechamentoParityTests`, `SaldoDominioParityTests`, `LanctoPeriodoParityTests`. Código novo: `FechamentoPeriodoService.CalcularTotalDetalhe` (CALC-E2-04) e `CalcularForma`, `SaldoDominioCalculadora.Recalcular` (CALC-E2-07), `LanctoPeriodoCalculadora` (CALC-E2-08, agora usada pelos handlers) e `SaldoDominioService.RecalcularAsync` (OP-E2-16) com a porta `IRecalculoSaldoDominioConsulta` (adapter SQL com as 3 consultas do legado; SUM nulo vira 0 — no legado quebrava).
 - **Branch:** `feat/mod-05-e2-paridade` · **Commit:** `test(mod-05): paridade do fechamento e saldo do domínio (E2-T08)` · **Depende de:** E2-T04
 
 ---

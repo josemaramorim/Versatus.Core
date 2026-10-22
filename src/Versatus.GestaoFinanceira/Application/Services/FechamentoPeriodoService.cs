@@ -10,10 +10,16 @@ namespace Versatus.GestaoFinanceira.Application.Services;
 // CalcularTotalFormasPagto 972-989, RetornarChequesFechamentoPeriodo 995-1005), DominioUtil.ListarFormasPagto,
 // ResumoPeriodoFormaPagtoConsulta.cs (Saldo, ValorCalculado, ValorConferencia, GetValorInformado) e
 // FechamentoCaixaBase.Diferenca (308-317). Transcrito sem refatorar (Regra 5).
-// Cobre: OP-E2-15 · CALC-E2-01, CALC-E2-02, CALC-E2-03 (golden de paridade: E2-T08).
+// + DominioPeriodoFechamentoDetalhe.CalcularTotalFormaPagtoFechamento (90-108).
+// Cobre: OP-E2-15 · CALC-E2-01..04 (golden de paridade: E2-T08 — tests/.../E2/FechamentoParityTests.cs).
 
 /// <summary>Quantidade/valor informados pelo usuário para uma forma, na conferência do fechamento.</summary>
 public sealed record FormaInformada(FormaPagtoTipo TipoForma, int Quantidade, decimal ValorInformado);
+
+/// <summary>Linha da contagem do fechamento (DominioPeriodoFechamentoDetalhe): moeda × quantidade ou cheque recebido.</summary>
+/// <param name="MoedaQtde">Dinheiro: valor da moeda/cédula. Cheque recebido: não usado.</param>
+/// <param name="ValorQtde">Dinheiro: quantidade de moedas/cédulas. Cheque recebido: valor do cheque.</param>
+public sealed record DetalheFechamento(FormaPagtoTipo TipoForma, decimal MoedaQtde, decimal ValorQtde);
 
 /// <summary>Formas do fechamento, divergentes e totais (sem arredondamento — Q1).</summary>
 public sealed record FechamentoPeriodo(IReadOnlyList<FormaFechamentoPeriodo> Formas, IReadOnlyList<FormaFechamentoPeriodo> Divergentes,
@@ -42,16 +48,8 @@ public class FechamentoPeriodoService(IResumoFormaPagtoConsulta resumos, ICheque
 
         foreach (var l in linhas)
         {
-            var forma = new FormaFechamentoPeriodo
-            {
-                IdDominioPeriodo = l.IdDominioPeriodo,
-                Descricao = l.Descricao,
-                TipoFormaPagto = l.TipoFormaPagto,
-                Credito = l.Credito,
-                Debito = l.Debito,
-                Saldo = ArredondamentoFinanceiro.Arredondar((l.Credito ?? 0m) - (l.Debito ?? 0m), 2),
-            };
-            forma.ValorCalculado = forma.TipoFormaPagto == FormaPagtoTipo.ChequeEmpresa ? folhas : forma.Saldo;
+            porForma.TryGetValue(l.TipoFormaPagto, out var informada);
+            var forma = CalcularForma(l, folhas, informada?.Quantidade ?? 0, informada?.ValorInformado ?? 0m);
 
             // CarregarListaFormaPagto: sem saldo (exceto cheque emitido) ou cheque emitido sem folhas → fora.
             if (forma.Saldo == 0 && forma.TipoFormaPagto != FormaPagtoTipo.ChequeEmpresa)
@@ -59,14 +57,6 @@ public class FechamentoPeriodoService(IResumoFormaPagtoConsulta resumos, ICheque
             if (forma.TipoFormaPagto == FormaPagtoTipo.ChequeEmpresa && forma.ValorCalculado == 0)
                 continue;
 
-            if (porForma.TryGetValue(forma.TipoFormaPagto, out var informada))
-            {
-                forma.Quantidade = informada.Quantidade;
-                forma.ValorInformado = informada.ValorInformado;
-            }
-
-            forma.ValorConferencia = CalcularValorConferencia(forma);
-            AplicarDiferenca(forma);
             formas.Add(forma);
         }
 
@@ -74,6 +64,29 @@ public class FechamentoPeriodoService(IResumoFormaPagtoConsulta resumos, ICheque
         var divergentes = formas.Where(f => ListarFormasPagto(f.TipoFormaPagto) && f.Diferenca != 0).ToList();
 
         return Result<FechamentoPeriodo>.Ok(new FechamentoPeriodo(formas, divergentes, totalCalculado, totalConferencia));
+    }
+
+    /// <summary>
+    /// CALC-E2-02/03 — uma linha do resumo: Saldo = Arredondar(Credito − Debito, 2); ValorCalculado (ChequeEmpresa =
+    /// quantidade de folhas do período); ValorConferencia com o informado; Diferenca e Situacao.
+    /// </summary>
+    public static FormaFechamentoPeriodo CalcularForma(ResumoFormaPagto linha, int folhasTalao, int quantidade, decimal valorInformado)
+    {
+        var forma = new FormaFechamentoPeriodo
+        {
+            IdDominioPeriodo = linha.IdDominioPeriodo,
+            Descricao = linha.Descricao,
+            TipoFormaPagto = linha.TipoFormaPagto,
+            Credito = linha.Credito,
+            Debito = linha.Debito,
+            Saldo = ArredondamentoFinanceiro.Arredondar((linha.Credito ?? 0m) - (linha.Debito ?? 0m), 2),
+            Quantidade = quantidade,
+            ValorInformado = valorInformado,
+        };
+        forma.ValorCalculado = forma.TipoFormaPagto == FormaPagtoTipo.ChequeEmpresa ? folhasTalao : forma.Saldo;
+        forma.ValorConferencia = CalcularValorConferencia(forma);
+        AplicarDiferenca(forma);
+        return forma;
     }
 
     /// <summary>DominioUtil.ListarFormasPagto — formas que entram na conferência.</summary>
@@ -96,6 +109,30 @@ public class FechamentoPeriodoService(IResumoFormaPagtoConsulta resumos, ICheque
         var dif = forma.ValorConferencia - forma.ValorCalculado;
         forma.Situacao = dif != 0 ? 1 : 0;
         forma.Diferenca = ArredondamentoFinanceiro.Arredondar(dif, 2);
+    }
+
+    /// <summary>
+    /// CALC-E2-04 — DominioPeriodoFechamentoDetalhe.CalcularTotalFormaPagtoFechamento: acumula sobre os totais
+    /// recebidos (não zera). Cheque recebido: +1 e + valor. Dinheiro: + Convert.ToInt32(quantidade) (arredonda
+    /// para o par) e + Arredondar(moeda × Convert.ToInt32(quantidade), 2).
+    /// </summary>
+    public static (int TotalQtde, decimal TotalValor) CalcularTotalDetalhe(int totalQtde, decimal totalValor, IEnumerable<DetalheFechamento> linhas)
+    {
+        foreach (var linha in linhas)
+        {
+            if (linha.TipoForma == FormaPagtoTipo.ChequeCliente)
+            {
+                totalQtde++;
+                totalValor += linha.ValorQtde;
+                continue;
+            }
+
+            var quantidade = Convert.ToInt32(linha.ValorQtde);
+            totalQtde += quantidade;
+            totalValor += ArredondamentoFinanceiro.Arredondar(linha.MoedaQtde * quantidade, 2);
+        }
+
+        return (totalQtde, totalValor);
     }
 
     /// <summary>

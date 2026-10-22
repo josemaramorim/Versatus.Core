@@ -36,6 +36,12 @@ public interface IDominioPeriodoRepository : IRepositorio<DominioPeriodo>
 
     void RemoverFormaPagto(DominioPeriodoFormaPagto forma);
 
+    /// <summary>
+    /// Recálculo (OP-E2-16): zera SALDO/SALDODINHEIRO/SALDOCHEQUERECEBIDO/SALDOCARTAO de todos os domínios da filial
+    /// (SaldoDominioFormaHelper.ReiniciarSaldo) e grava os recalculados (UpdateSaldoDominio).
+    /// </summary>
+    Task RedefinirSaldosAsync(IReadOnlyDictionary<int, SaldoDominioRecalculado> saldos, int idFilial, CancellationToken cancellationToken = default);
+
     /// <summary>Soma os ajustes em FINDOMINIO.SALDO e na coluna da forma (nulo conta como 0).</summary>
     Task AplicarSaldoAsync(IReadOnlyList<AjusteSaldoDominio> ajustes, int idFilial, CancellationToken cancellationToken = default);
 }

@@ -53,6 +53,19 @@ public class DominioPeriodoRepository(GestaoFinanceiraDbContext context, GestaoF
 
     public void RemoverFormaPagto(DominioPeriodoFormaPagto forma) => Context.DominioPeriodoFormasPagto.Remove(forma);
 
+    public async Task RedefinirSaldosAsync(IReadOnlyDictionary<int, SaldoDominioRecalculado> saldos, int idFilial,
+        CancellationToken cancellationToken = default)
+    {
+        foreach (var dominio in await Context.Dominios.Where(d => d.IdFilial == idFilial).ToListAsync(cancellationToken))
+        {
+            var s = saldos.TryGetValue(dominio.IdDominio, out var recalculado) ? recalculado : new SaldoDominioRecalculado(0m, 0m, 0m, 0m);
+            dominio.Saldo = s.Saldo;
+            dominio.SaldoDinheiro = s.SaldoDinheiro;
+            dominio.SaldoChequeRecebido = s.SaldoChequeRecebido;
+            dominio.SaldoCartao = s.SaldoCartao;
+        }
+    }
+
     public async Task AplicarSaldoAsync(IReadOnlyList<AjusteSaldoDominio> ajustes, int idFilial, CancellationToken cancellationToken = default)
     {
         foreach (var ajuste in ajustes)

@@ -1,0 +1,10 @@
+caso;tipo;credito;debito;folhasTalao;quantidade;valorInformado;saldo;valorCalculado;valorConferencia;origem
+dinheiro;122;300;50;0;0;240;250;250;240;legado
+meio_centavo_2_675;122;2.675;0;0;0;2.68;2.68;2.68;2.68;legado
+meio_centavo_1_005;124;1.005;0;0;0;1;1.01;1.01;1;legado
+negativo;122;10;20.555;0;0;-10.55;-10.56;-10.56;-10.55;legado
+cheque_empresa_quantidade;123;0;0;3;2;999;0;3;2;legado
+deposito_nao_listavel;256;40;0;0;0;10;40;40;40;legado
+credito_nao_listavel;236;15.5;0.25;0;0;0;15.25;15.25;15.25;legado
+cartao;125;99.995;0;0;1;100;100;100;100;legado
+zeros;122;0;0;0;0;0;0;0;0;legado

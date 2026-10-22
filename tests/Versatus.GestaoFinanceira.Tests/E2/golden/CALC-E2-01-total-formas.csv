@@ -1,0 +1,10 @@
+caso;formas;totalCalculado;totalConferencia;origem
+simples;122:100.10:99.90|124:50.05:50.05;150.15;149.95;legado
+cheque_empresa_fora;122:10:10|123:3:2;10;10;legado
+ruido_double;122:0.1:0.1|125:0.2:0.2|124:0.3:0.3;0.6;0.6;legado
+sem_arredondar_meio_centavo;122:10.005:10.004;10.005;10.004;legado
+tres_casas;122:1.333:1.334|126:2.667:2.666;4;4;legado
+negativos;122:-5.5:-5.5|125:1.25:1;-4.25;-4.5;legado
+vazio;;0;0;legado
+so_cheque_empresa;123:7:7;0;0;legado
+muitas_parcelas;122:0.01:0.01|122:0.01:0.01|122:0.01:0.01|122:0.01:0.01|122:0.01:0.01|122:0.01:0.01|122:0.01:0.01|122:0.01:0.01|122:0.01:0.01|122:0.01:0.01;0.10;0.10;legado

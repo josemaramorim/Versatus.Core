@@ -52,14 +52,10 @@ public class AbrirPeriodoHandler(
         // DominioPeriodo.ExecutarPersistir: o período novo, depois os lançamentos com o destino = período novo.
         var periodo = await CriarPeriodoAsync(destino.IdDominio, cancellationToken);
 
-        if (comando.Valor != 0)
-        {
-            var lancto = LanctoDinheiro(LanctoDominioPeriodoTipo.Abertura, origem.IdDominioPeriodo, periodo.IdDominioPeriodo,
-                destino.IdCaixaBanco, comando.Valor);
-            var gravado = await Lanctos.GravarAsync(lancto, StatusDominioFinanceiro.Abertura, cancellationToken);
-            if (!gravado.IsValid)
-                return Result<int>.Fail([.. gravado.Errors]);
-        }
+        var (gravado, _) = await GravarLanctosDinheiroAsync(StatusDominioFinanceiro.Abertura, LanctoDominioPeriodoTipo.Abertura, comando.Valor,
+            origem.SaldoDinheiro ?? 0m, origem.IdDominioPeriodo, periodo.IdDominioPeriodo, origem.IdCaixaBanco, destino.IdCaixaBanco, cancellationToken);
+        if (!gravado.IsValid)
+            return Result<int>.Fail([.. gravado.Errors]);
 
         await AtualizarPonteiroAsync(destino.IdDominio, periodo.IdDominioPeriodo, cancellationToken);
         await transacao.CommitAsync(cancellationToken);

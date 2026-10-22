@@ -289,6 +289,32 @@ public class PadraoELanctoOperationTests
         (await c.ReadContext.Dominios.SingleAsync(d => d.IdDominio == 2)).SaldoDinheiro.Should().Be(0m);
     }
 
+    // ======================= Recálculo do saldo do domínio (OP-E2-16) ==============================
+
+    [Fact]
+    public async Task OP_E2_16_Recalculo_ZeraTodosEGravaOsSaldosDosPeriodosAbertos()
+    {
+        using var c = new CenarioE2();
+        c.Parametro("DOMINIOPADRAO", "1");
+        var padrao = CenarioE2.NovoDominio(1, usuarios: 9);
+        padrao.Saldo = padrao.SaldoDinheiro = padrao.SaldoCartao = 999m;
+        var comum = CenarioE2.NovoDominio(2, usuarios: CenarioE2.Usuario);
+        comum.Saldo = comum.SaldoChequeRecebido = 555m;
+        await c.SemearAsync(padrao, comum, CenarioE2.NovoDominio(3, usuarios: 7));
+        c.Recalculo.Setup(x => x.ListarAsync(It.IsAny<CancellationToken>())).ReturnsAsync([
+            new LinhaRecalculoSaldo(1, FormaPagtoTipo.Dinheiro, 300m),
+            new LinhaRecalculoSaldo(1, FormaPagtoTipo.CartaoCredito, 20m),
+            new LinhaRecalculoSaldo(3, FormaPagtoTipo.ChequeCliente, 12.5m),
+        ]);
+
+        await c.SaldoDominioService().RecalcularAsync();
+
+        var dominios = await c.ReadContext.Dominios.ToDictionaryAsync(d => d.IdDominio);
+        (dominios[1].Saldo, dominios[1].SaldoDinheiro, dominios[1].SaldoCartao).Should().Be((300m, 300m, 0m), "o padrão ignora o cartão");
+        (dominios[2].Saldo, dominios[2].SaldoChequeRecebido).Should().Be((0m, 0m), "sem linha na consulta, zera");
+        (dominios[3].Saldo, dominios[3].SaldoChequeRecebido).Should().Be((12.5m, 12.5m));
+    }
+
     // ======================= Carga do fechamento (OP-E2-15) =========================================
 
     [Fact]
