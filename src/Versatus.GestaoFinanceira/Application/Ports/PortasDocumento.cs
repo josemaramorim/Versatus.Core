@@ -1,4 +1,5 @@
 using Versatus.Framework.Validation;
+using Versatus.GestaoFinanceira.Application.Bases;
 using Versatus.GestaoFinanceira.Domain.Documentos;
 using Versatus.SharedKernel.Enums;
 
@@ -32,6 +33,12 @@ public interface ICadastroDocumentoConsulta
 
     /// <summary>GLOCONDICAOPAGAMENTO.IDDISPONIBILIDADE.</summary>
     Task<CondicaoPagamentoInfo?> ObterCondicaoPagamentoAsync(int idCondicaoPagamento, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// GLOCONDICAOPAGAMENTO + GLOCONDICAOPAGTOREGRA: a condição no que a parcela usa (VAL-E1-13..22). As regras
+    /// parceladas só vêm na condição do tipo Parcelada (CondicaoPagamento.RetornarParceladaLista:338-343).
+    /// </summary>
+    Task<CondicaoParcelamento?> ObterCondicaoParcelamentoAsync(int idCondicaoPagamento, CancellationToken cancellationToken = default);
 
     /// <summary>GLOCLIENTE + GLOCLIENTEFILIAL da filial do contexto (Cliente.ClienteFilial).</summary>
     Task<ClienteFinanceiroInfo?> ObterClienteAsync(int idCliente, CancellationToken cancellationToken = default);

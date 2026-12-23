@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Versatus.AcessoGlobal.Domain.Repositories;
 using Versatus.Framework.Context;
 using Versatus.Framework.Validation;
+using Versatus.GestaoFinanceira.Application.Bases;
 using Versatus.GestaoFinanceira.Application.Ports;
 using Versatus.GestaoFinanceira.Domain.Documentos;
 using Versatus.GestaoFinanceira.Domain.Services;
@@ -14,7 +15,9 @@ namespace Versatus.GestaoFinanceira.Infrastructure.Repositories;
 // IDGLOTIPOOPERACAO, DESCRICAO), GLOENTIDADE (IDGLOENTIDADE, CLIENTE, FORNECEDOR, INSTITUICAOFINANCEIRA),
 // GLOTIPODOCUMENTO (IDGLOTIPODOCUMENTO, DESCRICAO, SEQUENCIAL, IDDISPONIBILIDADE),
 // GLOCONDICAOPAGAMENTO (IDGLOCONDICAOPAGAMENTO, IDDISPONIBILIDADE), GLOCLIENTE (IDGLOCLIENTE,
-// ITEMFINANCEIROPADRAO), GLOCLIENTEFILIAL (IDGLOCLIENTE, IDGLOFILIAL, IDGLOPORTADOR),
+// ITEMFINANCEIROPADRAO), GLOCONDICAOPAGAMENTO (IDTIPOCONDICAOPAGTO, ALTERAPARCELAS, ALTERANROPARCELA,
+// PRIMEIRAPARCELAAVISTA, IDPARCELAARREDONDAMENTO), GLOCONDICAOPAGTOREGRA (IDGLOCONDICAOPAGAMENTOREGRA,
+// IDGLOCONDICAOPAGAMENTO, NUMEROPARCELA, DIASLIBERADO, PERCENTUALDIVISAO, PERCENTUALVALORMINIMO), GLOCLIENTEFILIAL (IDGLOCLIENTE, IDGLOFILIAL, IDGLOPORTADOR),
 // GLOOPERACAOMOVIMENTOCARTAO (IDGLOOPERACAO, IDFINITEMFINANCEIRO), FINITEMFINANCEIRO
 // (IDFINITEMFINANCEIRO, DESCRICAO, IDCALCULO, PADRAO), FINITEMFINANCEIROOPERACAO
 // (IDFINITEMFINANCEIRO, IDGLOOPERACAO), GLOTIPOENUMERADO (IDGLOTIPOENUMERADO, DESCRICAO).
@@ -68,6 +71,36 @@ public class CadastroDocumentoConsulta(GestaoFinanceiraReadDbContext readContext
             """).ToListAsync(cancellationToken)).FirstOrDefault();
 
         return linha is null ? null : new CondicaoPagamentoInfo(linha.IdCondicaoPagamento, (Disponibilidade?)linha.IdDisponibilidade);
+    }
+
+    public async Task<CondicaoParcelamento?> ObterCondicaoParcelamentoAsync(int idCondicaoPagamento, CancellationToken cancellationToken = default)
+    {
+        var condicao = (await readContext.Database.SqlQuery<CondicaoParcelamentoLinha>($"""
+            SELECT IDGLOCONDICAOPAGAMENTO AS IdCondicaoPagamento, IDTIPOCONDICAOPAGTO AS IdTipoCondicaoPagto,
+                   ALTERAPARCELAS AS AlteraParcelas, ALTERANROPARCELA AS AlteraNroParcela,
+                   PRIMEIRAPARCELAAVISTA AS PrimeiraParcelaAVista, IDPARCELAARREDONDAMENTO AS IdParcelaArredondamento
+            FROM GLOCONDICAOPAGAMENTO WHERE IDGLOCONDICAOPAGAMENTO = {idCondicaoPagamento}
+            """).ToListAsync(cancellationToken)).FirstOrDefault();
+        if (condicao is null)
+            return null;
+
+        var tipo = (CondicaoPagtoTipo?)condicao.IdTipoCondicaoPagto;
+        IReadOnlyList<RegraParcelada> parceladas = [];
+        if (tipo == CondicaoPagtoTipo.Parcelada)
+        {
+            // Ordem da lista do legado: a do RetornarLista (chave da tabela) — DÚVIDA-E4-10.
+            var regras = await readContext.Database.SqlQuery<RegraLinha>($"""
+                SELECT IDGLOCONDICAOPAGAMENTOREGRA AS IdRegra, NUMEROPARCELA AS NumeroParcela, DIASLIBERADO AS DiasLiberado,
+                       PERCENTUALDIVISAO AS PercentualDivisao, PERCENTUALVALORMINIMO AS PercentualValorMinimo
+                FROM GLOCONDICAOPAGTOREGRA WHERE IDGLOCONDICAOPAGAMENTO = {idCondicaoPagamento}
+                """).ToListAsync(cancellationToken);
+            parceladas = [.. regras.OrderBy(r => r.IdRegra)
+                .Select(r => new RegraParcelada(r.NumeroParcela ?? 0, r.DiasLiberado ?? 0, r.PercentualDivisao ?? 0m, r.PercentualValorMinimo ?? 0m))];
+        }
+
+        return new CondicaoParcelamento(condicao.IdCondicaoPagamento, tipo, condicao.AlteraParcelas != 0,
+            (condicao.AlteraNroParcela ?? 0) != 0, (condicao.PrimeiraParcelaAVista ?? 0) != 0,
+            (ParcelamentoArredondamento?)condicao.IdParcelaArredondamento, parceladas);
     }
 
     public async Task<ClienteFinanceiroInfo?> ObterClienteAsync(int idCliente, CancellationToken cancellationToken = default)
@@ -124,6 +157,9 @@ public class CadastroDocumentoConsulta(GestaoFinanceiraReadDbContext readContext
     private sealed record EntidadeLinha(short Cliente, short Fornecedor, short InstituicaoFinanceira);
     private sealed record TipoDocumentoLinha(int IdTipoDocumento, string Descricao, short Sequencial, int IdDisponibilidade);
     private sealed record CondicaoLinha(int IdCondicaoPagamento, int? IdDisponibilidade);
+    private sealed record CondicaoParcelamentoLinha(int IdCondicaoPagamento, int? IdTipoCondicaoPagto, short AlteraParcelas,
+        short? AlteraNroParcela, short? PrimeiraParcelaAVista, int? IdParcelaArredondamento);
+    private sealed record RegraLinha(int IdRegra, int? NumeroParcela, int? DiasLiberado, decimal? PercentualDivisao, decimal? PercentualValorMinimo);
     private sealed record ClienteLinha(short? ItemFinanceiroPadrao, int? IdClienteFilial, int? IdPortador);
     private sealed record ItemLinha(int IdItemFinanceiro, string Descricao, int IdCalculo, int IdAplicar, int IdAplicacao, int? Dias, decimal? Valor, short? AplicarComissao);
 }
