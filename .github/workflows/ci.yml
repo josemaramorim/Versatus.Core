@@ -1,0 +1,78 @@
+# CI do Versatus.Net8 — build e testes em todo PR e em todo push em develop/main.
+# Gate do CLAUDE.md: `dotnet build` / `dotnet test` / `npm run build` / `npm test`.
+#
+# Sem banco: os testes [Trait("Categoria", "BancoReal")] precisam do SQL Server de desenvolvimento
+# (variável VERSATUS_SQL_CONNECTION) e ficam de fora aqui. Nenhum segredo é usado neste workflow.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (.NET)
+    # Windows, igual ao ambiente de desenvolvimento (evita diferença de maiúsculas em caminhos).
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore Versatus.Core.slnx
+
+      - name: Build
+        run: dotnet build Versatus.Core.slnx --configuration Release --no-restore
+
+      - name: Test
+        run: >
+          dotnet test Versatus.Core.slnx --configuration Release --no-build
+          --filter "Categoria!=BancoReal"
+          --logger "trx;LogFilePrefix=resultado"
+          --results-directory TestResults
+
+      - name: Resultados dos testes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-testes-backend
+          path: TestResults/*.trx
+          if-no-files-found: ignore
+
+  frontend:
+    name: Frontend (React)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: src/Versatus.Frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/Versatus.Frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Test
+        run: npm test
