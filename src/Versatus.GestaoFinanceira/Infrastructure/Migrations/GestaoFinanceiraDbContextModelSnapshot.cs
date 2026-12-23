@@ -448,6 +448,809 @@ namespace Versatus.GestaoFinanceira.Infrastructure.Migrations
                     b.ToTable("FINSALDORATEIO", (string)null);
                 });
 
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Documentos.DoctoCancelado", b =>
+                {
+                    b.Property<int>("IdDoctoCancelado")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINDOCTOCANCELADO");
+
+                    b.Property<int>("IdFilial")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOFILIAL");
+
+                    b.Property<DateTime>("DataInclusao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("DATAINCLUSAO");
+
+                    b.Property<DateTime>("DataMovto")
+                        .HasColumnType("datetime")
+                        .HasColumnName("DATAMOVIMENTO");
+
+                    b.Property<DateTime>("HoraInclusao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("HORAINCLUSAO");
+
+                    b.Property<int>("IdDocumento")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINDOCUMENTO");
+
+                    b.Property<int>("IdOrigem")
+                        .HasColumnType("int")
+                        .HasColumnName("IDORIGEM");
+
+                    b.Property<int>("IdProcessoOrigem")
+                        .HasColumnType("int")
+                        .HasColumnName("IDPROCESSOORIGEM");
+
+                    b.Property<int>("IdUsuario")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOUSUARIO");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .IsUnicode(false)
+                        .HasColumnType("text")
+                        .HasColumnName("MOTIVO");
+
+                    b.HasKey("IdDoctoCancelado", "IdFilial");
+
+                    b.HasIndex("IdDocumento", "IdFilial");
+
+                    b.ToTable("FINDOCTOCANCELADO", (string)null);
+                });
+
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Documentos.DoctoCanceladoParcela", b =>
+                {
+                    b.Property<int>("IdDoctoCanceladoParcela")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINDOCTOCANCELADOPARCELA");
+
+                    b.Property<int>("IdFilial")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOFILIAL");
+
+                    b.Property<int>("IdDoctoCancelado")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINDOCTOCANCELADO");
+
+                    b.Property<int>("IdDocumentoParcela")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINDOCUMENTOPARCELA");
+
+                    b.Property<decimal?>("ValorPendente")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VALORPENDENTE");
+
+                    b.HasKey("IdDoctoCanceladoParcela", "IdFilial");
+
+                    b.HasIndex("IdDoctoCancelado", "IdFilial");
+
+                    b.HasIndex("IdFilial", "IdDocumentoParcela");
+
+                    b.ToTable("FINDOCTOCANCELADOPARCELA", (string)null);
+                });
+
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Documentos.DoctoItemFinanceiro", b =>
+                {
+                    b.Property<int>("IdDoctoItemFinanceiro")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINDOCTOITEMFINANCEIRO");
+
+                    b.Property<int>("IdFilial")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOFILIAL");
+
+                    b.Property<short?>("AplicarComissao")
+                        .HasColumnType("smallint")
+                        .HasColumnName("APLICARCOMISSAO");
+
+                    b.Property<int?>("Dias")
+                        .HasColumnType("int")
+                        .HasColumnName("DIAS");
+
+                    b.Property<int>("IdAplicacao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDAPLICACAO");
+
+                    b.Property<int>("IdAplicar")
+                        .HasColumnType("int")
+                        .HasColumnName("IDAPLICAR");
+
+                    b.Property<int>("IdDocumento")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINDOCUMENTO");
+
+                    b.Property<int>("IdItemFinanceiro")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINITEMFINANCEIRO");
+
+                    b.Property<decimal>("Valor")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VALOR");
+
+                    b.HasKey("IdDoctoItemFinanceiro", "IdFilial");
+
+                    b.HasIndex("IdDocumento", "IdFilial");
+
+                    b.HasIndex("IdFilial", "IdDocumento", "IdItemFinanceiro")
+                        .IsUnique()
+                        .HasDatabaseName("IDX_FINDOCTOITEMFINANCEIRO01");
+
+                    b.ToTable("FINDOCTOITEMFINANCEIRO", (string)null);
+                });
+
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Documentos.DoctoMovtoItemFinanceiro", b =>
+                {
+                    b.Property<int>("IdItemFinanceiro")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINITEMFINANCEIRO");
+
+                    b.Property<int>("IdDocumentoMovto")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINDOCUMENTOMOVTO");
+
+                    b.Property<int>("IdFilialMovimento")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOFILIALMOVTO");
+
+                    b.Property<short>("AplicarComissao")
+                        .HasColumnType("smallint")
+                        .HasColumnName("APLICARCOMISSAO");
+
+                    b.Property<int?>("Dias")
+                        .HasColumnType("int")
+                        .HasColumnName("DIAS");
+
+                    b.Property<int>("IdAplicacao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDAPLICACAO");
+
+                    b.Property<int>("IdAplicar")
+                        .HasColumnType("int")
+                        .HasColumnName("IDAPLICAR");
+
+                    b.Property<decimal>("Valor")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VALOR");
+
+                    b.Property<decimal>("ValorCalculado")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VALORCALCULADO");
+
+                    b.Property<decimal?>("ValorCalculadoOriginal")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VALORCALCULADOORIGINAL");
+
+                    b.Property<decimal?>("ValorOriginal")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VALORORIGINAL");
+
+                    b.HasKey("IdItemFinanceiro", "IdDocumentoMovto", "IdFilialMovimento");
+
+                    b.HasIndex("IdDocumentoMovto", "IdFilialMovimento");
+
+                    b.ToTable("FINDOCTOMOVTOITEMFINANCEIRO", (string)null);
+                });
+
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Documentos.Documento", b =>
+                {
+                    b.Property<int>("IdDocumento")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINDOCUMENTO");
+
+                    b.Property<int>("IdFilial")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOFILIAL");
+
+                    b.Property<DateTime>("DataAlteracao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("DATAALTERACAO");
+
+                    b.Property<DateTime>("DataEmissao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("DATAEMISSAO");
+
+                    b.Property<DateTime>("DataInclusao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("DATAINCLUSAO");
+
+                    b.Property<DateTime?>("DataLiberacao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("DATALIBERACAO");
+
+                    b.Property<short>("DocumentoLiberado")
+                        .HasColumnType("smallint")
+                        .HasColumnName("DOCUMENTOLIBERADO");
+
+                    b.Property<string>("Historico")
+                        .IsUnicode(false)
+                        .HasColumnType("text")
+                        .HasColumnName("HISTORICO");
+
+                    b.Property<DateTime>("HoraAlteracao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("HORAALTERACAO");
+
+                    b.Property<DateTime>("HoraInclusao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("HORAINCLUSAO");
+
+                    b.Property<DateTime?>("HoraLiberacao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("HORALIBERACAO");
+
+                    b.Property<int>("IdCondicaoPagamento")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOCONDICAOPAGAMENTO");
+
+                    b.Property<int>("IdEntidade")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOENTIDADE");
+
+                    b.Property<int>("IdIndiceConversao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOINDICECONVERSAO");
+
+                    b.Property<int>("IdIndiceEconomico")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOINDICEECONOMICO");
+
+                    b.Property<int>("IdOperacao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOOPERACAO");
+
+                    b.Property<int?>("IdOrigem")
+                        .HasColumnType("int")
+                        .HasColumnName("IDORIGEM");
+
+                    b.Property<int?>("IdProcessoOrigem")
+                        .HasColumnType("int")
+                        .HasColumnName("IDPROCESSOORIGEM");
+
+                    b.Property<int>("IdSituacao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDSITUACAO");
+
+                    b.Property<int>("IdTipoDocumento")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOTIPODOCUMENTO");
+
+                    b.Property<int?>("IdUsuarioAlteracao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOUSUARIOALTERACAO");
+
+                    b.Property<int?>("IdUsuarioInclusao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOUSUARIOINCLUSAO");
+
+                    b.Property<int?>("IdUsuarioLiberacao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOUSUARIOLIBERACAO");
+
+                    b.Property<string>("NumeroCedente")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("NUMEROCEDENTE");
+
+                    b.Property<string>("NumeroDocumento")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("NUMERODOCUMENTO");
+
+                    b.Property<int>("PagarReceber")
+                        .HasColumnType("int")
+                        .HasColumnName("IDRECEBERPAGAR");
+
+                    b.Property<decimal>("Valor")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VALOR");
+
+                    b.Property<decimal?>("ValorCancelado")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VALORCANCELADO");
+
+                    b.Property<decimal?>("ValorConvertido")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VALORCONVERTIDO");
+
+                    b.Property<decimal?>("ValorLiquidado")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VALORLIQUIDADO");
+
+                    b.Property<decimal?>("ValorParcelado")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VALORPARCELADO");
+
+                    b.Property<decimal?>("ValorRevertido")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VALORREVERTIDO");
+
+                    b.HasKey("IdDocumento", "IdFilial");
+
+                    b.ToTable("FINDOCUMENTO", (string)null);
+                });
+
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Documentos.DocumentoCartao", b =>
+                {
+                    b.Property<int>("IdDocumento")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINDOCUMENTO");
+
+                    b.Property<int>("IdFilial")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOFILIAL");
+
+                    b.Property<int>("IdBandeiraCartao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOBANDEIRACARTAO");
+
+                    b.Property<string>("NumeroAutorizacao")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("NUMEROAUTORIZACAO");
+
+                    b.Property<decimal?>("Taxa")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("TAXA");
+
+                    b.Property<int>("TipoCartao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDTIPOCARTAO");
+
+                    b.HasKey("IdDocumento", "IdFilial");
+
+                    b.ToTable("FINDOCUMENTOCARTAO", (string)null);
+                });
+
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Documentos.DocumentoComissionado", b =>
+                {
+                    b.Property<int>("IdDocumento")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINDOCUMENTO");
+
+                    b.Property<int>("IdComissionado")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOCOMISSIONADO");
+
+                    b.Property<int>("IdFilial")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOFILIAL");
+
+                    b.Property<decimal?>("Percentual")
+                        .HasPrecision(8, 4)
+                        .HasColumnType("decimal(8,4)")
+                        .HasColumnName("PERCENTUAL");
+
+                    b.HasKey("IdDocumento", "IdComissionado", "IdFilial");
+
+                    b.HasIndex("IdDocumento", "IdFilial");
+
+                    b.ToTable("FINDOCUMENTOCOMISSIONADO", (string)null);
+                });
+
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Documentos.DocumentoMovto", b =>
+                {
+                    b.Property<int>("IdDocumentoMovto")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINDOCUMENTOMOVTO");
+
+                    b.Property<int>("IdFilialMovimento")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOFILIALMOVTO");
+
+                    b.Property<DateTime?>("DataAprovacao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("DATAAPROVACAO");
+
+                    b.Property<DateTime>("DataMovimento")
+                        .HasColumnType("datetime")
+                        .HasColumnName("DATAMOVTO");
+
+                    b.Property<int?>("IdCobrador")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINCOBRADOR");
+
+                    b.Property<int>("IdDocumentoParcela")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINDOCUMENTOPARCELA");
+
+                    b.Property<int>("IdFilial")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOFILIAL");
+
+                    b.Property<int>("IdIndiceLiquidacao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOINDICELIQUIDACAO");
+
+                    b.Property<int>("IdOperacao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOOPERACAO");
+
+                    b.Property<int>("IdOrigem")
+                        .HasColumnType("int")
+                        .HasColumnName("IDORIGEM");
+
+                    b.Property<int>("IdPortador")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOPORTADOR");
+
+                    b.Property<int>("IdProcessoOrigem")
+                        .HasColumnType("int")
+                        .HasColumnName("IDPROCESSOORIGEM");
+
+                    b.Property<int?>("IdUsuarioAprovacao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOUSUARIOAPROVACAO");
+
+                    b.Property<int>("TipoMovimento")
+                        .HasColumnType("int")
+                        .HasColumnName("IDTIPODOCTOMOVTO");
+
+                    b.Property<decimal>("Valor")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VALOR");
+
+                    b.Property<decimal?>("ValorConvertido")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VALORCONVERTIDO");
+
+                    b.Property<decimal>("ValorMovimento")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VALORMOVTO");
+
+                    b.Property<decimal?>("ValorMovimentoConvertido")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VALORMOVTOCONVERTIDO");
+
+                    b.Property<decimal?>("VariacaoCambial")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VARIACAOCAMBIAL");
+
+                    b.HasKey("IdDocumentoMovto", "IdFilialMovimento");
+
+                    b.HasIndex("IdCobrador", "IdFilial");
+
+                    b.HasIndex("IdFilial", "IdDocumentoParcela");
+
+                    b.ToTable("FINDOCUMENTOMOVTO", (string)null);
+                });
+
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Documentos.DocumentoParcela", b =>
+                {
+                    b.Property<int>("IdFilial")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOFILIAL");
+
+                    b.Property<int>("IdDocumentoParcela")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINDOCUMENTOPARCELA");
+
+                    b.Property<short?>("AVista")
+                        .HasColumnType("smallint")
+                        .HasColumnName("AVISTA");
+
+                    b.Property<string>("AgenciaCodigoCedenteFormatado")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("AGENCIACODIGOCEDENTEFORMATADO");
+
+                    b.Property<short>("Ativo")
+                        .HasColumnType("smallint")
+                        .HasColumnName("ATIVO");
+
+                    b.Property<short>("Boleto")
+                        .HasColumnType("smallint")
+                        .HasColumnName("BOLETO");
+
+                    b.Property<string>("CodigoBarraFormatado")
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("CODIGOBARRAFORMATADO");
+
+                    b.Property<string>("CodigoBarras")
+                        .HasMaxLength(60)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(60)")
+                        .HasColumnName("CODIGOBARRA");
+
+                    b.Property<string>("Complemento")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("COMPLEMENTO");
+
+                    b.Property<string>("ContaCorrente")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .HasColumnName("CONTACORRENTE");
+
+                    b.Property<string>("CpfCnpjFavorecido")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("CPFCNPJFAVORECIDO");
+
+                    b.Property<DateTime?>("DataAprovacao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("DATAAPROVACAO");
+
+                    b.Property<DateTime?>("DataArquivoRemessa")
+                        .HasColumnType("datetime")
+                        .HasColumnName("DATAREMESSA");
+
+                    b.Property<DateTime?>("DataCobranca")
+                        .HasColumnType("datetime")
+                        .HasColumnName("DATACOBRANCA");
+
+                    b.Property<DateTime?>("DataProcessamentoBoleto")
+                        .HasColumnType("datetime")
+                        .HasColumnName("DATAPROCESSAMENTOBOLETO");
+
+                    b.Property<DateTime?>("DataUltimaLiquidacao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("DATAULTIMALIQUIDACAO");
+
+                    b.Property<DateTime>("DataVencimento")
+                        .HasColumnType("datetime")
+                        .HasColumnName("DATAVENCIMENTO");
+
+                    b.Property<string>("DigitoAgencia")
+                        .HasMaxLength(1)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1)")
+                        .HasColumnName("DIGITOAGENCIA");
+
+                    b.Property<string>("DigitoConta")
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(2)")
+                        .HasColumnName("DIGITOCONTA");
+
+                    b.Property<short>("DocumentoAprovado")
+                        .HasColumnType("smallint")
+                        .HasColumnName("DOCUMENTOAPROVADO");
+
+                    b.Property<string>("Favorecido")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("FAVORECIDO");
+
+                    b.Property<DateTime?>("HoraAprovacao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("HORAAPROVACAO");
+
+                    b.Property<DateTime?>("HoraArquivoRemessa")
+                        .HasColumnType("datetime")
+                        .HasColumnName("HORAREMESSA");
+
+                    b.Property<DateTime?>("HoraCobranca")
+                        .HasColumnType("datetime")
+                        .HasColumnName("HORACOBRANCA");
+
+                    b.Property<int?>("IdBanco")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOBANCO");
+
+                    b.Property<int?>("IdCaixaBancoParcela")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINCAIXABANCO");
+
+                    b.Property<int?>("IdCobrador")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINCOBRADOR");
+
+                    b.Property<int>("IdDocumento")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINDOCUMENTO");
+
+                    b.Property<int>("IdFormaCobrancaParcela")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOFORMACOBRANCA");
+
+                    b.Property<int>("IdPortador")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOPORTADOR");
+
+                    b.Property<int?>("IdProgramacaoCobrancaUltimo")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINPROGRAMACAOCOBRANCAULTIMO");
+
+                    b.Property<int>("IdSituacao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDSITUACAO");
+
+                    b.Property<int?>("IdUsuarioAprovacao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOUSUARIOAPROVACAO");
+
+                    b.Property<string>("InstrucaoComplementar")
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("INSTRUCAOCOMPLEMENTAR");
+
+                    b.Property<decimal?>("ItemFinanceiro")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("ITEMFINANCEIRO");
+
+                    b.Property<decimal?>("ItemFinanceiroConvertido")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("ITEMFINANCEIROCONVERTIDO");
+
+                    b.Property<string>("LinhaDigitavel")
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("LINHADIGITAVEL");
+
+                    b.Property<string>("MensagemErroEnvioEmailBoleto")
+                        .IsUnicode(false)
+                        .HasColumnType("text")
+                        .HasColumnName("MENSAGEMERROENVIOEMAILBOLETO");
+
+                    b.Property<string>("NomeArquivoRemessa")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("NOMEARQUIVOREMESSA");
+
+                    b.Property<string>("NossoNumero")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("NOSSONUMERO");
+
+                    b.Property<string>("NossoNumeroDigito")
+                        .HasMaxLength(1)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1)")
+                        .HasColumnName("DIGITONOSSONUMERO");
+
+                    b.Property<string>("NossoNumeroFormatado")
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("NOSSONUMEROFORMATADO");
+
+                    b.Property<decimal?>("NossoNumeroSequencial")
+                        .HasPrecision(17, 2)
+                        .HasColumnType("decimal(17,2)")
+                        .HasColumnName("NOSSONUMEROSEQUENCIAL");
+
+                    b.Property<string>("NumeroAgencia")
+                        .HasMaxLength(4)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(4)")
+                        .HasColumnName("NUMEROAGENCIA");
+
+                    b.Property<int>("NumeroParcela")
+                        .HasColumnType("int")
+                        .HasColumnName("NUMEROPARCELA");
+
+                    b.Property<short?>("Remessa")
+                        .HasColumnType("smallint")
+                        .HasColumnName("REMESSA");
+
+                    b.Property<int?>("StatusEnvioEmailBoleto")
+                        .HasColumnType("int")
+                        .HasColumnName("IDBOLETOENVIADOEMAIL");
+
+                    b.Property<string>("TipoConta")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("TIPOCONTA");
+
+                    b.Property<int>("TipoRegistro")
+                        .HasColumnType("int")
+                        .HasColumnName("IDTIPOREGISTRO");
+
+                    b.Property<decimal>("Valor")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VALOR");
+
+                    b.Property<decimal?>("ValorCancelado")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VALORCANCELADO");
+
+                    b.Property<decimal?>("ValorConvertido")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VALORCONVERTIDO");
+
+                    b.Property<decimal?>("ValorLiquidado")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VALORLIQUIDADO");
+
+                    b.Property<decimal?>("ValorRevertido")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VALORREVERTIDO");
+
+                    b.HasKey("IdFilial", "IdDocumentoParcela");
+
+                    b.HasIndex("IdCaixaBancoParcela", "IdFilial");
+
+                    b.HasIndex("IdCobrador", "IdFilial");
+
+                    b.HasIndex("IdDocumento", "IdFilial");
+
+                    b.ToTable("FINDOCUMENTOPARCELA", null, t =>
+                        {
+                            t.HasTrigger("TRGFINDOCUMENTOPARCELA");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Documentos.DocumentoTributo", b =>
+                {
+                    b.Property<int>("IdDocumento")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINDOCUMENTO");
+
+                    b.Property<int>("IdFilial")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOFILIAL");
+
+                    b.Property<int>("IdTributo")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOTRIBUTO");
+
+                    b.Property<decimal>("BaseCalculo")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("BASECALCULO");
+
+                    b.Property<int?>("IdClasse")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINCLASSE");
+
+                    b.Property<decimal>("Percentual")
+                        .HasPrecision(12, 8)
+                        .HasColumnType("decimal(12,8)")
+                        .HasColumnName("PERCENTUAL");
+
+                    b.Property<decimal>("Valor")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VALOR");
+
+                    b.HasKey("IdDocumento", "IdFilial", "IdTributo");
+
+                    b.ToTable("FINDOCUMENTOTRIBUTO", (string)null);
+                });
+
             modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Dominio.Dominio", b =>
                 {
                     b.Property<int>("IdDominio")
@@ -1049,6 +1852,108 @@ namespace Versatus.GestaoFinanceira.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Documentos.DoctoCancelado", b =>
+                {
+                    b.HasOne("Versatus.GestaoFinanceira.Domain.Documentos.Documento", null)
+                        .WithMany()
+                        .HasForeignKey("IdDocumento", "IdFilial")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Documentos.DoctoCanceladoParcela", b =>
+                {
+                    b.HasOne("Versatus.GestaoFinanceira.Domain.Documentos.DoctoCancelado", null)
+                        .WithMany("Parcelas")
+                        .HasForeignKey("IdDoctoCancelado", "IdFilial")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Versatus.GestaoFinanceira.Domain.Documentos.DocumentoParcela", null)
+                        .WithMany()
+                        .HasForeignKey("IdFilial", "IdDocumentoParcela")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Documentos.DoctoItemFinanceiro", b =>
+                {
+                    b.HasOne("Versatus.GestaoFinanceira.Domain.Documentos.Documento", null)
+                        .WithMany("ItensFinanceiros")
+                        .HasForeignKey("IdDocumento", "IdFilial")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Documentos.DoctoMovtoItemFinanceiro", b =>
+                {
+                    b.HasOne("Versatus.GestaoFinanceira.Domain.Documentos.DocumentoMovto", null)
+                        .WithMany("ItensFinanceiros")
+                        .HasForeignKey("IdDocumentoMovto", "IdFilialMovimento")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Documentos.DocumentoCartao", b =>
+                {
+                    b.HasOne("Versatus.GestaoFinanceira.Domain.Documentos.Documento", null)
+                        .WithOne("Cartao")
+                        .HasForeignKey("Versatus.GestaoFinanceira.Domain.Documentos.DocumentoCartao", "IdDocumento", "IdFilial")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Documentos.DocumentoComissionado", b =>
+                {
+                    b.HasOne("Versatus.GestaoFinanceira.Domain.Documentos.Documento", null)
+                        .WithMany("Comissionados")
+                        .HasForeignKey("IdDocumento", "IdFilial")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Documentos.DocumentoMovto", b =>
+                {
+                    b.HasOne("Versatus.GestaoFinanceira.Domain.Bancos.Cobrador", null)
+                        .WithMany()
+                        .HasForeignKey("IdCobrador", "IdFilial")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Versatus.GestaoFinanceira.Domain.Documentos.DocumentoParcela", null)
+                        .WithMany("Movimentos")
+                        .HasForeignKey("IdFilial", "IdDocumentoParcela")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Documentos.DocumentoParcela", b =>
+                {
+                    b.HasOne("Versatus.GestaoFinanceira.Domain.Bancos.ContaBancaria", null)
+                        .WithMany()
+                        .HasForeignKey("IdCaixaBancoParcela", "IdFilial")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Versatus.GestaoFinanceira.Domain.Bancos.Cobrador", null)
+                        .WithMany()
+                        .HasForeignKey("IdCobrador", "IdFilial")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Versatus.GestaoFinanceira.Domain.Documentos.Documento", null)
+                        .WithMany("Parcelas")
+                        .HasForeignKey("IdDocumento", "IdFilial")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Documentos.DocumentoTributo", b =>
+                {
+                    b.HasOne("Versatus.GestaoFinanceira.Domain.Documentos.Documento", null)
+                        .WithMany("Tributos")
+                        .HasForeignKey("IdDocumento", "IdFilial")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Dominio.Dominio", b =>
                 {
                     b.HasOne("Versatus.GestaoFinanceira.Domain.Bancos.CaixaBanco", null)
@@ -1130,6 +2035,34 @@ namespace Versatus.GestaoFinanceira.Infrastructure.Migrations
             modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Bancos.CaixaBanco", b =>
                 {
                     b.Navigation("Usuarios");
+                });
+
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Documentos.DoctoCancelado", b =>
+                {
+                    b.Navigation("Parcelas");
+                });
+
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Documentos.Documento", b =>
+                {
+                    b.Navigation("Cartao");
+
+                    b.Navigation("Comissionados");
+
+                    b.Navigation("ItensFinanceiros");
+
+                    b.Navigation("Parcelas");
+
+                    b.Navigation("Tributos");
+                });
+
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Documentos.DocumentoMovto", b =>
+                {
+                    b.Navigation("ItensFinanceiros");
+                });
+
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Documentos.DocumentoParcela", b =>
+                {
+                    b.Navigation("Movimentos");
                 });
 
             modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Dominio.Dominio", b =>
