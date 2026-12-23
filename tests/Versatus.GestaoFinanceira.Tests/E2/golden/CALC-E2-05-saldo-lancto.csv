@@ -1,0 +1,17 @@
+caso;tipoLancto;forma;valor;status;origem;destino;somar;ajustes;origem
+abertura_comum;263;122;100;2;10:1:10:0;100:2:-:0;1;1:-100:SaldoDinheiro|2:100:SaldoDinheiro;legado
+abertura_padrao_sem_origem;263;122;1000;3;-;100:1:-:1;1;1:1000:SaldoDinheiro;legado
+fechamento_comum;264;122;300;4;20:2:20:0;10:1:10:0;1;2:-300:SaldoDinheiro|1:300:SaldoDinheiro;legado
+fechamento_padrao_sem_destino;264;122;400;5;10:1:10:1;-;1;1:-400:SaldoDinheiro;legado
+suprimento;290;122;50;6;20:2:20:0;30:3:30:0;1;2:-50:SaldoDinheiro|3:50:SaldoDinheiro;legado
+suprimento_um_lado_so;290;122;50;6;20:2:20:0;-;1;;legado
+deposito_nao_conta;264;256;40;4;20:2:20:0;10:1:10:0;1;2:0:|1:0:;legado
+cheque_empresa_nao_conta;264;123;80;4;20:2:20:0;10:1:10:0;1;2:0:|1:0:;legado
+cartao_no_padrao;264;125;70;4;20:2:20:0;10:1:10:1;1;2:-70:SaldoCartao|1:0:SaldoCartao;legado
+cartao_debito_comum;264;126;70;4;20:2:20:0;10:1:10:0;1;2:-70:SaldoCartao|1:70:SaldoCartao;legado
+periodo_antigo_fechamento;264;122;60;4;20:2:25:0;10:1:10:0;1;2:0:SaldoDinheiro|1:60:SaldoDinheiro;legado
+periodo_antigo_abertura;263;122;60;2;10:1:15:0;100:2:99:0;1;1:-60:SaldoDinheiro|2:60:SaldoDinheiro;legado
+mesmo_periodo_origem_destino;290;124;12.5;7;20:2:20:0;20:2:20:0;1;2:-12.5:SaldoChequeRecebido|2:12.5:SaldoChequeRecebido;legado
+subtrair_fechamento;264;122;300;4;20:2:25:0;10:1:10:0;0;2:300:SaldoDinheiro|1:-300:SaldoDinheiro;legado
+subtrair_abertura_padrao;263;125;70;3;-;100:1:100:1;0;1:-70:SaldoCartao;legado
+cheque_cliente_fracao;290;124;0.105;7;20:2:20:0;30:3:30:0;1;2:-0.105:SaldoChequeRecebido|3:0.105:SaldoChequeRecebido;legado

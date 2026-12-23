@@ -1,0 +1,9 @@
+caso;qtdeInicial;valorInicial;linhas;totalQtde;totalValor;origem
+notas_e_moedas;0;0;122:100:3|122:0.05:7|122:0.25:4;14;301.35;legado
+quantidade_meia_par;0;0;122:10:2.5;2;20;legado
+quantidade_meia_impar;0;0;122:10:3.5;4;40;legado
+cheque_recebido;0;0;124:0:150.75|124:0:20.1;2;170.85;legado
+acumula_inicial;5;10.5;122:2:3|124:0:7.77;9;24.27;legado
+centavo_333;0;0;122:0.01:333;333;3.33;legado
+moeda_tres_casas;0;0;122:0.333:3;3;1;legado
+vazio;2;4.25;;2;4.25;legado

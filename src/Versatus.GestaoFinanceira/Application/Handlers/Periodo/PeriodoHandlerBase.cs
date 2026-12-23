@@ -197,18 +197,41 @@ public abstract class PeriodoHandlerBase(
         periodo.HoraAlteracao = DateTime.Now;
     }
 
-    /// <summary>Lançamento em dinheiro do período (DominioPeriodoLacto.Assimilar — 782-806).</summary>
-    protected static DominioPeriodoLacto LanctoDinheiro(LanctoDominioPeriodoTipo tipo, int? idOrigem, int? idDestino, int? idCaixaBanco, decimal valor)
-        => new()
+    /// <summary>
+    /// Grava os lançamentos em dinheiro do período (DominioPeriodo.CarregarListaLancamentos + DominioPeriodoLacto.Assimilar),
+    /// com os valores da <see cref="LanctoPeriodoCalculadora"/> (CALC-E2-08). Devolve os gravados (vazio se o valor é 0).
+    /// </summary>
+    protected async Task<(ValidationResult Resultado, IReadOnlyList<DominioPeriodoLacto> Gravados)> GravarLanctosDinheiroAsync(
+        StatusDominioFinanceiro status, LanctoDominioPeriodoTipo tipo, decimal valor, decimal saldoDinheiroOrigem, int? idPeriodoOrigem,
+        int? idPeriodoDestino, int idCaixaOrigem, int idCaixaDestino, CancellationToken cancellationToken)
+    {
+        var gravados = new List<DominioPeriodoLacto>();
+        foreach (var v in LanctoPeriodoCalculadora.Calcular(status, valor, saldoDinheiroOrigem))
         {
-            TipoLancto = tipo,
-            TipoForma = FormaPagtoTipo.Dinheiro,
-            IdPeriodoOrigem = idOrigem,
-            IdPeriodoDestino = idDestino,
-            IdCaixaBanco = idCaixaBanco,
-            Valor = valor,
-            DataLancto = DateTime.Now,
-        };
+            var lancto = new DominioPeriodoLacto
+            {
+                TipoLancto = tipo,
+                TipoForma = v.Forma,
+                IdPeriodoOrigem = idPeriodoOrigem,
+                IdPeriodoDestino = idPeriodoDestino,
+                IdCaixaBanco = v.Caixa switch
+                {
+                    CaixaLanctoPeriodo.Origem => idCaixaOrigem,
+                    CaixaLanctoPeriodo.Destino => idCaixaDestino,
+                    _ => null,
+                },
+                Valor = v.Valor,
+                DataLancto = DateTime.Now,
+            };
+
+            var gravado = await lanctos.GravarAsync(lancto, status, cancellationToken);
+            if (!gravado.IsValid)
+                return (gravado, gravados);
+            gravados.Add(lancto);
+        }
+
+        return (ValidationResult.Ok(), gravados);
+    }
 
     /// <summary>
     /// DominioPeriodo.PersistirFinanceiro (421-438) + PersistirLanctoPeriodoPadraoChequeRecebido (443-462): talões

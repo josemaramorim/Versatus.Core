@@ -5,7 +5,8 @@ namespace Versatus.GestaoFinanceira.Domain.Services;
 // Origem: acesso.global/Saldo/Helpers/SaldoDominioLactoHelper.cs (GetObjetoIds, AdicionarValores,
 // SubtrairValores, PermiteAtualizarSaldo, GetSaldoProp), SaldoDominioFormaHelper.cs (GetValor) e
 // SaldoHelperBase.FormasPagtoPermitidaSaldo. Transcrito sem refatorar (Regra 5).
-// Cobre: CALC-E2-05, CALC-E2-06 (matriz-rot.md#E2). Golden de paridade: E2-T08.
+// + SaldoDominioFormaHelper.GetListaRecalculoSaldo / RecaculoSaldoDominio.SetSaldo (recálculo).
+// Cobre: CALC-E2-05, CALC-E2-06, CALC-E2-07 (matriz-rot.md#E2). Golden: tests/.../E2/SaldoDominioParityTests.cs.
 
 /// <summary>Coluna de FINDOMINIO que acompanha o SALDO geral.</summary>
 public enum SaldoDominioColuna
@@ -22,6 +23,15 @@ public sealed record PeriodoSaldoInfo(int IdDominioPeriodo, int IdDominio, int? 
 
 /// <summary>Ajuste a somar em FINDOMINIO: SALDO e, se houver, a coluna da forma.</summary>
 public sealed record AjusteSaldoDominio(int IdDominio, decimal Valor, SaldoDominioColuna? Coluna);
+
+/// <summary>
+/// Linha da consulta de recálculo (SaldoDominioFormaHelper.GetFiltroRecalculoSaldo): SUM(CREDITO − DEBITO) do
+/// período aberto do domínio por grupo — Dinheiro (122), ChequeCliente (124) ou CartaoCredito (125 e 126 juntos).
+/// </summary>
+public sealed record LinhaRecalculoSaldo(int IdDominio, FormaPagtoTipo Grupo, decimal Saldo);
+
+/// <summary>Saldos recalculados do domínio (o que não aparecer na consulta fica 0 — ReiniciarSaldo).</summary>
+public sealed record SaldoDominioRecalculado(decimal Saldo, decimal SaldoDinheiro, decimal SaldoChequeRecebido, decimal SaldoCartao);
 
 public static class SaldoDominioCalculadora
 {
@@ -108,6 +118,33 @@ public static class SaldoDominioCalculadora
         }
 
         return new AjusteSaldoDominio(periodo.IdDominio, somar ? valor : -valor, Coluna(tipoForma));
+    }
+
+    /// <summary>
+    /// CALC-E2-07 — GetListaRecalculoSaldo (437-482) + RecaculoSaldoDominio.SetSaldo (98-120): soma por domínio,
+    /// na ordem das consultas (dinheiro, cheque recebido, cartão); o domínio padrão ignora o cartão.
+    /// </summary>
+    public static IReadOnlyDictionary<int, SaldoDominioRecalculado> Recalcular(IEnumerable<LinhaRecalculoSaldo> linhas, int idDominioPadrao)
+    {
+        var saldos = new Dictionary<int, SaldoDominioRecalculado>();
+        foreach (var linha in linhas)
+        {
+            if (linha.IdDominio == idDominioPadrao && linha.Grupo == FormaPagtoTipo.CartaoCredito)
+                continue;
+
+            var atual = saldos.TryGetValue(linha.IdDominio, out var s) ? s : new SaldoDominioRecalculado(0m, 0m, 0m, 0m);
+            atual = atual with { Saldo = atual.Saldo + linha.Saldo };
+            atual = linha.Grupo switch
+            {
+                FormaPagtoTipo.Dinheiro => atual with { SaldoDinheiro = atual.SaldoDinheiro + linha.Saldo },
+                FormaPagtoTipo.ChequeCliente => atual with { SaldoChequeRecebido = atual.SaldoChequeRecebido + linha.Saldo },
+                FormaPagtoTipo.CartaoCredito => atual with { SaldoCartao = atual.SaldoCartao + linha.Saldo },
+                _ => atual,
+            };
+            saldos[linha.IdDominio] = atual;
+        }
+
+        return saldos;
     }
 
     // PermiteAtualizarSaldo (78-93).

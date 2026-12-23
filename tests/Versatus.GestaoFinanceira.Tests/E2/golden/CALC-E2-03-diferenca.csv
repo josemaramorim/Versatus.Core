@@ -1,0 +1,9 @@
+caso;valorConferencia;valorCalculado;diferenca;situacao;origem
+igual;100;100;0;0;legado
+falta;240;250;-10;1;legado
+sobra;250.01;250;0.01;1;legado
+meio_centavo;10.005;0;10.01;1;legado
+meio_centavo_negativo;0;10.005;-10.01;1;legado
+ruido_1_1_menos_1;1.1;1;0.1;1;legado
+centesimo_de_centavo;0.004;0;0;1;legado
+tres_casas;2.675;1.333;1.34;1;legado

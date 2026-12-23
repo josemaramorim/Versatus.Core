@@ -1,0 +1,10 @@
+caso;forma;credito;debito;periodoAtual;padrao;somar;valor;coluna;origem
+credito_dinheiro;122;75;0;1;0;1;75;SaldoDinheiro;legado
+debito_cheque;124;0;30.5;1;0;1;-30.5;SaldoChequeRecebido;legado
+credito_e_debito;122;100;40.25;1;0;1;59.75;SaldoDinheiro;legado
+debito_negativo_ignorado;122;10;-5;1;0;1;10;SaldoDinheiro;legado
+periodo_antigo;122;75;0;0;0;1;0;SaldoDinheiro;legado
+forma_nao_conta;236;75;0;1;0;1;0;;legado
+cartao_no_padrao;126;75;0;1;1;1;0;SaldoCartao;legado
+subtrair;122;75;10;1;0;0;-65;SaldoDinheiro;legado
+fracao;125;0.1;0.2;1;0;1;-0.1;SaldoCartao;legado

@@ -50,6 +50,7 @@ internal sealed class CenarioE2 : IDisposable
     public Mock<IParametroFinanceiroEscrita> ParametroEscrita { get; } = new();
     public Mock<IResumoFormaPagtoConsulta> Resumos { get; } = new();
     public Mock<ISaldoCalculadora> Saldos { get; } = new();
+    public Mock<IRecalculoSaldoDominioConsulta> Recalculo { get; } = new();
 
     private int _sequencial = 99;
 
@@ -117,6 +118,9 @@ internal sealed class CenarioE2 : IDisposable
     public DominioPeriodoLactoService LanctoService()
         => new(new DominioPeriodoRepository(Context, ReadContext), Movimentos.Object, Cheques.Object, Operacoes.Object, Parametros.Object,
             Sequencial.Object, Contexto.Object);
+
+    public SaldoDominioService SaldoDominioService()
+        => new(new DominioPeriodoRepository(Context, ReadContext), Recalculo.Object, Parametros.Object, Contexto.Object);
 
     public FechamentoPeriodoService FechamentoService() => new(Resumos.Object, Cheques.Object);
 

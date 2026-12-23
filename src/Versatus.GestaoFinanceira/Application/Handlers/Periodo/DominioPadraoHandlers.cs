@@ -90,14 +90,10 @@ public class AbrirDominioPadraoHandler(
 
         var periodo = await CriarPeriodoAsync(destino.IdDominio, cancellationToken);
 
-        if (valorAbertura != 0)
-        {
-            var gravado = await Lanctos.GravarAsync(
-                LanctoDinheiro(LanctoDominioPeriodoTipo.Abertura, null, periodo.IdDominioPeriodo, destino.IdCaixaBanco, valorAbertura),
-                StatusDominioFinanceiro.AberturaPadrao, cancellationToken);
-            if (!gravado.IsValid)
-                return Result<int>.Fail([.. gravado.Errors]);
-        }
+        var (gravado, _) = await GravarLanctosDinheiroAsync(StatusDominioFinanceiro.AberturaPadrao, LanctoDominioPeriodoTipo.Abertura, valorAbertura,
+            destino.SaldoDinheiro ?? 0m, null, periodo.IdDominioPeriodo, destino.IdCaixaBanco, destino.IdCaixaBanco, cancellationToken);
+        if (!gravado.IsValid)
+            return Result<int>.Fail([.. gravado.Errors]);
 
         // PersistirFinanceiro: todos os talões e os cheques recebidos em aberto passam para o período do padrão.
         var financeiro = await PersistirChequesAsync(periodo.IdDominioPeriodo, LanctoDominioPeriodoTipo.Abertura, StatusDominioFinanceiro.AberturaPadrao,
@@ -322,15 +318,10 @@ public class FecharDominioPadraoHandler(
         await Periodos.SaveChangesAsync(cancellationToken);
 
         // CarregarListaLancamentos: no fechamento do padrão o valor é o SaldoDinheiro do domínio (ignora a tela).
-        var saldoDinheiro = origem.SaldoDinheiro ?? 0m;
-        if (saldoDinheiro != 0)
-        {
-            var gravado = await Lanctos.GravarAsync(
-                LanctoDinheiro(LanctoDominioPeriodoTipo.Fechamento, idPeriodo, null, origem.IdCaixaBanco, saldoDinheiro),
-                StatusDominioFinanceiro.FechamentoPadrao, cancellationToken);
-            if (!gravado.IsValid)
-                return Result<int>.Fail([.. gravado.Errors]);
-        }
+        var (gravado, _) = await GravarLanctosDinheiroAsync(StatusDominioFinanceiro.FechamentoPadrao, LanctoDominioPeriodoTipo.Fechamento, 0m,
+            origem.SaldoDinheiro ?? 0m, idPeriodo, null, origem.IdCaixaBanco, origem.IdCaixaBanco, cancellationToken);
+        if (!gravado.IsValid)
+            return Result<int>.Fail([.. gravado.Errors]);
 
         var financeiro = await PersistirChequesAsync(idPeriodo, LanctoDominioPeriodoTipo.Fechamento, StatusDominioFinanceiro.FechamentoPadrao,
             cheques, cancellationToken);
