@@ -41,10 +41,12 @@ public abstract class DocumentoFinanceiroBase
     public int IdFormaCobranca { get; set; }
 
     /// <summary>Id da origem que gerou o documento (venda, compra, contrato, OS…).</summary>
-    public int IdOrigem { get; set; }
+    // Anulável porque a coluna aceita NULL no banco (E4-T03, decisão do usuário 2026-12-23).
+    public int? IdOrigem { get; set; }
 
     /// <summary>Processo que originou o documento (RN-05-007).</summary>
-    public ProcessoOrigem IdProcessoOrigem { get; set; }
+    // Anulável porque a coluna aceita NULL no banco (E4-T03, decisão do usuário 2026-12-23).
+    public ProcessoOrigem? IdProcessoOrigem { get; set; }
 
     public string NumeroDocumento { get; set; } = string.Empty;
 
@@ -56,7 +58,8 @@ public abstract class DocumentoFinanceiroBase
     public decimal Valor { get; set; }
 
     /// <summary>Valor convertido pelo índice econômico (RN-05-008).</summary>
-    public decimal ValorConvertido { get; set; }
+    // Anulável porque a coluna aceita NULL no banco (E4-T03, decisão do usuário 2026-12-23).
+    public decimal? ValorConvertido { get; set; }
 
     public DateTime DataEmissao { get; set; }
 

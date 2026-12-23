@@ -270,7 +270,7 @@ comando. Consequências para o EF Core (E4-T03/T07):
 | **DÚVIDA-E4-6** | Trigger da parcela × lote do EF (§4): `INSERT` de várias parcelas num `MERGE` só atualizaria a estatística de uma. | Declarar `HasTrigger` e gravar as parcelas **uma por comando**: `MaxBatchSize(1)` no contexto de escrita do módulo, ou `SaveChanges` por parcela dentro da transação. Decidir no E4-T03/T07; teste de integração conferindo a estatística com 3 parcelas. |
 | **DÚVIDA-E4-7** | Q6: quem grava o movimento quando a liquidação é em outra filial? Provável: `LiquidacaoEstorno`/transação entre filiais (E6/E12). | Confirmar no E6-T01; até lá, o handler do E6 reproduz o `return` silencioso. |
 | **DÚVIDA-E4-8** | Q4: o movimento é alterado depois de gravado? Se nunca, `valorCarregado = 0` é indiferente. | Confirmar no E6-T01; migrar como `v = Valor` (inclusão). |
-| **DÚVIDA-E4-9** | Q2/Q3: mapear ou não `FINDOCUMENTOPARCELA.IDGLOINDICEECONOMICO` e `FINDOCUMENTOMOVTO.IDFINLIQUIDACAOESTORNO` (anuláveis, nunca gravadas pelo legado). | Não mapear (o EF ignora coluna nula fora do modelo) — fiel ao legado; registrar no mapping. |
+| **DÚVIDA-E4-9** | Q2/Q3: mapear ou não `FINDOCUMENTOPARCELA.IDGLOINDICEECONOMICO` e `FINDOCUMENTOMOVTO.IDFINLIQUIDACAOESTORNO` (anuláveis, nunca gravadas pelo legado). | Não mapear (o EF ignora coluna nula fora do modelo) — fiel ao legado; registrar no mapping. **Resolvida (E4-T03, 2026-12-23): não mapear — decisão do usuário.** |
 
 ---
 

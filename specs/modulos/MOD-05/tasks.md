@@ -264,6 +264,7 @@
 - **Cria:** `Domain/Documentos/*.cs`, `Infrastructure/Mappings/*.cs`.
 - **Cobre:** E4-T01, E4-T02; RN-05-006.
 - **Atenção (E4-T02):** `FINDOCUMENTOPARCELA` tem trigger → `ToTable(t => t.HasTrigger("TRGFINDOCUMENTOPARCELA"))` e parcelas gravadas uma por comando (DÚVIDA-E4-6); `IDGLOINDICEECONOMICO` da parcela e `IDFINLIQUIDACAOESTORNO` do movimento não são gravadas pelo legado (DÚVIDA-E4-9, Q3); `FINDOCUMENTOPARCELAIMAGEM` fica para o E14; PK do movimento usa a filial **do movimento**.
+- **Implementado (2026-12-23):** 9 POCOs em `Domain/Documentos/` (o agregado vai `Documento` → `Parcelas` → `Movimentos` → `ItensFinanceiros`, porque a FK do movimento é para a parcela; `DoctoCancelado` é raiz própria) e 10 mappings. Modelo conferido contra `fin_columns.txt`: 157 colunas sem divergência, PKs e FKs internas iguais às do banco. Decisões do usuário: (1) `IDGLOINDICEECONOMICO` da parcela e `IDFINLIQUIDACAOESTORNO` do movimento **não mapeadas** (DÚVIDA-E4-9 resolvida); (2) forma de gravar uma parcela por comando fica para o **E4-T07** (só `HasTrigger` aqui); (3) 9 propriedades das bases do E1 viraram anuláveis porque as colunas aceitam NULL (`DocumentoFinanceiroBase.IdOrigem/IdProcessoOrigem/ValorConvertido`, `ParcelaGeralBase.IdCobrador/IdBanco/AVista/ValorCancelado`, `ItemFinanceiroBase.Dias/AplicarComissao`); (4) a **baseline vazia `BaselineE4` foi antecipada** da E4-T10 para cá, senão o teste guarda `HasPendingModelChanges` do E2 ficaria vermelho até a T10.
 - **Branch:** `feat/mod-05-e4-entidades` · **Commit:** `feat(mod-05): entidades e mappings E4 (E4-T03)` · **Depende de:** E4-T02
 
 ### E4-T04 · DbSets E4 + teste de mapeamento · tipo: dbcontext
@@ -295,6 +296,7 @@
 - **Branch:** `feat/mod-05-e4-frontend` · **Commit:** `feat(mod-05): telas de Documento/Parcela React (E4-T09)` · **Depende de:** E4-T08
 
 ### E4-T10 · Migration E4 · tipo: migration
+- **Atenção (E4-T03):** a `BaselineE4` vazia já foi feita na E4-T03. Esta tarefa só gera migration se as T04..T09 mudarem o modelo; se não mudarem, basta confirmar que `HasPendingModelChanges` continua falso e registrar a tarefa como concluída sem commit de código.
 - **Branch:** `feat/mod-05-e4-migration` · **Commit:** `setup(mod-05): migration E4 (E4-T10)` · **Depende de:** E4-T04
 
 > **Itens do E4 fora do MOD-05** (registrados nas matrizes para não ficarem órfãos, sem tarefa aqui): `VAL-E4-43` (validação de parcelas de CT-e/NFS-e/MDF-e), `CALC-E4-12` (rateio por contrato), as montagens de `OP-E4-16` por frota, distribuição, CT-e, NFS-e e contrato, e `AssimilarDevolucao` de `OP-E4-24` (devolução de venda). Cada módulo dono migra com o `GeracaoParcelasService`/serviço do documento.

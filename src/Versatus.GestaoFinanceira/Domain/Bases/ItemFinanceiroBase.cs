@@ -16,7 +16,8 @@ public abstract class ItemFinanceiroBase
     public int IdItemFinanceiro { get; set; }
 
     /// <summary>Nº de dias considerado no cálculo.</summary>
-    public int Dias { get; set; }
+    // Anulável porque a coluna aceita NULL no banco (E4-T03, decisão do usuário 2026-12-23).
+    public int? Dias { get; set; }
 
     /// <summary>Valor/percentual do item, conforme <see cref="IdCalculo"/>.</summary>
     public decimal Valor { get; set; }
@@ -31,7 +32,8 @@ public abstract class ItemFinanceiroBase
     public CalculoItemFinanceiro IdCalculo { get; set; }
 
     /// <summary>Se o item entra na base de cálculo de comissão.</summary>
-    public bool AplicarComissao { get; set; }
+    // Anulável porque a coluna aceita NULL no banco (E4-T03, decisão do usuário 2026-12-23).
+    public bool? AplicarComissao { get; set; }
 
     /// <summary>Índice econômico para conversão do valor do item (MOD-02). Nulo = índice padrão.</summary>
     public int? IdIndiceEconomico { get; set; }

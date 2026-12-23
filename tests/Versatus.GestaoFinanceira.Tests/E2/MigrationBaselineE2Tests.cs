@@ -44,7 +44,8 @@ public class MigrationBaselineE2Tests
 
         var migrations = ctx.Database.GetMigrations().ToList();
 
-        migrations.Should().HaveCount(2);
+        // As baselines dos épicos seguintes vêm depois (E4-T03 acrescentou a BaselineE4).
+        migrations.Should().HaveCountGreaterThanOrEqualTo(2);
         migrations[0].Should().EndWith("_BaselineE3");
         migrations[1].Should().EndWith("_BaselineE2");
     }

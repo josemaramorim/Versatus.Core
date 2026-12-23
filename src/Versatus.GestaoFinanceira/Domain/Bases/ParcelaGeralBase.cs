@@ -28,19 +28,23 @@ public abstract class ParcelaGeralBase
     public int IdFormaCobrancaParcela { get; set; }
 
     /// <summary>Cobrador (MOD-02). 0 = não informado.</summary>
-    public int IdCobrador { get; set; }
+    // Anulável porque a coluna aceita NULL no banco (E4-T03, decisão do usuário 2026-12-23).
+    public int? IdCobrador { get; set; }
 
     /// <summary>Banco da parcela (MOD-02). 0 = não informado.</summary>
-    public int IdBanco { get; set; }
+    // Anulável porque a coluna aceita NULL no banco (E4-T03, decisão do usuário 2026-12-23).
+    public int? IdBanco { get; set; }
 
     /// <summary>Se a parcela é à vista.</summary>
-    public bool AVista { get; set; }
+    // Anulável porque a coluna aceita NULL no banco (E4-T03, decisão do usuário 2026-12-23).
+    public bool? AVista { get; set; }
 
     /// <summary>Se a parcela já foi liquidada.</summary>
     public bool ParcelaLiquidada { get; set; }
 
     /// <summary>Valor cancelado da parcela.</summary>
-    public decimal ValorCancelado { get; set; }
+    // Anulável porque a coluna aceita NULL no banco (E4-T03, decisão do usuário 2026-12-23).
+    public decimal? ValorCancelado { get; set; }
 
     /// <summary>Data de cobrança.</summary>
     public DateTime? DataCobranca { get; set; }
