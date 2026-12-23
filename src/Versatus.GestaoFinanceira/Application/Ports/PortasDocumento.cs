@@ -1,0 +1,94 @@
+using Versatus.Framework.Validation;
+using Versatus.GestaoFinanceira.Domain.Documentos;
+using Versatus.SharedKernel.Enums;
+
+namespace Versatus.GestaoFinanceira.Application.Ports;
+
+// Portas do documento financeiro (E4-T05b — decisão de 2026-12-23, igual à D4 do E2):
+// leitura simples do MOD-02 e dos cadastros do MOD-05 tem adapter SQL só-leitura; regra do
+// MOD-02 ainda não migrada (rateio por classe, comissão fechada) tem implementação "pendente"
+// que recusa com mensagem explícita só quando a regra se aplica (Artigo VIII).
+
+/// <summary>
+/// AcessoGlobalFactory.ValidarDataBloqueio(label, data) — AcessoGlobalFactory.cs:1372-1412.
+/// Devolve a mensagem de erro do legado, ou null quando a data é aceita.
+/// </summary>
+public interface IDataBloqueioPorta
+{
+    Task<string?> ValidarAsync(string rotulo, DateTime data, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Cadastros do MOD-02 e do MOD-05 lidos pelo documento (só leitura, referência por int).</summary>
+public interface ICadastroDocumentoConsulta
+{
+    /// <summary>GLOOPERACAO — Operacao.Retornar.</summary>
+    Task<OperacaoDocumentoInfo?> ObterOperacaoAsync(int idOperacao, CancellationToken cancellationToken = default);
+
+    /// <summary>GLOENTIDADE — papéis Cliente / Fornecedor / Instituição financeira.</summary>
+    Task<EntidadePapeis?> ObterEntidadeAsync(int idEntidade, CancellationToken cancellationToken = default);
+
+    /// <summary>GLOTIPODOCUMENTO — Sequencial e Disponibilidade.</summary>
+    Task<TipoDocumentoInfo?> ObterTipoDocumentoAsync(int idTipoDocumento, CancellationToken cancellationToken = default);
+
+    /// <summary>GLOCONDICAOPAGAMENTO.IDDISPONIBILIDADE.</summary>
+    Task<CondicaoPagamentoInfo?> ObterCondicaoPagamentoAsync(int idCondicaoPagamento, CancellationToken cancellationToken = default);
+
+    /// <summary>GLOCLIENTE + GLOCLIENTEFILIAL da filial do contexto (Cliente.ClienteFilial).</summary>
+    Task<ClienteFinanceiroInfo?> ObterClienteAsync(int idCliente, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// GLOOPERACAOMOVIMENTOCARTAO → FINITEMFINANCEIRO: item financeiro da taxa do cartão da operação
+    /// (IOperacaoMovimentoCartao.ItemFinanceiro). Null quando a operação não tem registro de cartão.
+    /// </summary>
+    Task<ItemFinanceiroInfo?> ObterItemTaxaCartaoAsync(int idOperacao, CancellationToken cancellationToken = default);
+
+    /// <summary>FINITEMFINANCEIRO por id.</summary>
+    Task<ItemFinanceiroInfo?> ObterItemFinanceiroAsync(int idItemFinanceiro, CancellationToken cancellationToken = default);
+
+    /// <summary>FINITEMFINANCEIROOPERACAO.IDGLOOPERACAO do item (ItemFinanceiro.ItensOperacao — todas as filiais).</summary>
+    Task<IReadOnlyList<int>> ListarOperacoesDoItemAsync(int idItemFinanceiro, CancellationToken cancellationToken = default);
+
+    /// <summary>FINITEMFINANCEIRO com PADRAO = 1 (Documento.CarregarItensFinanceiroPadrao:2586-2596).</summary>
+    Task<IReadOnlyList<ItemFinanceiroInfo>> ListarItensFinanceirosPadraoAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>GLOTIPOENUMERADO.DESCRICAO — AcessoGlobalFactory.GetLabelEnum.</summary>
+    Task<string?> ObterRotuloEnumeradoAsync(int idEnumerado, CancellationToken cancellationToken = default);
+}
+
+/// <param name="IdTipoOperacao">GLOOPERACAO.IDGLOTIPOOPERACAO (OperacaoTipo).</param>
+public sealed record OperacaoDocumentoInfo(int IdOperacao, int IdTipoOperacao, string Descricao);
+
+public sealed record EntidadePapeis(bool Cliente, bool Fornecedor, bool InstituicaoFinanceira);
+
+public sealed record TipoDocumentoInfo(int IdTipoDocumento, string Descricao, bool Sequencial, DisponibilidadeTipoDocumento Disponibilidade);
+
+/// <param name="Disponibilidade">Coluna anulável; null nunca casa com Pagamento/Recebimento.</param>
+public sealed record CondicaoPagamentoInfo(int IdCondicaoPagamento, Disponibilidade? Disponibilidade);
+
+/// <param name="ItemFinanceiroPadrao">GLOCLIENTE.ITEMFINANCEIROPADRAO (anulável → false).</param>
+/// <param name="PossuiClienteFilial">Existe GLOCLIENTEFILIAL da filial do contexto.</param>
+/// <param name="IdPortador">GLOCLIENTEFILIAL.IDGLOPORTADOR.</param>
+public sealed record ClienteFinanceiroInfo(bool ItemFinanceiroPadrao, bool PossuiClienteFilial, int? IdPortador);
+
+/// <summary>FINITEMFINANCEIRO — o que ItemFinanceiroBase.SetarInfoItemFinanceiro (233-244) e
+/// DoctoItemFinanceiro.SetarInfoItemFinanceiro (62-70) copiam para o item do documento.</summary>
+public sealed record ItemFinanceiroInfo(int IdItemFinanceiro, string Descricao, CalculoItemFinanceiro IdCalculo,
+    ItemFinanceiroAplicar IdAplicar, ItemFinanceiroAplicacao IdAplicacao, int? Dias, decimal? Valor, bool? AplicarComissao);
+
+/// <summary>
+/// Rateio por classe dos tributos (VAL-E4-13 — Documento.AplicarRateioTributos:572-576; VAL-E4-16 —
+/// DocumentoTributo.ValidarTributo:86-90). Regra do rateio do MOD-02, ainda não migrada.
+/// </summary>
+public interface IRateioTributoPorta
+{
+    Task<ValidationResult> ValidarClassesAsync(Documento documento, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// Comissão fechada (VAL-E4-24 — DocumentoComissionado.ComissaoFechada:256-287: VendaComissao →
+/// lançamentos → MovtoFechado). Regra da comissão do MOD-02, ainda não migrada.
+/// </summary>
+public interface IComissaoDocumentoPorta
+{
+    Task<ValidationResult> ValidarAlteracaoPercentualAsync(Documento documento, DocumentoComissionado comissionado, CancellationToken cancellationToken = default);
+}

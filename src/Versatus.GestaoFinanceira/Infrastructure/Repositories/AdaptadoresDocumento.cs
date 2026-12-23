@@ -1,0 +1,173 @@
+using Microsoft.EntityFrameworkCore;
+using Versatus.AcessoGlobal.Domain.Repositories;
+using Versatus.Framework.Context;
+using Versatus.Framework.Validation;
+using Versatus.GestaoFinanceira.Application.Ports;
+using Versatus.GestaoFinanceira.Domain.Documentos;
+using Versatus.GestaoFinanceira.Domain.Services;
+using Versatus.SharedKernel.Enums;
+
+namespace Versatus.GestaoFinanceira.Infrastructure.Repositories;
+
+// Adapters das portas do documento (Application/Ports/PortasDocumento.cs) — E4-T05b.
+// Colunas conferidas via INFORMATION_SCHEMA em 2026-12-23 (só leitura): GLOOPERACAO (IDGLOOPERACAO,
+// IDGLOTIPOOPERACAO, DESCRICAO), GLOENTIDADE (IDGLOENTIDADE, CLIENTE, FORNECEDOR, INSTITUICAOFINANCEIRA),
+// GLOTIPODOCUMENTO (IDGLOTIPODOCUMENTO, DESCRICAO, SEQUENCIAL, IDDISPONIBILIDADE),
+// GLOCONDICAOPAGAMENTO (IDGLOCONDICAOPAGAMENTO, IDDISPONIBILIDADE), GLOCLIENTE (IDGLOCLIENTE,
+// ITEMFINANCEIROPADRAO), GLOCLIENTEFILIAL (IDGLOCLIENTE, IDGLOFILIAL, IDGLOPORTADOR),
+// GLOOPERACAOMOVIMENTOCARTAO (IDGLOOPERACAO, IDFINITEMFINANCEIRO), FINITEMFINANCEIRO
+// (IDFINITEMFINANCEIRO, DESCRICAO, IDCALCULO, PADRAO), FINITEMFINANCEIROOPERACAO
+// (IDFINITEMFINANCEIRO, IDGLOOPERACAO), GLOTIPOENUMERADO (IDGLOTIPOENUMERADO, DESCRICAO).
+
+/// <summary>Data de bloqueio: parâmetro DiasBloqueioDocumentos no escopo do contexto + DataSistema.</summary>
+public class DataBloqueioConsulta(IParametroRepository parametroRepository, IContextoExecucao contexto) : IDataBloqueioPorta
+{
+    public async Task<string?> ValidarAsync(string rotulo, DateTime data, CancellationToken cancellationToken = default)
+    {
+        var valor = await parametroRepository.GetParametroValorAsync(DataBloqueio.NomeParametro, contexto.IdEmpresa, contexto.IdFilial, cancellationToken);
+        var dias = int.TryParse(valor, out var numero) ? numero : 0;
+        return DataBloqueio.Validar(rotulo, data, DateTime.Today, dias);
+    }
+}
+
+/// <summary>Cadastros lidos pelo documento — SQL direto na ReadConnection (MOD-02 não mapeia estas tabelas).</summary>
+public class CadastroDocumentoConsulta(GestaoFinanceiraReadDbContext readContext, IContextoExecucao contexto) : ICadastroDocumentoConsulta
+{
+    public async Task<OperacaoDocumentoInfo?> ObterOperacaoAsync(int idOperacao, CancellationToken cancellationToken = default)
+        => (await readContext.Database.SqlQuery<OperacaoDocumentoInfo>($"""
+            SELECT IDGLOOPERACAO AS IdOperacao, IDGLOTIPOOPERACAO AS IdTipoOperacao, DESCRICAO AS Descricao
+            FROM GLOOPERACAO WHERE IDGLOOPERACAO = {idOperacao}
+            """).ToListAsync(cancellationToken)).FirstOrDefault();
+
+    public async Task<EntidadePapeis?> ObterEntidadeAsync(int idEntidade, CancellationToken cancellationToken = default)
+    {
+        var linha = (await readContext.Database.SqlQuery<EntidadeLinha>($"""
+            SELECT CLIENTE AS Cliente, FORNECEDOR AS Fornecedor, INSTITUICAOFINANCEIRA AS InstituicaoFinanceira
+            FROM GLOENTIDADE WHERE IDGLOENTIDADE = {idEntidade}
+            """).ToListAsync(cancellationToken)).FirstOrDefault();
+
+        return linha is null ? null : new EntidadePapeis(linha.Cliente != 0, linha.Fornecedor != 0, linha.InstituicaoFinanceira != 0);
+    }
+
+    public async Task<TipoDocumentoInfo?> ObterTipoDocumentoAsync(int idTipoDocumento, CancellationToken cancellationToken = default)
+    {
+        var linha = (await readContext.Database.SqlQuery<TipoDocumentoLinha>($"""
+            SELECT IDGLOTIPODOCUMENTO AS IdTipoDocumento, DESCRICAO AS Descricao, SEQUENCIAL AS Sequencial, IDDISPONIBILIDADE AS IdDisponibilidade
+            FROM GLOTIPODOCUMENTO WHERE IDGLOTIPODOCUMENTO = {idTipoDocumento}
+            """).ToListAsync(cancellationToken)).FirstOrDefault();
+
+        return linha is null ? null
+            : new TipoDocumentoInfo(linha.IdTipoDocumento, linha.Descricao, linha.Sequencial != 0, (DisponibilidadeTipoDocumento)linha.IdDisponibilidade);
+    }
+
+    public async Task<CondicaoPagamentoInfo?> ObterCondicaoPagamentoAsync(int idCondicaoPagamento, CancellationToken cancellationToken = default)
+    {
+        var linha = (await readContext.Database.SqlQuery<CondicaoLinha>($"""
+            SELECT IDGLOCONDICAOPAGAMENTO AS IdCondicaoPagamento, IDDISPONIBILIDADE AS IdDisponibilidade
+            FROM GLOCONDICAOPAGAMENTO WHERE IDGLOCONDICAOPAGAMENTO = {idCondicaoPagamento}
+            """).ToListAsync(cancellationToken)).FirstOrDefault();
+
+        return linha is null ? null : new CondicaoPagamentoInfo(linha.IdCondicaoPagamento, (Disponibilidade?)linha.IdDisponibilidade);
+    }
+
+    public async Task<ClienteFinanceiroInfo?> ObterClienteAsync(int idCliente, CancellationToken cancellationToken = default)
+    {
+        var filial = contexto.IdFilial;
+        var linha = (await readContext.Database.SqlQuery<ClienteLinha>($"""
+            SELECT C.ITEMFINANCEIROPADRAO AS ItemFinanceiroPadrao, F.IDGLOCLIENTE AS IdClienteFilial, F.IDGLOPORTADOR AS IdPortador
+            FROM GLOCLIENTE C
+            LEFT JOIN GLOCLIENTEFILIAL F ON F.IDGLOCLIENTE = C.IDGLOCLIENTE AND F.IDGLOFILIAL = {filial}
+            WHERE C.IDGLOCLIENTE = {idCliente}
+            """).ToListAsync(cancellationToken)).FirstOrDefault();
+
+        return linha is null ? null
+            : new ClienteFinanceiroInfo((linha.ItemFinanceiroPadrao ?? 0) != 0, linha.IdClienteFilial is not null, linha.IdPortador);
+    }
+
+    public async Task<ItemFinanceiroInfo?> ObterItemTaxaCartaoAsync(int idOperacao, CancellationToken cancellationToken = default)
+        => (await readContext.Database.SqlQuery<ItemLinha>($"""
+            SELECT I.IDFINITEMFINANCEIRO AS IdItemFinanceiro, I.DESCRICAO AS Descricao, I.IDCALCULO AS IdCalculo,
+                   I.IDAPLICAR AS IdAplicar, I.IDAPLICACAO AS IdAplicacao, I.DIAS AS Dias, I.VALOR AS Valor, I.APLICARCOMISSAO AS AplicarComissao
+            FROM GLOOPERACAOMOVIMENTOCARTAO O
+            INNER JOIN FINITEMFINANCEIRO I ON I.IDFINITEMFINANCEIRO = O.IDFINITEMFINANCEIRO
+            WHERE O.IDGLOOPERACAO = {idOperacao}
+            """).ToListAsync(cancellationToken)).Select(Item).FirstOrDefault();
+
+    public async Task<ItemFinanceiroInfo?> ObterItemFinanceiroAsync(int idItemFinanceiro, CancellationToken cancellationToken = default)
+        => (await readContext.Database.SqlQuery<ItemLinha>($"""
+            SELECT IDFINITEMFINANCEIRO AS IdItemFinanceiro, DESCRICAO AS Descricao, IDCALCULO AS IdCalculo,
+                   IDAPLICAR AS IdAplicar, IDAPLICACAO AS IdAplicacao, DIAS AS Dias, VALOR AS Valor, APLICARCOMISSAO AS AplicarComissao
+            FROM FINITEMFINANCEIRO WHERE IDFINITEMFINANCEIRO = {idItemFinanceiro}
+            """).ToListAsync(cancellationToken)).Select(Item).FirstOrDefault();
+
+    public async Task<IReadOnlyList<int>> ListarOperacoesDoItemAsync(int idItemFinanceiro, CancellationToken cancellationToken = default)
+        => await readContext.Database.SqlQuery<int>($"""
+            SELECT IDGLOOPERACAO AS Value FROM FINITEMFINANCEIROOPERACAO WHERE IDFINITEMFINANCEIRO = {idItemFinanceiro}
+            """).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ItemFinanceiroInfo>> ListarItensFinanceirosPadraoAsync(CancellationToken cancellationToken = default)
+        => [.. (await readContext.Database.SqlQuery<ItemLinha>($"""
+            SELECT IDFINITEMFINANCEIRO AS IdItemFinanceiro, DESCRICAO AS Descricao, IDCALCULO AS IdCalculo,
+                   IDAPLICAR AS IdAplicar, IDAPLICACAO AS IdAplicacao, DIAS AS Dias, VALOR AS Valor, APLICARCOMISSAO AS AplicarComissao
+            FROM FINITEMFINANCEIRO WHERE PADRAO = 1
+            """).ToListAsync(cancellationToken)).OrderBy(l => l.IdItemFinanceiro).Select(Item)];
+
+    public async Task<string?> ObterRotuloEnumeradoAsync(int idEnumerado, CancellationToken cancellationToken = default)
+        => (await readContext.Database.SqlQuery<string>($"""
+            SELECT DESCRICAO AS Value FROM GLOTIPOENUMERADO WHERE IDGLOTIPOENUMERADO = {idEnumerado}
+            """).ToListAsync(cancellationToken)).FirstOrDefault();
+
+    private static ItemFinanceiroInfo Item(ItemLinha l) => new(l.IdItemFinanceiro, l.Descricao, (CalculoItemFinanceiro)l.IdCalculo,
+        (ItemFinanceiroAplicar)l.IdAplicar, (ItemFinanceiroAplicacao)l.IdAplicacao, l.Dias, l.Valor,
+        l.AplicarComissao is null ? null : l.AplicarComissao != 0);
+
+    private sealed record EntidadeLinha(short Cliente, short Fornecedor, short InstituicaoFinanceira);
+    private sealed record TipoDocumentoLinha(int IdTipoDocumento, string Descricao, short Sequencial, int IdDisponibilidade);
+    private sealed record CondicaoLinha(int IdCondicaoPagamento, int? IdDisponibilidade);
+    private sealed record ClienteLinha(short? ItemFinanceiroPadrao, int? IdClienteFilial, int? IdPortador);
+    private sealed record ItemLinha(int IdItemFinanceiro, string Descricao, int IdCalculo, int IdAplicar, int IdAplicacao, int? Dias, decimal? Valor, short? AplicarComissao);
+}
+
+/// <summary>
+/// Pendente até o rateio do MOD-02 migrar: com o parâmetro UsaClasse ligado e tributos no documento,
+/// as regras de classe do tributo (VAL-E4-13/16) não podem ser verificadas e o documento é recusado.
+/// Sem UsaClasse o legado não aplica nenhuma das duas.
+/// </summary>
+public class RateioTributoPendente(IParametroRepository parametroRepository, IContextoExecucao contexto) : IRateioTributoPorta
+{
+    public const string NomeParametro = "UsaClasse";
+    public const string Mensagem = "A validação da classe dos tributos no rateio por classe (parâmetro UsaClasse) depende do rateio do MOD-02, ainda não migrado.";
+
+    public async Task<ValidationResult> ValidarClassesAsync(Documento documento, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(documento);
+        if (documento.Tributos.Count == 0)
+            return ValidationResult.Ok();
+
+        var valor = await parametroRepository.GetParametroValorAsync(NomeParametro, contexto.IdEmpresa, contexto.IdFilial, cancellationToken);
+        return bool.TryParse(valor, out var usaClasse) && usaClasse
+            ? ValidationResult.Fail(new ValidationError("Tributos", Mensagem))
+            : ValidationResult.Ok();
+    }
+}
+
+/// <summary>
+/// Pendente até a comissão do MOD-02 migrar: alterar o percentual de um comissionado de documento já
+/// gravado exige saber se a comissão foi fechada (VAL-E4-24) — o documento é recusado.
+/// Comissionado novo (documento ainda não gravado) não tem comissão: o legado devolve "não fechada".
+/// </summary>
+public class ComissaoDocumentoPendente : IComissaoDocumentoPorta
+{
+    public const string Mensagem = "A alteração do percentual do comissionado exige verificar se a comissão já foi fechada, o que depende da comissão do MOD-02, ainda não migrada.";
+
+    public Task<ValidationResult> ValidarAlteracaoPercentualAsync(Documento documento, DocumentoComissionado comissionado, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(documento);
+        ArgumentNullException.ThrowIfNull(comissionado);
+
+        // ComissaoFechada:258 — sem comissionado ou sem documento gravado → false.
+        return Task.FromResult(comissionado.IdComissionado == 0 || documento.IdDocumento == 0
+            ? ValidationResult.Ok()
+            : ValidationResult.Fail(new ValidationError("Percentual", Mensagem)));
+    }
+}
