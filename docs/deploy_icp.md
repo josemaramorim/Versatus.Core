@@ -46,8 +46,8 @@ Defina as seguintes chaves de configuração na seção de variáveis de ambient
 
 | Nome da Variável | Valor Padrão (Local Fallback) | Descrição |
 | :--- | :--- | :--- |
-| `CONNECTIONSTRINGS__WRITECONNECTION` | `Server=localhost\SQLEXPRESS2008;Database=versatus;User Id=sa;Password=V#v070804s;TrustServerCertificate=True;` | Connection string de Escrita para o banco principal (Master). |
-| `CONNECTIONSTRINGS__READCONNECTION` | `Server=localhost\SQLEXPRESS2008;Database=versatus;User Id=sa;Password=V#v070804s;TrustServerCertificate=True;` | Connection string de Leitura para a réplica de banco (Read Replica). |
+| `CONNECTIONSTRINGS__WRITECONNECTION` | `Server=localhost\SQLEXPRESS2008;Database=versatus;User Id=sa;Password=<SENHA>;TrustServerCertificate=True;` | Connection string de Escrita para o banco principal (Master). |
+| `CONNECTIONSTRINGS__READCONNECTION` | `Server=localhost\SQLEXPRESS2008;Database=versatus;User Id=sa;Password=<SENHA>;TrustServerCertificate=True;` | Connection string de Leitura para a réplica de banco (Read Replica). |
 | `SECURITY__STRANGLERAPIKEY` | `SUA_CHAVE_SUPER_SECRETA_DE_INTEGRACAO_2026` | API Key de segurança para autenticação das integrações de microsserviços. |
 | `CORS__ALLOWEDORIGINS` | `http://localhost:5173,http://localhost:3000` | Origens permitidas pela política de CORS. **Em produção, adicione o domínio do Frontend** (ex: `https://versatus-dev.versatusapp.com.br`). Múltiplos domínios separados por vírgula. |
 | `ASPNETCORE_ENVIRONMENT` | `Production` | Define o ambiente de execução da aplicação ASP.NET Core (ex: `Production` ou `Development`). |
@@ -55,10 +55,10 @@ Defina as seguintes chaves de configuração na seção de variáveis de ambient
 
 > 💡 **Dica de Preenchimento para `CONNECTIONSTRINGS__WRITECONNECTION` e `CONNECTIONSTRINGS__READCONNECTION` no ICP:**
 > * **Opção Recomendada (Conexão Interna Docker):**
->   `Server=sql-server-2022;Database=versatus;User Id=sa;Password=V#v070804S;TrustServerCertificate=True;`
+>   `Server=sql-server-2022;Database=versatus;User Id=sa;Password=<SENHA>;TrustServerCertificate=True;`
 > * **Opção Alternativa (IP Externo da VPS):**
->   `Server=IP_DO_SEU_SERVIDOR_VPS;Database=versatus;User Id=sa;Password=V#v070804S;TrustServerCertificate=True;`
-> * ⚠️ *Atenção à senha: no ICP a senha é configurada com **S** maiúsculo (`V#v070804S`), diferentemente da senha local.*
+>   `Server=IP_DO_SEU_SERVIDOR_VPS;Database=versatus;User Id=sa;Password=<SENHA>;TrustServerCertificate=True;`
+> * ⚠️ *A senha do SQL Server do ICP é diferente da senha local e não deve ser escrita neste arquivo (repositório público): configure-a direto nas variáveis de ambiente do ICP.*
 > * 💡 *Se ainda não possuir réplica de leitura separada, preencha ambas as variáveis com o mesmo valor de connection string.*
 
 ---

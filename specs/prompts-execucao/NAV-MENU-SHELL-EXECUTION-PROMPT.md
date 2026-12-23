@@ -180,7 +180,7 @@ BEGIN
 END
 ```
 
-Connection string: `Server=localhost\SQLEXPRESS2008;Database=versatus;User Id=sa;Password=V#v070804s;TrustServerCertificate=True;`
+Connection string: `Server=localhost\SQLEXPRESS2008;Database=versatus;User Id=sa;Password=<SENHA>;TrustServerCertificate=True;`
 
 ---
 

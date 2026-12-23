@@ -14,7 +14,8 @@ Console.WriteLine("=== Versatus AcessoGlobal Demo ===");
 var services = new ServiceCollection();
 
 // Configurar o Banco de Dados (Use uma connection string válida aqui para teste real)
-const string connectionString = "Server=localhost\\SQLEXPRESS2008;Database=versatus;User Id=sa;Password=V#v070804s;TrustServerCertificate=True;";
+var connectionString = Environment.GetEnvironmentVariable("VERSATUS_SQL_CONNECTION")
+    ?? throw new InvalidOperationException("Defina a variável de ambiente VERSATUS_SQL_CONNECTION com a string de conexão do banco de desenvolvimento.");
 
 services.AddDbContext<AcessoGlobalDbContext>(options =>
     options.UseSqlServer(connectionString));
