@@ -245,12 +245,15 @@
 
 ### E4-T01 · Análise de `Documento.cs` (2803) · tipo: analysis
 - **Objetivo:** leitura integral + `legacy-validation-audit` + `legacy-operation-audit` + `legacy-calc-parity`. Cobrir `ExecutarPersistir`, `ExecutarExcluir`, `AplicarRateioTributos`, `ValidarOperacao`, `PersistirRateio`, geração de parcelas pela condição de pagamento.
-- **Cria:** `analysis/E4-documento.md`, `matriz-rtv.md#E4-documento`, `matriz-rot.md#E4-documento`, `golden/CALC-E4-doc-*.md`.
+- **Escopo (decisão do usuário, 2026-12-23):** `Documento.cs` + os filhos do documento que ele orquestra — `DocumentoTributo`(+`Lista`), `DoctoItemFinanceiro`(+`Lista`), `DocumentoCartao`, `DocumentoComissionado`(+`Lista`), `DoctoCancelado`, `DoctoCanceladoParcela`(+`Lista`), `DocumentoManutencao`. Gate do épico só ao fim do E4-T02.
+- **Cria:** `analysis/E4-documento.md`, `matriz-rtv.md#E4-documento`, `matriz-rot.md#E4-documento`, `golden/CALC-E4-doc.md`.
 - **Cobre:** RN-05-001, RN-05-007, RN-05-008, RN-05-015, RN-05-020.
 - **Branch:** `feat/mod-05-e4-analise-documento` · **Commit:** `docs(mod-05): análise de Documento.cs (E4-T01)` · **Depende de:** E2-T07
+- **Implementado (2026-12-23):** `VAL-E4-01..26`, `OP-E4-01..16` + máquina de estados da situação, `CALC-E4-01..12` (fichas em `golden/CALC-E4-doc.md`; valores no E4-T06). DÚVIDA-E4-1..5 em `analysis/E4-documento.md §6`.
 
 ### E4-T02 · Análise de `DocumentoParcela.cs` (2111) · tipo: analysis
 - **Objetivo:** idem para a parcela (título): situação, prazo, portador, item financeiro acumulado, colunas de boleto (marcar E14). PK com **filial 1º**.
+- **Escopo (decisão do usuário, 2026-12-23):** `DocumentoParcela.cs` + `DocumentoParcelaLista`, `DocumentoParcelaManutencao`, `DocumentoParcelaImage`, `DocumentoMovto`, `DoctoMovtoItemFinanceiro`. Continua a numeração em `VAL-E4-27` / `OP-E4-17` / `CALC-E4-13`. **Ao final:** `/analyze MOD-05 --epico E4` (épico inteiro).
 - **Cria:** `analysis/E4-parcela.md`, `matriz-rtv.md#E4-parcela`, `matriz-rot.md#E4-parcela`, `golden/CALC-E4-parc-*.md`.
 - **Cobre:** RN-05-001, RN-05-020.
 - **Branch:** `feat/mod-05-e4-analise-parcela` · **Commit:** `docs(mod-05): análise de DocumentoParcela.cs (E4-T02)` · **Depende de:** E4-T01
@@ -271,12 +274,12 @@
 ### E4-T06 · Cálculo de itens financeiros (paridade) · tipo: parity
 - **Objetivo:** `CalculadoraItemFinanceiro` (juros a.m., multa %, desconto, conversão por índice) transcrita **sem refatorar** (Regra 5); golden tests com igualdade exata de `decimal`.
 - **Cria:** `Application/Bases/CalculadoraItemFinanceiro.cs`, `tests/.../E4/Parity/*ParityTests.cs`, `golden/CALC-E4-*.csv`.
-- **Cobre:** todas as `CALC-xx#E4`; RN-05-020.
+- **Cobre:** todas as `CALC-xx#E4` (documento: `CALC-E4-01..11`; `CALC-E4-12` é de contratos, fora do MOD-05); RN-05-001, RN-05-007, RN-05-020.
 - **Constituição:** Artigo IX.3.
 - **Branch:** `feat/mod-05-e4-paridade-calculo` · **Commit:** `test(mod-05): paridade de cálculo de itens financeiros (E4-T06)` · **Depende de:** E4-T05
 
 ### E4-T07 · Handlers de documento (ROT) · tipo: operation
-- **Objetivo:** `IncluirDocumentoHandler` (gera parcelas pela condição de pagamento + itens + rateio), `AlterarDocumentoHandler`, `CancelarDocumentoHandler`, `ManutencaoParcelaHandler`, `AprovarParcelaHandler`. 1 transação cada; testes integração + rollback por `OP-xx#E4`.
+- **Objetivo:** `IncluirDocumentoHandler` (gera parcelas pela condição de pagamento + itens + rateio), `AlterarDocumentoHandler`, `ExcluirDocumentoHandler` (OP-E4-02), `CancelarDocumentoHandler`, `ManutencaoDocumentoHandler` (OP-E4-12), `ManutencaoParcelaHandler`, `AprovarParcelaHandler`. Resolver antes as DÚVIDA-E4-1..5. 1 transação cada; testes integração + rollback por `OP-xx#E4`.
 - **Cobre:** todas as `OP-xx#E4`; RN-05-001, RN-05-007, RN-05-015.
 - **Branch:** `feat/mod-05-e4-handlers` · **Commit:** `feat(mod-05): handlers de documento + ROT (E4-T07)` · **Depende de:** E4-T06
 
