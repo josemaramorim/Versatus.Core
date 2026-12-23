@@ -224,6 +224,7 @@
 ### E2-T06 · Controllers E2 + `contracts/dominio-periodo.md` · tipo: contract
 - **Cria:** `contracts/dominio-periodo.md`, `Api/Controllers/Dominio*Controller.cs`, DTOs.
 - **Cobre:** `contracts/dominio-periodo.md`. **Branch:** `feat/mod-05-e2-controllers` · **Commit:** `feat(mod-05): contratos e controllers E2 (E2-T06)` · **Depende de:** E2-T05
+- **Implementado (2026-12-23):** `DominioController` (cadastro + consultas do E2-T04) e `DominioPeriodoController` (consultas de `PeriodosAbertos`, conferência do fechamento e os 5 handlers do E2-T05, injetados por ação); DTOs em `Domain/DTOs/DominioPeriodoDtos.cs` e conversão em `Application/Services/PeriodoDtoMapper.cs`; `tests/.../E2/ControllersE2Tests.cs` (24 testes — serviço mockado no cadastro; handler real InMemory nas operações). WebAPI conferida: 19 rotas no Swagger e todos os handlers resolvidos pelo DI contra o banco de dev (chamadas que param na validação, sem gravar). Decisão do usuário: branch a partir de `develop`, **sem** o endpoint de recálculo (OP-E2-16), que depende do E2-T08 (PR #41) e fica pendente no contrato. Pendente: validar o rollback contra o SQL Server (o banco de dev não tem domínio padrão nem perfil de domínio configurados).
 
 ### E2-T07 · Migration E2 · tipo: migration
 - **Branch:** `feat/mod-05-e2-migration` · **Commit:** `setup(mod-05): migration E2 (E2-T07)` · **Depende de:** E2-T03
