@@ -228,6 +228,7 @@
 
 ### E2-T07 · Migration E2 · tipo: migration
 - **Branch:** `feat/mod-05-e2-migration` · **Commit:** `setup(mod-05): migration E2 (E2-T07)` · **Depende de:** E2-T03
+- **Implementado (2026-12-23):** baseline **vazia** `BaselineE2` (mesmas decisões do E3-T08: só snapshot, não registrada no banco, histórico `__EFMigrationsHistory_GestaoFinanceira`). O EF geraria só as 7 tabelas do E2 (+ 10 índices e a FK do ciclo `FINDOMINIO` ↔ `FINDOMINIOPERIODO`); nenhuma operação sobre o E3; views (`ToView`) não geram operação. DDL gerado conferido contra `INFORMATION_SCHEMA`: **98 colunas, sem divergência** de nome/tipo/nulidade e sem coluna fora do modelo. Script idempotente: só cria a tabela de histórico e insere as 2 baselines. `tests/.../E2/MigrationBaselineE2Tests.cs` (baseline vazia, ordem após a E3, snapshot com 7 tabelas + 2 views, sem mudança de modelo pendente); `MigrationBaselineE3Tests` passa a exigir "contém" as 6 tabelas do E3 (o snapshot é compartilhado).
 
 ### E2-T08 · Paridade do fechamento e do saldo do domínio · tipo: parity
 - **Objetivo:** golden tests de `CALC-E2-01..08` (totais do fechamento **sem arredondamento** — Q1, resumo por forma, `Diferenca`, contagem do detalhe, saldo do domínio por lançamento/forma/recálculo, valores dos lançamentos). Transcrever sem refatorar (Regra 5); igualdade exata de `decimal`. Golden `origem=legado` executando o código legado em .NET Framework 4 (padrão do E3-T09 — DÚVIDA-R3).

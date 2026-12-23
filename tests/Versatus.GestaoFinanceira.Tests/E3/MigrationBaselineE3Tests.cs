@@ -32,7 +32,8 @@ public class MigrationBaselineE3Tests
             .Select(e => e.GetTableName())
             .ToList();
 
-        tabelas.Should().BeEquivalentTo(
+        // Contém (não "igual a"): as baselines dos épicos seguintes acrescentam tabelas ao mesmo snapshot (E2-T07).
+        tabelas.Should().Contain(
             ["FINCAIXABANCO", "FINCAIXABANCOUSUARIO", "FINCONTABANCARIA", "FINSALDOCAIXABANCO", "FINSALDORATEIO", "FINCOBRADOR"]);
     }
 
