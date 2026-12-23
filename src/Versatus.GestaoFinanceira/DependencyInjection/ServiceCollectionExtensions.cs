@@ -65,6 +65,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<AbrirDominioPadraoHandler>();
         services.AddScoped<FecharDominioPadraoHandler>();
 
+        // E4 — consultas de documento/parcela (E4-T05a, OP-E4-27)
+        services.AddScoped<IDocumentoRepository, DocumentoRepository>();
+        services.AddScoped<IDocumentoService, DocumentoService>();
+
         return services;
     }
 }

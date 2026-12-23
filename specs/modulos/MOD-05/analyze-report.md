@@ -286,6 +286,7 @@ do T02: decisões do usuário de 2026-12-23.
 | E4-A02 | MÉDIO | V3 | `OP-E4-01` citava `ExcluirComissao` sem a guarda real (documento gravado, parcelas removidas, `ValidarComissao`). | Texto do `OP-E4-01` completado. |
 | E4-A03 | MÉDIO | V3/V5 | `ParcelaBaseLista` (1063 linhas, base da lista de parcelas e de 9 listas de outros módulos) não tinha linha em nenhuma matriz (o E1 auditou só `ParcelaBase`/`ParcelaGeral`). | Auditada no E4-T02 por herança (`E4-parcela.md §0, §3.3`): `VAL-E4-36, 42, 43`, `OP-E4-18..21`, `CALC-E4-17..20`. |
 | E4-A04 | MÉDIO | V4 | E4-T05/T07 diziam "todas as `VAL`/`OP` do E4", mas parte delas é de outros épicos (E5, E6, E7, E8, E14) ou de outros módulos; `AprovarParcelaHandler` no E4-T07, mas a aprovação da parcela a pagar é gravada pela `AprovacaoDoctoPagarView`, que o plano já põe no E14-T06. | `Cobre` do E4-T05/T07 com os IDs; IDs do E4 acrescentados ao `Cobre` de E5-T04, E6-T06, E7-T04, E8-T03, E14-T03 e E14-T06; `AprovarParcelaHandler` saiu do E4-T07 (fica no E14-T06); nota dos itens de outros módulos. |
+| E4-A05 | MÉDIO | V4 | *(achado depois do gate, no E4-T05a, 2026-12-23)* `matriz-rtv.md` (nota do E1) põe na E4-T05 os `[Fact]` de `VAL-E1-01..07, 12..26` — métodos `abstract` de `PersistenciaDocumentoBase`/`GeracaoParcelasService` que o documento implementa —, mas o `Cobre` da E4-T05 não as listava. | Decisão do usuário: `VAL-E1-01..07` na E4-T05b; `VAL-E1-12..26` numa nova **E4-T05c** (`GeracaoParcelasService` concreto da parcela do documento). `tasks.md` atualizado. |
 
 Nenhum achado **CRÍTICO** ou **ALTO**.
 
