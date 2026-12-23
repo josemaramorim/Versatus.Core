@@ -17,11 +17,11 @@ public class GeracaoParcelasCalcTests
         public static decimal ValorMinimo(decimal total, decimal percDiv, decimal percMin) => CalcularValorMinimo(total, percDiv, percMin);
         public static decimal PercentualNovo(decimal valorParcela, decimal total) => CalcularPercentualNovo(valorParcela, total);
 
-        protected override ValidationResult ValidarVencimento(ParcelaBase p, DateTime v) => throw new NotSupportedException();
-        protected override ValidationResult ValidarVencimentoParcelaAlterada(ParcelaBase p, int i, DateTime v) => throw new NotSupportedException();
-        protected override ValidationResult ValidarNumeroParcela(ParcelaBase p, int n) => throw new NotSupportedException();
-        protected override ValidationResult ValidarValorMinimo(ParcelaBase p, decimal v) => throw new NotSupportedException();
-        protected override ValidationResult ValidarValor(ParcelaBase p, decimal v) => throw new NotSupportedException();
+        protected override ValidationResult ValidarVencimento(ContextoParcelamento c, ParcelaBase p, DateTime v) => throw new NotSupportedException();
+        protected override ValidationResult ValidarVencimentoParcelaAlterada(ContextoParcelamento c, DateTime v) => throw new NotSupportedException();
+        protected override ValidationResult ValidarNumeroParcela(ContextoParcelamento c, ParcelaBase p, int n) => throw new NotSupportedException();
+        protected override ValidationResult ValidarValorMinimo(ContextoParcelamento c, decimal v) => throw new NotSupportedException();
+        protected override ValidationResult ValidarValor(ContextoParcelamento c, ParcelaBase p, decimal v) => throw new NotSupportedException();
         protected override ValidationResult ValidarCaixaBanco(ParcelaBase p) => throw new NotSupportedException();
         protected override IReadOnlyList<ParcelaBase> Rebalancear(IReadOnlyList<ParcelaBase> parcelas, int i, decimal total) => throw new NotSupportedException();
     }

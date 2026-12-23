@@ -76,6 +76,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IComissaoDocumentoPorta, ComissaoDocumentoPendente>();  // até a comissão do MOD-02
         services.AddScoped<DocumentoPersistencia>();
 
+        // E4 — validações de vencimento/número/valor da parcela do documento (E4-T05c)
+        services.AddScoped<DocumentoGeracaoParcelasService>();
+
         return services;
     }
 }

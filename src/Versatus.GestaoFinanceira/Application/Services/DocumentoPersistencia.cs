@@ -23,8 +23,8 @@ namespace Versatus.GestaoFinanceira.Application.Services;
 // (matriz-rtv.md#E1 / #E4-documento / #E4-parcela; matriz-rot.md#E4-documento).
 //
 // Implementação concreta de PersistenciaDocumentoBase para o documento. Nesta tarefa entram as validações;
-// aplicar operação/condição, valor convertido e a gravação (OP-E1-01/02/07..09) são da E4-T05c/E4-T07 —
-// até lá recusam com mensagem explícita.
+// aplicar operação/condição, valor convertido e a gravação (OP-E1-01/02/07..09, dentro de OP-E4-01/06) são
+// da E4-T07 — até lá recusam com mensagem explícita.
 //
 // No legado as validações de operação, tipo de documento e condição rodam nos setters; aqui rodam em
 // ValidarAsync, antes da sequência do Documento.Validate. O legado lança no 1º erro: ValidarAsync devolve
@@ -71,8 +71,7 @@ public class DocumentoPersistencia(
     public const string MsgPortadorNaoInformado = "O portador não foi informado e não há um portador padrão configurado nos parâmetros."; // VAL-E4-33
     public const string MsgCondicaoIndisponivel = "Condição de pagamento não está disponível para '{0}'.";                       // VAL-E4-36
 
-    public const string MsgPendenteE4T05c = "Aplicar a condição de pagamento e calcular o valor convertido do documento será implementado na E4-T05c.";
-    public const string MsgPendenteE4T07 = "Aplicar a operação, gravar e excluir o documento será implementado na E4-T07.";
+    public const string MsgPendenteE4T07 = "Aplicar a operação e a condição de pagamento, calcular o valor convertido, gravar e excluir o documento será implementado na E4-T07.";
 
     private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
 
@@ -453,10 +452,10 @@ public class DocumentoPersistencia(
         => Task.FromResult(Result<Documento>.Fail(new ValidationError("IdOperacao", MsgPendenteE4T07)));
 
     protected override Task<Result<Documento>> AplicarCondicaoPagamentoAsync(Documento documento, bool refazer, CancellationToken cancellationToken)
-        => Task.FromResult(Result<Documento>.Fail(new ValidationError("IdCondicaoPagamento", MsgPendenteE4T05c)));
+        => Task.FromResult(Result<Documento>.Fail(new ValidationError("IdCondicaoPagamento", MsgPendenteE4T07)));
 
     protected override Task<decimal> CalcularValorConvertidoAsync(Documento documento, CancellationToken cancellationToken)
-        => throw new NotSupportedException(MsgPendenteE4T05c);
+        => throw new NotSupportedException(MsgPendenteE4T07);
 
     public override Task<Result<Documento>> PersistirAsync(Documento documento, CancellationToken cancellationToken)
         => Task.FromResult(Result<Documento>.Fail(new ValidationError("Documento", MsgPendenteE4T07)));
