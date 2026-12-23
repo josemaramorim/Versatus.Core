@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Versatus.GestaoFinanceira.Domain.Bancos;
+using Versatus.GestaoFinanceira.Domain.Documentos;
 using Versatus.GestaoFinanceira.Domain.Dominio;
 
 namespace Versatus.GestaoFinanceira.Infrastructure;
@@ -47,6 +48,18 @@ public class GestaoFinanceiraDbContext : DbContext
     public DbSet<DominioPeriodoFormaPagto> DominioPeriodoFormasPagto => Set<DominioPeriodoFormaPagto>();
     public DbSet<DominioUsuarioSuprimentoSangria> DominioUsuariosSuprimentoSangria => Set<DominioUsuarioSuprimentoSangria>(); // view — só leitura
     public DbSet<ResumoDominioPeriodoFormaPagto> ResumosDominioPeriodoFormaPagto => Set<ResumoDominioPeriodoFormaPagto>(); // view — só leitura
+
+    // E4 — Documento financeiro (E4-T04)
+    public DbSet<Documento> Documentos => Set<Documento>();
+    public DbSet<DocumentoParcela> DocumentoParcelas => Set<DocumentoParcela>(); // tabela com trigger (TRGFINDOCUMENTOPARCELA)
+    public DbSet<DocumentoMovto> DocumentoMovtos => Set<DocumentoMovto>();
+    public DbSet<DoctoMovtoItemFinanceiro> DoctoMovtoItensFinanceiros => Set<DoctoMovtoItemFinanceiro>();
+    public DbSet<DocumentoTributo> DocumentoTributos => Set<DocumentoTributo>();
+    public DbSet<DoctoItemFinanceiro> DoctoItensFinanceiros => Set<DoctoItemFinanceiro>();
+    public DbSet<DocumentoCartao> DocumentoCartoes => Set<DocumentoCartao>();
+    public DbSet<DocumentoComissionado> DocumentoComissionados => Set<DocumentoComissionado>();
+    public DbSet<DoctoCancelado> DoctosCancelados => Set<DoctoCancelado>();
+    public DbSet<DoctoCanceladoParcela> DoctoCanceladoParcelas => Set<DoctoCanceladoParcela>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
