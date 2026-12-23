@@ -19,7 +19,7 @@ Um arquivo por área/épico. Cada endpoint: rota · verbo · request `record` ·
 | Caixa e Banco | [`caixa-banco.md`](./caixa-banco.md) | E3 | rascunho (plan) |
 | Documento e Parcela | [`documento.md`](./documento.md) | E4 | rascunho (plan) |
 | Liquidação | [`liquidacao.md`](./liquidacao.md) | E6 | rascunho (plan) |
-| Domínio e Período | `dominio-periodo.md` | E2 | a criar no `analysis` do épico |
+| Domínio e Período | [`dominio-periodo.md`](./dominio-periodo.md) | E2 | implementado (E2-T06) |
 | Movimento e Formas | `movimento.md` | E5 | idem |
 | Estorno | `estorno.md` | E7 | idem |
 | Reversão | `reversao.md` | E8 | idem |
