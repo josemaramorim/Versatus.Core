@@ -187,3 +187,46 @@ backend** — E2 não tem React nesta rodada. Detalhes e decisões: `analysis/E2
 > (`tests/.../E3/CaixaBancoServiceTests.cs`, `ContaBancariaServiceTests.cs`); **E3-T09** —
 > `VAL-E3-20` (movida em 2026-09-24: vive no `ConversorIndiceService`); **E14-T0x** —
 > `VAL-E3-13..16, 18, 19, 21`.
+
+## `#E4-documento` — Documento financeiro, lado do documento (E4-T01)
+
+**Classes auditadas:** `Documento` (2803) · `DocumentoTributo` (405) + `Lista` (103) · `DoctoItemFinanceiro` (409) +
+`Lista` (139) · `DocumentoCartao` (203) · `DocumentoComissionado` (300) + `Lista` (85) · `DoctoCancelado` (360) ·
+`DoctoCanceladoParcela` (173) + `Lista` (72) · `DocumentoManutencao` (490). Detalhes, mapa das 73 colunas,
+comportamentos preservados (Q1–Q11) e dúvidas: `analysis/E4-documento.md`. As validações herdadas de
+`DocumentoFinanceiroBase` / `ItemFinanceiroBase` são as `VAL-E1-01..07, 11, 12` — referenciadas, não duplicadas.
+Parcela (`Parcelas.ValidateItems`) → `#E4-parcela` (E4-T02). Tela (`FDocumento`) → E4-T09.
+
+| ID | Origem legada | Camada / Classe | Regra / Condição | Mensagem legada | Destino backend | Destino frontend | Cobre |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **VAL-E4-01** | `Documento.cs:133` (`Validate`) | Domínio (cross MOD-02) | Data de emissão não pode estar em período bloqueado (`AcessoGlobalFactory.ValidarDataBloqueio("emissão", DataEmissao)`). | *(texto devolvido pelo AcessoGlobal)* com `DocumentoFinanceiroValidar` | porta `IDataBloqueioPort` → `Result.Fail` | N/A | RN-05-001 |
+| **VAL-E4-02** | `Documento.cs:140` (`Validate`) | Domínio | Tipo de documento **não sequencial** → `NumeroDocumento` obrigatório. | `PropriedadeObrigatoria` + *"Número do documento"* (item 1) | `Result.Fail` | `required` condicional ao tipo | RN-05-001 |
+| **VAL-E4-03** | `Documento.cs:144` (`Validate`) | Domínio | Origem `Documento` (133) com comissionados: `Comissionados.TotalPercentual` não pode passar de 100. | *"Verifique os percentuais informado para os comissionados."* (item 2, `ValorInvalido`) | `Result.Fail` | `zod.superRefine` (soma da grade) | RN-05-001 |
+| **VAL-E4-04** | `Documento.cs:202` (`ValidaDocumentoCartao`) | Domínio (só `MovimentoCartao`) | Entidade deve ser instituição financeira. | *"A entidade deve ser do tipo 'Instituição financeira'."* | `Result.Fail` — **acumula** com 05..09 numa mensagem só, prefixo *"Para o movimento de cartão verificar o(s) seguinte(s) erro(s):"* | N/A | RN-05-001 |
+| **VAL-E4-05** | `Documento.cs:205` | idem | Bandeira do cartão obrigatória. | *"Deve ser informado a bandeira do cartão."* | idem | `required` (cartão) | RN-05-001 |
+| **VAL-E4-06** | `Documento.cs:210` | idem | Número de autorização obrigatório (com `Trim`; vazio vira `null`). | *"Deve ser informado o número de autorização do cartão."* | idem | `required` (cartão) | RN-05-001 |
+| **VAL-E4-07** | `Documento.cs:213` | idem | Tipo do cartão obrigatório (`TipoCartao == 0`). | *"Deve ser informado o tipo do cartão."* | idem | `required` (cartão) | RN-05-001 |
+| **VAL-E4-08** | `Documento.cs:218-235` | idem | Taxa > 0 **sem** item financeiro: sempre erro (Q4) — sem item da taxa na operação; item sem cálculo `%-`; ou item existente mas não carregado. | *"Deve ser informado item financeiro para a taxa do cartão na operação '{0} - {1}'."* · *"O item financeiro para a taxa do cartão na operação '{0} - {1}', deve estar com cálculo (%-)."* · *"NÃO foi possível carregar o item financeiro '{0} - {1}' informado para a taxa do cartão na operação ({2} - {3}). Verificar o cadastro do item financeiro."* | idem | N/A | RN-05-001, RN-05-020 |
+| **VAL-E4-09** | `Documento.cs:237` | idem | Itens financeiros > 0 com taxa = 0. | *"O item financeiro e a taxa estão INCOMPATÍVEIS. Deve ser preenchido os 2 campos OU limpar ambos."* | idem | `zod.superRefine` | RN-05-001, RN-05-020 |
+| **VAL-E4-10** | `Documento.cs:ValidarExclusao` (~465) | Domínio / Estado | Exclusão: origem diferente de `Documento` (só se `validarProcessoOrigem`, desligado no `RemoverDocumento`). | *"A origem do documento financeiro está diferente de 'Documento'."* — **acumula** com 11/12, prefixo *"Este documento não pode ser excluído pelo(s) seguinte(s) motivo(s):"* | `Result.Fail` | botão Excluir desabilitado | RN-05-001 |
+| **VAL-E4-11** | `Documento.cs:471` | Domínio / Estado | Exclusão só com situação `Aberto`. | *"Somente é permitido documento 'Aberto' e a situação deste documento está '{0}'."* | idem | idem | RN-05-001 |
+| **VAL-E4-12** | `Documento.cs:477` | Domínio / Estado | `Aberto` com parcela movimentada (`Parcelas.ParcelaMovto`) não pode ser excluído. | *"Existem movimentos financeiros para este documento."* | idem | N/A | RN-05-001 |
+| **VAL-E4-13** | `Documento.cs:574` (`AplicarRateioTributos`) | Domínio (rateio) | Com rateio por classe: a classe do tributo não pode ser uma que o rateio já tinha (fixa antiga). | *"Para o tributo '{0}', a classe selecionada ({1}) NÃO é permitida, pois o rateio já possui esta classe."* | `Result.Fail` | N/A | RN-05-007 |
+| **VAL-E4-14** | `Documento.cs:658-677` (`ValidarItensFinanceiros`, chamado em `ValidarOperacao:791`) | Domínio | Só `Receber`, na troca de operação: cada item financeiro com operações vinculadas deve aceitar a nova operação. Efeito real limitado (Q3: a lista é limpa antes). | `ItemFinanceiroOperacaoException(idItem, idOperacao)` | `Result.Fail` (mesmo texto da `VAL-E1-11`) | N/A | RN-05-020 |
+| **VAL-E4-15** | `documentotributo.cs:187` (setter `IdTributo`) | Domínio / Estado | Não pode trocar o tributo depois de salvo. | *"NÃO é permitido alterar tributo após ter sido salvo."* | `Result.Fail` | campo desabilitado em edição | RN-05-001 |
+| **VAL-E4-16** | `documentotributo.cs:ValidarTributo` (setter `IdTributo`, 195) | Domínio (rateio) | Rateio por classe e tributo sem classe (`TributoClasse` vazio) → recusa e zera o tributo. | *"Classe não informada para o tributo"* (item 2) | `Result.Fail` | N/A | RN-05-007 |
+| **VAL-E4-17** | `documentotributo.cs:239` (setter `Percentual`) | Domínio | Percentual do tributo entre 0 e 100. | `ValorForaFaixa` | `Result.Fail` | `z.number().min(0).max(100)` | RN-05-001 |
+| **VAL-E4-18** | `documentotributo.cs:122-131` (`ValidarPerfilUnico`, **sem chamador** — Q9) + PK `FINDOCUMENTOTRIBUTO` | Domínio / Banco | Tributo não pode repetir no documento. Hoje só a PK barra. | *"Este tributo já foi informado."* | `Result.Fail` antes de gravar (**DÚVIDA-E4-2**) | `zod.superRefine` (unicidade) | RN-05-001 |
+| **VAL-E4-19** | `DoctoItemFinanceiro.cs:117-124` + UNIQUE `IDX_FINDOCTOITEMFINANCEIRO01` | Domínio / Banco | Item financeiro não pode repetir no documento. | *"Este item financeiro já foi informado."* | `Result.Fail` | `zod.superRefine` | RN-05-020 |
+| **VAL-E4-20** | `DocumentoCartao.cs:130` (setter `Taxa`) | Domínio | Taxa do cartão entre 0 e 100. | `ValorForaFaixa` | `Result.Fail` | `z.number().min(0).max(100)` | RN-05-001 |
+| **VAL-E4-21** | `DocumentoComissionado.cs:130` (setter `IdComissionado`) | Domínio / Estado | Não pode trocar o comissionado depois de salvo. | *"NÃO é permitido alterar comissionado após ter sido salvo."* | `Result.Fail` | campo desabilitado em edição | RN-05-001 |
+| **VAL-E4-22** | `DocumentoComissionado.cs:67-74` + PK | Domínio / Banco | Comissionado não pode repetir no documento. | *"Este comissionado já foi informado."* | `Result.Fail` | `zod.superRefine` | RN-05-001 |
+| **VAL-E4-23** | `DocumentoComissionado.cs:161` (setter `Percentual`) | Domínio | Percentual do comissionado entre 0 e 100. | `ValorForaFaixa` | `Result.Fail` | `z.number().min(0).max(100)` | RN-05-001 |
+| **VAL-E4-24** | `DocumentoComissionado.cs:164` (`ComissaoFechada`) | Domínio (cross MOD-02) | Percentual não pode mudar se a comissão do comissionado já foi fechada (`VendaComissao` → lançamento → `MovtoFechado`). | *"O percentual da comissão não pode ser alterado, pois a comissão já foi fechada para este comissionado."* (`ComissaoValidar`) | porta de comissão → `Result.Fail` | N/A | RN-05-001 |
+| **VAL-E4-25** | `Documento.cs:2086-2091` (`RemoverDocumento`, estático) | Operação (retorno) | Remoção automática só de documento `Aberto`; senão **devolve mensagem** (não lança — Q8). | *"{tipo}: '{sigla}-{número}({id})'  Situação: {situação}"* — `tipo` = *"Dococumento a pagar"* / *"Dococumento a receber"* / *"Dococumento cartão"* (erro de digitação preservado) | `Result<string>` (mensagem como dado, não erro) | N/A | RN-05-001 |
+| **VAL-E4-26** | `Documento.cs:2095-2100` | Operação (retorno) | Com parcela movimentada e `cancelarParcelasMovimento = false` → mensagem. Os dois chamadores passam `true` (inalcançável hoje — preservar). | *"O {tipo}: '{sigla}-{número}({id})'  Situação: {situação}, possui movimento de parcelas mas não é permitido cancelar as parcelas restantes deste documento."* | idem | N/A | RN-05-001 |
+
+> **VAL-xx#E4-documento = 26.** Mensagens órfãs (Q10, não migram — Regra 7.2): `Documento` itens 5 e 6,
+> `DocumentoTributo` item 1. Cobertura planejada: **E4-T05** (`service`) — 1 `[Fact]` por `VAL-E4-01..24`;
+> **E4-T07** (`operation`) — `VAL-E4-10..12` no handler de exclusão e `VAL-E4-25, 26` no de remoção;
+> **E4-T09** — os destinos de frontend. Sem veredito: o gate `/analyze MOD-05 --epico E4` roda ao fim do E4-T02.

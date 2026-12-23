@@ -168,3 +168,72 @@ curso (parâmetro do handler), nunca persistido.
 > conversão por índice; o `IndiceConversor` vira `ConversorIndiceService` e realiza o gancho
 > `ConverterIndice` deixado em `CalculadoraItemFinanceiroBase` no E1-T03). Gate:
 > `/analyze MOD-05 --epico E3`.
+
+## `#E4-documento` — Documento financeiro, lado do documento (E4-T01)
+
+Detalhes, decisões D1–D2, dependências cross-módulo (§4), comportamentos preservados (Q1–Q11) e
+DÚVIDA-E4-1..5: `analysis/E4-documento.md`. Operações herdadas de `DocumentoFinanceiroBase` são as
+`OP-E1-01..04, 07..09, 12` (referenciadas). A lógica de parcelas (geração pela condição, situação da
+parcela, `DocumentoParcelaManutencao`) → `#E4-parcela` (E4-T02).
+
+### Operações / persistência orquestrada
+
+| ID | Origem legada | Tipo | Ordem de persistência / efeitos | Rollback | Destino no novo sistema | Cobre |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **OP-E4-01** | `Documento.cs:ExecutarPersistir` + `OnBeforeExecutarPersistir` (158-191) | **Persistir documento** (`IsTransactioned = true`, 1 transação) | 1) `Validate` (ordem em `analysis/E4-documento.md §3`); 2) se novo: usuário de inclusão; **liberação automática** — parâmetro `RequerLiberacaoDoctoPagar` ligado e usuário **sem** `RequerLiberacao` → `DocumentoLiberado`, data/hora/usuário de liberação (Q1: não testa Pagar); `base.OnBefore…` (sequencial por filial, auditoria de inclusão); número pelo `TipoDocumento.GerarProximoSequencial` se sequencial e vazio; `IdSituacao = RetornarSituacaoDocumento()` (CALC-E4-03); `Historico = HistoricoPadrao.GerarHistorico`; auditoria de **alteração sempre** (Q2); `ExcluirComissao` (remove `VendaComissao` se as parcelas mudaram); 3) `base.ExecutarPersistir` — `FINDOCUMENTO` + listas (parcelas, tributos, itens, comissionados); 4) `PersistirComissao` — só `Aberto` + `Receber` + origem `Documento` → `CalculoComissao.SetComissao`; 5) `PersistirRateioDocumento` — exclui o rateio das parcelas removidas e grava o rateio (`base.PersistirRateio`); 6) `PersistirDocumentoCartao` (só `MovimentoCartao`, `FINDOCUMENTOCARTAO`); 7) `AtualizarListaParcelaPersistida`. Os overrides `PersistirRateio`/`ExcluirRateio` são **vazios** — o rateio é gravado no passo 5. | 1 transação; erro → rollback total. | `IncluirDocumentoHandler` / `AlterarDocumentoHandler` (E4-T07); comissão, histórico, sequencial do tipo e liberação via portas (§4). | RN-05-001, RN-05-007, RN-05-015 |
+| **OP-E4-02** | `Documento.cs:ExecutarExcluir` (444-457) | **Excluir documento** (1 transação) | `ValidarExclusao` (VAL-E4-10..12) → se `Receber`: `CalculoComissao` Excluir (inclui `DocumentoComissionado.ExecutarExcluir` — OP-E4-13) → `base.ExcluirRateio` → `base.ExecutarExcluir` (listas + `FINDOCUMENTO`). | 1 transação. | `ExcluirDocumentoHandler` (E4-T07). | RN-05-001, RN-05-007 |
+| **OP-E4-03** | `Documento.cs:AplicarRateioTributos` (526-624) | Rateio em memória | Sem rateio por classe → `RecalcularTributoRateio`. Com classe: remove os itens fixos do rateio guardando os antigos; para cada tributo com classe adiciona a classe com o valor do tributo (soma se repetida; natureza devedora se `Receber`); VAL-E4-13; propaga centro de custo/projeto pelo acumulador; marca `ItemFixo`. | — (memória; grava em OP-E4-01) | serviço de domínio do documento + porta do motor de rateio (CLR-01). | RN-05-007 |
+| **OP-E4-04** | `DocumentoTributo` (setters) + `DocumentoTributoLista` (remoção) → `Documento.TributosAlterados` | Gatilho | Alterar/remover tributo → `AplicarCondicaoPagamento(false)` (recalcula parcelas — E4-T02) → `AplicarRateioTributos` (OP-E4-03). | — | recálculo explícito no serviço (sem eventos de setter). | RN-05-001, RN-05-007 |
+| **OP-E4-05** | `Documento.cs:ValidarOperacao` (782) + `CarregarDefaultOperacao` | Troca de operação | `base.ValidarOperacao` (E1) → limpa itens financeiros (Q3) → `Receber`: VAL-E4-14. Defaults: se novo, regra de rateio da operação; tributos da operação (`OperacaoPagarReceber.Tributos`) **substituem** a lista — exceto em `MovimentoCartao`. | — | serviço do documento (defaults por consulta à operação — porta MOD-02). | RN-05-001, RN-05-020 |
+| **OP-E4-06** | `Documento.cs:PermiteAplicarCondicaoPagto` / `SetParcelasCondicaoPagto` / `GetIdCondicaoPagtoValida` (799) | Condição de pagamento | Condição 0, ou sem data de emissão havendo parcelas → limpa parcelas e zera a condição (DÚVIDA-E4-5: a FK não aceita 0). Geração das parcelas → E4-T02. | — | serviço do documento. | RN-05-001 |
+| **OP-E4-07** | `Documento.cs:CarregarComplementoEntidade` | Defaults da entidade | Troca de entidade → itens financeiros padrão (OP-E4-08, origem `Documento`) + comissionado padrão do cliente (novo e `Receber`; exceções engolidas). | — | serviço do documento + portas de cliente. | RN-05-001, RN-05-020 |
+| **OP-E4-08** | `Documento.cs:CarregarItensFinanceiroPadrao` (2569) + `PermiteItemFinanceiroPadrao` (684, **quebrado no snapshot** — DÚVIDA-E4-1) | Defaults | Se permitido: carrega `ItemFinanceiro` com `Padrao = 1` como itens do documento. | — | serviço do documento. | RN-05-020 |
+| **OP-E4-09** | `Documento.cs:CarregaItemFinanceiroOperacao` | Defaults (cartão) | `MovimentoCartao`: carrega o item financeiro da taxa da operação (`IOperacaoMovimentoCartao.ItemFinanceiro`). | — | serviço do documento. | RN-05-020 |
+| **OP-E4-10** | `Documento.cs:PersistirCancelamentoDocumento` (2606-2700) | **Cancelar documento / parcelas** (na transação do chamador) | Por parcela marcada: `ValorRateioCancelado = ValorPendente`; `DocumentoParcelaManutencao` → situação `Cancelado` (ou `Liquidado` se `ValorLiquidado > 0` — Q7), `ValorCancelado = Arred2(ValorCancelado + pendente)` → grava. `DocumentoManutencao` → `ValorCancelado = Arred2(ValorCancelado + total)`; situação `Aberto` → `Cancelado` se pendente 0 (senão `Aberto`); `LiquidadoParcial` → `Liquidado` se pendente 0 → grava. `DoctoCancelado` + parcelas (usuário logado, data/hora, origem geradora opcional — DÚVIDA-E4-3) → grava `FINDOCTOCANCELADO`/`FINDOCTOCANCELADOPARCELA`. `CancelarComissaoRateio`: recarrega o documento; por parcela cancelada `SetCancelamentoRateio` → movimento de rateio sobre o pendente com **natureza invertida** (`FinanceiroUtil.GerarMovimentoRateio`, processo `CancelamentoDocumentoFinanceiro`, regra de origem = `IdDoctoCanceladoParcela`) → `AtualizarComissaoCancelada` (não em `Pagar`). **Não existe operação inversa.** | Transação do chamador; erro → rollback total. | `CancelarDocumentoHandler` (E4-T07). Chamadores: tela de cancelamento, `RemoverDocumento` (OP-E4-11) e processos de outros módulos (distribuição, contrato, frota, CT-e). | RN-05-001, RN-05-007 |
+| **OP-E4-11** | `Documento.cs:RemoverDocumento` (estático, 2083-2135) | Remoção por processo | Não `Aberto` → mensagem (VAL-E4-25). Com parcela movimentada → cancela as parcelas `Aberto`/`LiquidadoParcial` (OP-E4-10) — ou mensagem (VAL-E4-26). Senão `Remove` (OP-E4-02 com `validarProcessoOrigem = false`). Chamadores: `RemoverDocumentoMovimentoCartaoEstorno` (estorno com cartão — **E7**); `RemoverDocumentoContrato` sem chamador (DÚVIDA-E4-4). | Transação do chamador. | método de serviço chamado pelo handler do estorno (E7). | RN-05-001 |
+| **OP-E4-12** | `DocumentoManutencao.cs` (`ExecutarPersistir`, `PersitirRateioDocumento`) | **Manutenção do documento** (1 transação) | Escrita parcial de `FINDOCUMENTO` (número, cedente, histórico; valores e situação quando chamado pelo cancelamento/liquidação) + regravação do rateio: valida o rateio, limpa, aplica a regra, exclui o rateio das parcelas e grava (`RateioValidacao` desliga a validação). Tela: `FDocumentoManutencao`. | 1 transação. | `ManutencaoDocumentoHandler` (E4-T07). | RN-05-001, RN-05-007 |
+| **OP-E4-13** | `DocumentoComissionado.cs:ExecutarExcluir` | Exclusão de comissionado | `CalculoComissao.ExcluirComissaoComissionadoDoctoFinanceiro` → remove `FINDOCUMENTOCOMISSIONADO`. | dentro da transação do documento. | porta de comissão (MOD-02). | RN-05-001 |
+| **OP-E4-14** | `Documento.cs:SetDefaultAcao` (2531) | Default | Ação (`PagarReceber`) inicial pelo parâmetro `AcaoPadraoDoctoFinanceiro`; padrão `Receber`. | — | serviço do documento (parâmetro MOD-02). | RN-05-001 |
+| **OP-E4-15** | `DocumentoTributoLista.Add` · `Documento.RecalcularTributoRateio` · `DoctoItemFinanceiroLista` | Sincronização de listas | Tributo novo recebe `BaseCalculo = Documento.Valor`; troca do valor do documento → cada tributo `SetBaseCalculo` + `ReaplicarPercentuaisRateio`; alterar o valor do item da taxa → `DocumentoCartao.Taxa`. | — | serviço do documento (recalcula explicitamente). | RN-05-001, RN-05-020 |
+| **OP-E4-16** | `Documento.cs:Assimilar(…)` × 7 (2181-2520) | Geração por outros processos | Pontos de entrada que montam o documento a partir de: Reversão (**E8**), estorno com cartão (**E7** — parcelas pela regra do cartão, CALC-E4-08), frota, distribuição, CT-e, NFS-e, contrato (fora do MOD-05). | transação do chamador. | método de fábrica por processo, implementado no épico/módulo dono. | RN-05-001 |
+
+### Máquina de estados — situação do documento (`IDSITUACAO`)
+
+| Entidade | Estado origem | Evento / Operação | Estado destino | Guardas |
+| :--- | :--- | :--- | :--- | :--- |
+| Documento | — | Incluir (OP-E4-01) | **Aberto** (83) | VAL-E4-01..09 |
+| Documento | Aberto / LiquidadoParcial | Persistir após liquidação/reversão (CALC-E4-03) | **LiquidadoParcial** (221) ou **Liquidado** (85) | — |
+| Documento | qualquer ≠ Cancelado com liquidado = revertido = 0 | Persistir (CALC-E4-03) | **Aberto** (mesmo com valor cancelado — Q6) | — |
+| Documento | Aberto | Cancelar parcelas (OP-E4-10), pendente zera | **Cancelado** (281) — terminal | — |
+| Documento | Aberto | Cancelar parte das parcelas | Aberto | — |
+| Documento | LiquidadoParcial | Cancelar o restante (OP-E4-10) | **Liquidado** (85) | — |
+| Documento | Aberto sem movimento | Excluir (OP-E4-02) / Remover (OP-E4-11) | *(removido)* | VAL-E4-10..12 |
+| Parcela | Aberto / LiquidadoParcial | Cancelar (OP-E4-10) | **Cancelado**, ou **Liquidado** se `ValorLiquidado > 0` (Q7) | — |
+
+`Cancelado` nunca é recalculado (`RetornarSituacaoDocumento` devolve a situação atual). Não há reabertura.
+
+### Fórmulas — golden tests de paridade (`CALC-xx#E4-documento`, tarefa `E4-T06` / `legacy-calc-parity`)
+
+Fichas e casos planejados: `golden/CALC-E4-doc.md`.
+
+| ID | Origem legada | Fórmula (transcrever sem refatorar — Regra 5) | Cobre |
+| :--- | :--- | :--- | :--- |
+| **CALC-E4-01** | `Documento.cs:ValorParcelado` (1369) | `Arredondar(Valor − Tributos.Total, 2)` — gravado em `VALORPARCELADO`. | RN-05-001 |
+| **CALC-E4-02** | `Documento.cs:ValorPendente` (1829) | `Arredondar(ValorParcelado − ValorLiquidado − ValorCancelado − ValorRevertido, 2)`. | RN-05-001 |
+| **CALC-E4-03** | `Documento.cs:RetornarSituacaoDocumento` (2546) | `Cancelado` → mantém; liquidado = 0 **e** revertido = 0 → `Aberto`; `total = liquidado + cancelado + revertido`; `Arredondar(total, 8) == ValorParcelado` **ou** `Arredondar(total, 2) == ValorParcelado` → `Liquidado`; senão `LiquidadoParcial`. | RN-05-001 |
+| **CALC-E4-04** | `DocumentoTributo` (`Valor`/`Percentual`/`ValidarTributo`) | `Valor = Arredondar(BaseCalculo × (Percentual / 100), 2)`; ao informar o valor: `Percentual = Arredondar(Valor / BaseCalculo × 100, 2)` se base ≠ 0; tributo sem regra → alíquota da `ConfiguracaoTributo` vigente na data do sistema. | RN-05-001 |
+| **CALC-E4-05** | `Documento.cs:994` (rateio por parcela) | `Count == 1 ? 100 : (Parcela.Valor / Valor) × 100` — **sem arredondamento**, divide pelo `Valor` bruto (Q5). | RN-05-007 |
+| **CALC-E4-06** | `Documento.cs:GetValorDigitadoRateio` (1011) | Soma do percentual ou do valor dos itens do rateio, com sinal pela natureza × `PagarReceber`. | RN-05-007 |
+| **CALC-E4-07** | `Documento.cs:RetornarValorRateio` (934) | Cancelamento → valor cancelado; rateio por classe → `Valor`; demais → `ValorParcelado`. | RN-05-007 |
+| **CALC-E4-08** | `Documento.cs:Assimilar(ILiquidacaoEstornoFormaPagto)` (2326-2352) | Parcelas do cartão: `Arredondar(Valor / N, 2)`; a última `Arredondar(Valor − somado, 2)`; vencimento += `DiaLancamento` **acumulado** por parcela, ajustado para dia útil; `taxa = percTaxa × 100` (Q11). | RN-05-001, RN-05-020 |
+| **CALC-E4-09** | `Documento.cs:PersistirCancelamentoDocumento` (2630-2650) | Parcela: `ValorCancelado = Arredondar(ValorCancelado + pendente, 2)`; total cancelado `Arredondar(Σ pendente, 2)`; documento `ValorCancelado = Arredondar(ValorCancelado + total, 2)` + transição da situação (máquina acima). | RN-05-001 |
+| **CALC-E4-10** | `DoctoItemFinanceiro.cs:RetornarValorBaseItemFinanceiro` | Base 0 → `parcela.ValorPendente`; aplicação `ValorParcelado` com `Somar`/`Subtrair` → `(valor / ValorParceladoOriginal) × 100`; resultado `Arredondar(·, 2)`. | RN-05-020 |
+| **CALC-E4-11** | `DoctoItemFinanceiroLista.TotalItemFinanceiroDoctoParcela` | `dias = |vencimento − dataBase|`; acréscimo e desconto acumulados com `Arredondar(·, 2)` a cada item (`CALC-E1-01..06`); resultado `Arredondar(|acréscimo| − |desconto|, 2)`. | RN-05-020 |
+| **CALC-E4-12** | `Documento.cs:Assimilar` de contrato (2451, 2509) | `Arredondar((oc.ValorTotal / totalObjeto) × totalFinanceiro, 8)` — **fora do MOD-05** (módulo de contratos); registrada para não ficar órfã, sem golden no E4. | — |
+
+> **OP-xx#E4-documento = 16 · CALC-xx#E4-documento = 12.** Cobertura planejada: **E4-T07** (`operation`) —
+> `OP-E4-01..07, 09..15`, com teste de integração e rollback por operação; **E4-T05** — `OP-E4-08` (depende
+> da DÚVIDA-E4-1); `OP-E4-11` com o estorno do **E7**; `OP-E4-16` nos épicos/módulos donos (E7, E8, fora do
+> MOD-05). **E4-T06** (`parity`) — `CALC-E4-01..11` com golden `origem=legado` (as tabelas estão vazias no
+> banco de dev — DÚVIDA-R3). A E4-T02 continua a numeração em `VAL-E4-27` / `OP-E4-17` / `CALC-E4-13`.
+> Sem veredito: o gate `/analyze MOD-05 --epico E4` roda ao fim do E4-T02.
