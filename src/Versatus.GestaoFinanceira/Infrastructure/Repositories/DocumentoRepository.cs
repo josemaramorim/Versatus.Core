@@ -1,7 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using Versatus.GestaoFinanceira.Domain.Documentos;
 using Versatus.GestaoFinanceira.Domain.DTOs;
+using Versatus.GestaoFinanceira.Domain.Documentos;
 using Versatus.GestaoFinanceira.Domain.Repositories;
+using Versatus.SharedKernel.Enums;
 
 namespace Versatus.GestaoFinanceira.Infrastructure.Repositories;
 
@@ -112,6 +113,13 @@ public class DocumentoRepository(GestaoFinanceiraDbContext context, GestaoFinanc
 
     public Task<bool> PossuiBoletoAsync(int idDocumento, int idFilial, CancellationToken cancellationToken = default)
         => ReadContext.DocumentoParcelas.AnyAsync(p => p.IdFilial == idFilial && p.IdDocumento == idDocumento && p.Boleto, cancellationToken);
+
+    public Task<bool> ExisteNumeroDocumentoAsync(int idFilial, int idEntidade, int idTipoDocumento, string numeroDocumento,
+        PagarReceberTipo pagarReceber, int idDocumentoIgnorar, CancellationToken cancellationToken = default)
+        => ReadContext.Documentos.AnyAsync(d => d.IdSituacao != SituacaoDocumento.Cancelado
+            && d.IdFilial == idFilial && d.IdEntidade == idEntidade && d.IdTipoDocumento == idTipoDocumento
+            && d.NumeroDocumento == numeroDocumento && d.PagarReceber == pagarReceber
+            && d.IdDocumento != idDocumentoIgnorar, cancellationToken);
 
     public async Task<string?> ObterDescricaoEnumeradoAsync(int idEnumerado, CancellationToken cancellationToken = default)
         => (await ReadContext.Database

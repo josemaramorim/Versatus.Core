@@ -69,6 +69,13 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IDocumentoRepository, DocumentoRepository>();
         services.AddScoped<IDocumentoService, DocumentoService>();
 
+        // E4 — portas e validações cross-módulo do documento (E4-T05b)
+        services.AddScoped<IDataBloqueioPorta, DataBloqueioConsulta>();
+        services.AddScoped<ICadastroDocumentoConsulta, CadastroDocumentoConsulta>();
+        services.AddScoped<IRateioTributoPorta, RateioTributoPendente>();          // até o rateio do MOD-02
+        services.AddScoped<IComissaoDocumentoPorta, ComissaoDocumentoPendente>();  // até a comissão do MOD-02
+        services.AddScoped<DocumentoPersistencia>();
+
         return services;
     }
 }

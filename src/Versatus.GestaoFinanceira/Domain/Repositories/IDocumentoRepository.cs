@@ -1,6 +1,7 @@
 using Versatus.Framework.Repositories;
-using Versatus.GestaoFinanceira.Domain.Documentos;
 using Versatus.GestaoFinanceira.Domain.DTOs;
+using Versatus.GestaoFinanceira.Domain.Documentos;
+using Versatus.SharedKernel.Enums;
 
 namespace Versatus.GestaoFinanceira.Domain.Repositories;
 
@@ -39,6 +40,13 @@ public interface IDocumentoRepository : IRepositorio<Documento>
 
     /// <summary>Descrição do enumerado (GLOTIPOENUMERADO.DESCRICAO) — AcessoGlobalFactory.GetLabelEnum.</summary>
     Task<string?> ObterDescricaoEnumeradoAsync(int idEnumerado, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// DocumentoFinanceiroBase.ValidarNumeroDocumento:356-366 — existe outro documento não cancelado com a
+    /// mesma filial, entidade, tipo de documento, número e PagarReceber (VAL-E1-06).
+    /// </summary>
+    Task<bool> ExisteNumeroDocumentoAsync(int idFilial, int idEntidade, int idTipoDocumento, string numeroDocumento,
+        PagarReceberTipo pagarReceber, int idDocumentoIgnorar, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Parcela com os dados do documento usados na grade.</summary>
