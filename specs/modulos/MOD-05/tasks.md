@@ -270,20 +270,30 @@
 ### E4-T04 · DbSets E4 + teste de mapeamento · tipo: dbcontext
 - **Cobre:** E4-T03. **Branch:** `feat/mod-05-e4-dbcontext` · **Commit:** `feat(mod-05): DbSets e mapeamento E4 (E4-T04)` · **Depende de:** E4-T03
 
-### E4-T05 · `DocumentoService` (consulta) + RTV · tipo: service
-- **Objetivo:** consultas paginadas de documento e parcela (`contracts/documento.md`), detalhe completo com `Include`; 1 `[Fact]` por `VAL-xx#E4`.
-- **Cobre:** `VAL-xx#E4` exceto `[E14]`, `[E5]` e fora do MOD-05 — `VAL-E4-01..24, 27..33, 36` (`VAL-E4-10..12, 25, 26` também nos handlers do E4-T07); `OP-E4-08`, `OP-E4-27`; RN-05-001. **Branch:** `feat/mod-05-e4-servico-consulta` · **Commit:** `feat(mod-05): consultas de documento/parcela + RTV (E4-T05)` · **Depende de:** E4-T04
+### E4-T05a · `DocumentoService` (consulta) + validações de domínio · tipo: service
+- **Divisão (decisão do usuário, 2026-12-23):** a E4-T05 original foi dividida em T05a (sem dependência externa) e T05b (portas e adapters).
+- **Objetivo:** consultas paginadas de documento e parcela (`contracts/documento.md`), detalhe completo com `Include` (`DocumentoService`, `DocumentoRepository`) e as validações que só dependem do documento (`DocumentoValidador`, puro); 1 `[Fact]` por `VAL-xx`. A checagem da data de bloqueio (VAL-E4-28/29) entra como função no `ValidarParcelas`, para a T05b só ligar a porta.
+- **Cobre:** `VAL-E4-03, 10, 11, 12, 15, 17..23, 27, 30, 31` (`VAL-E4-10..12` também nos handlers do E4-T07); `OP-E4-27`; RN-05-001. **Branch:** `feat/mod-05-e4-servico-consulta` · **Commit:** `feat(mod-05): consultas de documento/parcela + RTV (E4-T05a)` · **Depende de:** E4-T04
+- **Implementado (2026-12-23):** mensagens com o prefixo da exceção que o legado usa (`ValorInvalidoException` = "Valor inválido.\r\n"; `DocumentoFinanceiroValidar` = "Erro ao gerar documento financeiro:\r\n"). DÚVIDA-E4-2 resolvida: tributo repetido validado antes de gravar (VAL-E4-18).
+
+### E4-T05b · Portas cross-módulo + validações dependentes · tipo: service
+- **Objetivo:** portas e adapters das validações que dependem de dados de fora, seguindo a política do E2 (decisão do usuário, 2026-12-23): leitura simples do MOD-02 e dos cadastros do MOD-05 → adapter SQL só-leitura (data de bloqueio `DiasBloqueioDocumentos`, tipo de documento sequencial, entidade instituição financeira, portador padrão do cliente/parâmetro `PortadorPadrao`, item financeiro da taxa do cartão, disponibilidade da condição de pagamento, operações do item financeiro); regra do MOD-02 ainda não migrada → porta pendente que recusa só quando a regra se aplica (rateio por classe — VAL-E4-13/16; comissão fechada — VAL-E4-24). OP-E4-08 com a regra da DÚVIDA-E4-1 resolvida: carrega os itens padrão quando o documento é a receber, com entidade, e o cliente usa item financeiro padrão.
+- **Cobre:** `VAL-E4-01, 02, 04..09, 13, 14, 16, 24, 28, 29, 32, 33, 36`; `VAL-E1-01..07` (implementação concreta de `PersistenciaDocumentoBase` para o documento — achado E4-A05); `OP-E4-08`; RN-05-001, RN-05-007, RN-05-020. **Branch:** `feat/mod-05-e4-servico-portas` · **Commit:** `feat(mod-05): portas e validações cross-módulo do documento (E4-T05b)` · **Depende de:** E4-T05a
+
+### E4-T05c · `GeracaoParcelasService` da parcela do documento + VAL-E1 · tipo: service
+- **Objetivo:** implementação concreta de `GeracaoParcelasService` (E1-T03) para `DocumentoParcela` — validações de vencimento, número e valor da parcela conforme a condição de pagamento (porta da condição da E4-T05b). Criada pelo achado E4-A05 (decisão do usuário, 2026-12-23); 1 `[Fact]` por `VAL-xx`.
+- **Cobre:** `VAL-E1-12..26` (`VAL-E1-12` = faixa do valor/dias do item financeiro do documento); RN-05-001, RN-05-020. **Branch:** `feat/mod-05-e4-geracao-parcelas` · **Commit:** `feat(mod-05): geração e validação de parcelas do documento (E4-T05c)` · **Depende de:** E4-T05c
 
 ### E4-T06 · Cálculo de itens financeiros (paridade) · tipo: parity
 - **Objetivo:** `CalculadoraItemFinanceiro` (juros a.m., multa %, desconto, conversão por índice) transcrita **sem refatorar** (Regra 5); golden tests com igualdade exata de `decimal`.
 - **Cria:** `Application/Bases/CalculadoraItemFinanceiro.cs`, `tests/.../E4/Parity/*ParityTests.cs`, `golden/CALC-E4-*.csv`.
 - **Cobre:** todas as `CALC-xx#E4` — documento `CALC-E4-01..11` (`CALC-E4-12` é de contratos, fora do MOD-05) e parcela/movimento `CALC-E4-13..25` (`CALC-E4-20` depende da condição do MOD-02); RN-05-001, RN-05-007, RN-05-008, RN-05-020.
 - **Constituição:** Artigo IX.3.
-- **Branch:** `feat/mod-05-e4-paridade-calculo` · **Commit:** `test(mod-05): paridade de cálculo de itens financeiros (E4-T06)` · **Depende de:** E4-T05
+- **Branch:** `feat/mod-05-e4-paridade-calculo` · **Commit:** `test(mod-05): paridade de cálculo de itens financeiros (E4-T06)` · **Depende de:** E4-T05c
 
 ### E4-T07 · Handlers de documento (ROT) · tipo: operation
 - **Objetivo:** `IncluirDocumentoHandler` (gera parcelas pela condição de pagamento + itens + rateio), `AlterarDocumentoHandler`, `ExcluirDocumentoHandler` (OP-E4-02), `CancelarDocumentoHandler`, `ManutencaoDocumentoHandler` (OP-E4-12), `ManutencaoParcelaHandler` (OP-E4-22). Resolver antes as DÚVIDA-E4-1..9. Inclui a geração/recálculo de parcelas (`GeracaoParcelasService` — OP-E4-18..21) e a gravação das parcelas com a trigger (OP-E4-17, 28). **Aprovação da parcela a pagar** é do E14 (`AprovacaoDoctoPagarView`); movimento da parcela (`OP-E4-23..25`) é do E6/E7. 1 transação cada; testes integração + rollback por `OP-xx#E4`.
-- **Cobre:** `OP-xx#E4` do próprio documento — `OP-E4-01..07, 09, 10, 12..15, 17..22, 28` (os demais: `OP-E4-08, 27` → E4-T05; `11, 23..25` → E6/E7; `16` → E7/E8 e módulos donos; `26` → E14); `VAL-E4-10..12, 25, 26`; RN-05-001, RN-05-007, RN-05-015.
+- **Cobre:** `OP-xx#E4` do próprio documento — `OP-E4-01..07, 09, 10, 12..15, 17..22, 28` (os demais: `OP-E4-27` → E4-T05a, `OP-E4-08` → E4-T05b; `11, 23..25` → E6/E7; `16` → E7/E8 e módulos donos; `26` → E14); `VAL-E4-10..12, 25, 26`; RN-05-001, RN-05-007, RN-05-015.
 - **Branch:** `feat/mod-05-e4-handlers` · **Commit:** `feat(mod-05): handlers de documento + ROT (E4-T07)` · **Depende de:** E4-T06
 
 ### E4-T08 · Controllers E4 · tipo: contract
