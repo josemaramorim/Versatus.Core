@@ -6,9 +6,13 @@ using Versatus.GestaoTributo.Infrastructure;
 
 namespace Versatus.GestaoTributo.Tests;
 
+[Trait("Categoria", "BancoReal")]
 public class RealDatabaseSchemaTests
 {
-    private const string ConnectionString = "Server=localhost\\SQLEXPRESS2008;Database=versatus;User Id=sa;Password=V#v070804s;TrustServerCertificate=True;";
+    // Banco real de desenvolvimento: string de conexão na variável de ambiente VERSATUS_SQL_CONNECTION
+    // (nunca no código — o repositório é público). Filtrar em CI com --filter "Categoria!=BancoReal".
+    private static string ConnectionString => Environment.GetEnvironmentVariable("VERSATUS_SQL_CONNECTION")
+        ?? throw new InvalidOperationException("Defina a variável de ambiente VERSATUS_SQL_CONNECTION para rodar os testes de banco real.");
 
     [Fact]
     public async Task GestaoTributo_ShouldMaterializeAllDbSetsFromRealDatabase()

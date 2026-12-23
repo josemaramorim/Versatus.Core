@@ -13,18 +13,24 @@ A aplicação opera com duas *Connection Strings* distintas e contextos segregad
 
 ---
 
-## 2. Configuração no `appsettings.json`
+## 2. Configuração das conexões (fora do repositório)
 
-O arquivo `src/Versatus.WebAPI/appsettings.json` declara explicitamente as duas conexões:
+O repositório é **público**: as strings de conexão **não** ficam no `appsettings.json`. As duas chaves continuam as mesmas,
+mas o valor vem de fora:
 
-```json
-{
-  "ConnectionStrings": {
-    "WriteConnection": "Server=localhost\\SQLEXPRESS2008;Database=versatus;User Id=sa;Password=V#v070804s;TrustServerCertificate=True;",
-    "ReadConnection": "Server=localhost\\SQLEXPRESS2008;Database=versatus;User Id=sa;Password=V#v070804s;TrustServerCertificate=True;"
-  }
-}
+- **Desenvolvimento** — `dotnet user-secrets` do projeto `src/Versatus.WebAPI` (carregado no ambiente `Development`):
+
+```bash
+dotnet user-secrets set "ConnectionStrings:WriteConnection" "Server=localhost\SQLEXPRESS2008;Database=versatus;User Id=<USUARIO>;Password=<SENHA>;TrustServerCertificate=True;" --project src/Versatus.WebAPI
+dotnet user-secrets set "ConnectionStrings:ReadConnection"  "Server=localhost\SQLEXPRESS2008;Database=versatus;User Id=<USUARIO>;Password=<SENHA>;TrustServerCertificate=True;" --project src/Versatus.WebAPI
 ```
+
+- **Testes de banco real** (`[Trait("Categoria", "BancoReal")]`) e o projeto `Versatus.AcessoGlobal.Demo` — variável de ambiente
+  `VERSATUS_SQL_CONNECTION`. Em CI, rodar com `--filter "Categoria!=BancoReal"`.
+- **Homologação/produção (ICP)** — variáveis de ambiente `ConnectionStrings__WriteConnection` / `ConnectionStrings__ReadConnection`
+  (ver `docs/deploy_icp.md`).
+
+Sem `WriteConnection` configurada a WebAPI não sobe (erro explícito no `Program.cs`).
 
 > **Nota:** Em ambientes de desenvolvimento/local, ambas apontam para a mesma instância. Em homologação/produção, `ReadConnection` aponta para o endereço IP / DNS da Réplica de Leitura.
 
@@ -37,7 +43,7 @@ No arquivo `src/Versatus.WebAPI/Program.cs`, os contextos são registrados no *D
 ```csharp
 // Connection Strings (CQRS: Write vs Read Split)
 var writeConnectionString = builder.Configuration.GetConnectionString("WriteConnection")
-    ?? "Server=localhost\\SQLEXPRESS2008;Database=versatus;User Id=sa;Password=V#v070804s;TrustServerCertificate=True;";
+    ?? throw new InvalidOperationException("ConnectionStrings:WriteConnection não configurada. ...");
 
 var readConnectionString = builder.Configuration.GetConnectionString("ReadConnection")
     ?? writeConnectionString;

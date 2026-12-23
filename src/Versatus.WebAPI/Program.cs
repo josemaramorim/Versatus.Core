@@ -22,7 +22,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Connection Strings (CQRS: Write vs Read Split)
 var writeConnectionString = builder.Configuration.GetConnectionString("WriteConnection")
-    ?? "Server=localhost\\SQLEXPRESS2008;Database=versatus;User Id=sa;Password=V#v070804s;TrustServerCertificate=True;";
+    ?? throw new InvalidOperationException(
+        "ConnectionStrings:WriteConnection não configurada. Em desenvolvimento use dotnet user-secrets "
+        + "(dotnet user-secrets set \"ConnectionStrings:WriteConnection\" \"...\" --project src/Versatus.WebAPI); "
+        + "em produção, a variável de ambiente ConnectionStrings__WriteConnection.");
 
 var readConnectionString = builder.Configuration.GetConnectionString("ReadConnection")
     ?? writeConnectionString;
