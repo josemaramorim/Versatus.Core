@@ -124,7 +124,7 @@ de cada épico gera suas matrizes.
 | E1 | 2026-09-08 | 0 (após correção) | ✅ | ✅ (bases abstratas — coluna por E3/E4) | ✅ **APROVADO** | 3 MÉDIO de completude de matriz, **corrigidos na rodada** (ver E1 abaixo) |
 | E3 | 2026-09-09 | 0 (após correção) | ✅ (E3-T09 `parity` adicionada) | ✅ (colunas confirmadas vs. `fin_columns.txt`) | ✅ **APROVADO** | 2 MÉDIO (VAL órfã) + 1 MÉDIO (V4: faltava tarefa `parity`), **corrigidos na rodada** (ver E3 abaixo) |
 | E2 | 2026-10-05 | 0 | ✅ (após correção: E2-T05 reescrita, E2-T08 `parity` adicionada) | ✅ (7 tabelas vs. `fin_columns.txt`; `FINLOGDOMINIOPERIODO` fora — D3) | ✅ **APROVADO** | 2 MÉDIO (V4), **corrigidos na rodada** (ver E2 abaixo) |
-| E4 | — | — | — | — | ⏳ pendente | — |
+| E4 | 2026-12-23 | 0 (após correção) | ✅ (após correção: `Cobre` por ID, E4 ligado a E5/E6/E7/E8/E14) | ✅ (162 colunas de 11 tabelas vs. `fin_columns.txt` + banco; 2 colunas nunca gravadas fora — DÚVIDA-E4-9) | ✅ **APROVADO** | 4 MÉDIO, **corrigidos na rodada** (ver E4 abaixo) |
 | E5 | — | — | — | — | ⏳ pendente | — |
 | E6 | — | — | — | — | ⏳ pendente | — |
 | E7 | — | — | — | — | ⏳ pendente | — |
@@ -256,6 +256,63 @@ para o E2) · D4 movimento financeiro (E5) e cheques (E9) via portas com fake.
 
 ✅ **APROVADO** — `domain`/`dbcontext`/`service`/`operation`/`parity` do épico E2 (E2-T02..E2-T08)
 liberados para entrar em `develop`. As correções (E2-T05, E2-T08) estão neste commit.
+
+---
+
+## Rodada incremental E4 — `/analyze MOD-05 --epico E4` (2026-12-23)
+
+**Escopo:** `matriz-rtv.md#E4-documento` + `#E4-parcela` (44 `VAL-E4`: 6 `[E14]`, 1 `[E5]`, 1 fora do MOD-05),
+`matriz-rot.md#E4-documento` + `#E4-parcela` (28 `OP-E4` + 25 `CALC-E4` + máquinas de estados do documento e da
+parcela), `analysis/E4-documento.md`, `analysis/E4-parcela.md`, `golden/CALC-E4-doc.md`, `golden/CALC-E4-parc.md`.
+Classes: `Documento`, `DocumentoTributo`(+Lista), `DoctoItemFinanceiro`(+Lista), `DocumentoCartao`,
+`DocumentoComissionado`(+Lista), `DoctoCancelado`, `DoctoCanceladoParcela`(+Lista), `DocumentoManutencao`
+(E4-T01) · `DocumentoParcela`, `ParcelaBaseLista` (por herança), `DocumentoParcelaLista`(+Language),
+`DocumentoParcelaManutencao`, `DocumentoParcelaImage`(+Lista), `DocumentoMovto`(+Lista),
+`DoctoMovtoItemFinanceiro`(+Lista) (E4-T02) — ~11.400 linhas. Escopo dividido entre T01 e T02 e gate só ao fim
+do T02: decisões do usuário de 2026-12-23.
+
+| Verif. | Resultado | Nota |
+| :--- | :--- | :--- |
+| **V1** Constituição (escopo E4) | ✅ PASS | PKs compostas reais (parcela e imagem com filial em 1º; movimento com a filial **do movimento**; item do movimento com 3 colunas, sem sequencial), `numeric(23,8)`/`(12,8)`/`(8,4)`/`(17,2)` → `decimal`, `smallint` → `bool`, `text`/`image`. Validações com `Result` (inclusive as que hoje o banco barra — DÚVIDA-E4-2/5). Cross-módulo por portas (§4 de `E4-documento.md`). Trigger da parcela mantida no banco, com `HasTrigger` e 1 parcela por comando (DÚVIDA-E4-6, Art. VII). Nenhum código ainda. |
+| **V3** legado → matrizes | ✅ PASS (após correção) | 26 `throw` nas 22 classes — todos com linha `VAL`, exceto `Documento.cs:2074` (corrigido: `VAL-E4-44`). Métodos `Validar*`/`OnBefore*`/`Executar*`/`Persistir*`/`Cancelar*`/`Calcular*`/`Aplicar*`/`Atualizar*`/`Assimilar*`/`Remover*`/`Excluir*` cruzados com as matrizes: todos cobertos por `OP`/`CALC` (alguns pelo nome do passo dentro de uma `OP`). Mensagens de retorno sem `throw` (`RemoverDocumento`, `GetValidacao*` da `ParcelaBaseLista`, boleto) também têm `VAL`. Mensagens órfãs (não usadas) registradas e justificadas (Q10 do T01, Q15 do T02). |
+| **V4** matrizes → tasks | ✅ PASS (após correção) | Toda `VAL-E4`/`OP-E4` em ≥1 tarefa: E4-T05 (consultas + RTV), E4-T07 (handlers), E5-T04, E6-T06, E7-T04, E8-T03, E14-T03, E14-T06; itens de outros módulos registrados numa nota do E4 (`VAL-E4-43`, `CALC-E4-12`, montagens de `OP-E4-16`/`24`). `CALC-E4-01..11, 13..25` na tarefa `parity` **E4-T06**. |
+| **V5** cobertura de propriedades | ✅ PASS | 162 colunas de 11 tabelas mapeadas coluna a coluna (73 em `E4-documento.md §2`, 89 em `E4-parcela.md §2`) contra `fin_columns.txt`; PKs, FKs, índices, triggers, CHECKs e defaults conferidos no banco de dev (todas as 11 tabelas vazias). 2 colunas anuláveis que o legado nunca grava (`FINDOCUMENTOPARCELA.IDGLOINDICEECONOMICO`, `FINDOCUMENTOMOVTO.IDFINLIQUIDACAOESTORNO`) ficam fora do modelo — justificado (Q2/Q3, DÚVIDA-E4-9). 18 colunas de boleto/remessa da parcela marcadas `[E14]` (mapeadas, escritas só pelo E14); `FINDOCUMENTOPARCELAIMAGEM` inteira no E14. Propriedades de controle sem coluna (`Marcado`, `IndexParcela`, `ValorRateioCancelado`, `SaldoComissaoReversao`…) viram parâmetros de operação. |
+
+### Achados (4 · todos MÉDIO · corrigidos nesta rodada)
+
+| # | Sev. | Verif. | Descrição | Ação (aplicada) |
+| :--- | :--- | :--- | :--- | :--- |
+| E4-A01 | MÉDIO | V3 | `Documento.cs:2074` (`RemoverDocumentoMovimentoCartaoEstorno`) reembrulha o erro da remoção numa mensagem nova, sem linha `VAL`. | `VAL-E4-44` em `#E4-documento`; coberta pelo E7-T04 (estorno com cartão). |
+| E4-A02 | MÉDIO | V3 | `OP-E4-01` citava `ExcluirComissao` sem a guarda real (documento gravado, parcelas removidas, `ValidarComissao`). | Texto do `OP-E4-01` completado. |
+| E4-A03 | MÉDIO | V3/V5 | `ParcelaBaseLista` (1063 linhas, base da lista de parcelas e de 9 listas de outros módulos) não tinha linha em nenhuma matriz (o E1 auditou só `ParcelaBase`/`ParcelaGeral`). | Auditada no E4-T02 por herança (`E4-parcela.md §0, §3.3`): `VAL-E4-36, 42, 43`, `OP-E4-18..21`, `CALC-E4-17..20`. |
+| E4-A04 | MÉDIO | V4 | E4-T05/T07 diziam "todas as `VAL`/`OP` do E4", mas parte delas é de outros épicos (E5, E6, E7, E8, E14) ou de outros módulos; `AprovarParcelaHandler` no E4-T07, mas a aprovação da parcela a pagar é gravada pela `AprovacaoDoctoPagarView`, que o plano já põe no E14-T06. | `Cobre` do E4-T05/T07 com os IDs; IDs do E4 acrescentados ao `Cobre` de E5-T04, E6-T06, E7-T04, E8-T03, E14-T03 e E14-T06; `AprovarParcelaHandler` saiu do E4-T07 (fica no E14-T06); nota dos itens de outros módulos. |
+
+Nenhum achado **CRÍTICO** ou **ALTO**.
+
+### Decisões do usuário registradas (2026-12-23)
+
+D1 escopo do E4 dividido entre T01 (documento) e T02 (parcela) · D2 gate do épico só ao fim do T02.
+
+### Dúvidas abertas (não bloqueiam o gate — decidir no E4-T03/T07)
+
+DÚVIDA-E4-1 `PermiteItemFinanceiroPadrao` quebrado no snapshot · E4-2 tributo repetido só na PK · E4-3 origem do
+`FINDOCTOCANCELADO` vindo da tela · E4-4 `RemoverDocumentoContrato` sem chamador · E4-5 condição de pagamento 0 × FK ·
+**E4-6 trigger da parcela × lote do EF** · E4-7 movimento de outra filial · E4-8 `valorCarregado` · E4-9 colunas nunca
+gravadas. Cada uma tem proposta em `analysis/E4-*.md §6`.
+
+### Dependências cross-épico registradas (não bloqueiam o gate)
+
+- **MOD-02:** condição de pagamento (geração, vencimento, disponibilidade), data de bloqueio, histórico padrão,
+  sequencial do tipo de documento, comissão, tributos, parâmetros (`RequerLiberacaoDoctoPagar`,
+  `AcaoPadraoDoctoFinanceiro`, `PortadorPadrao`, `ContaBancoPadrao`, `RequerAprovacaoLiquidarDoctoPagar`) e o motor
+  de rateio (**CLR-01**).
+- **E5:** `VAL-E4-42`. **E6/E7:** movimento da parcela (`OP-E4-23..25`), remoção no estorno (`OP-E4-11`, `VAL-E4-44`).
+  **E8:** documento pela reversão. **E12:** programação de cobrança. **E14:** boleto, remessa, imagem, aprovação.
+
+### Veredito E4
+
+✅ **APROVADO** — `domain`/`dbcontext`/`service`/`parity`/`operation` do épico E4 (E4-T03..E4-T10) liberados para
+entrar em `develop`, com as DÚVIDA-E4-1..9 resolvidas nas tarefas indicadas. As correções estão neste commit.
 
 ---
 

@@ -203,7 +203,7 @@ tem filial em 1º — E4-T02).
 | `DocumentoComissionado`(+`Lista`) | `VAL-E4-21..24` | parte do `OP-E4-02`; `OP-E4-13` | — |
 | `DoctoCancelado`(+`Parcela`, `Lista`) | — | parte do `OP-E4-10` | parte da `CALC-E4-09` |
 | `DocumentoManutencao` | (rateio: `OP-E1-03`) | `OP-E4-12` | — |
-| `Documento.RemoverDocumento` (estático) | `VAL-E4-25, 26` (mensagem de retorno, não erro) | `OP-E4-11` | — |
+| `Documento.RemoverDocumento` (estático) | `VAL-E4-25, 26` (mensagem de retorno, não erro); `VAL-E4-44` (erro reembrulhado no estorno com cartão — acrescentada no gate) | `OP-E4-11` | — |
 
 **Ordem do `Validate` do documento** (o legado para no 1º erro; preservar a ordem no `Result`):
 `ValidarEntidade` (`VAL-E1-02..05`) → `base.Validate` (`VAL-E1-01, 06, 07` e as da base) → data de bloqueio
