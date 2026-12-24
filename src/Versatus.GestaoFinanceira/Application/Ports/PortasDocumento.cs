@@ -40,6 +40,13 @@ public interface ICadastroDocumentoConsulta
     /// </summary>
     Task<CondicaoParcelamento?> ObterCondicaoParcelamentoAsync(int idCondicaoPagamento, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// GLOCONDICAOPAGAMENTO + GLOCONDICAOPAGTOREGRA: a condição no que a geração das parcelas usa
+    /// (CondicaoPagamento.GerarParcela / RetornarNovoVencimentoParcela — CALC-E4-20/26). As regras parceladas
+    /// só vêm na condição Parcelada e as de faixa só na FaixaDias (RetornarParceladaLista/RetornarFaixaLista).
+    /// </summary>
+    Task<CondicaoGeracao?> ObterCondicaoGeracaoAsync(int idCondicaoPagamento, CancellationToken cancellationToken = default);
+
     /// <summary>GLOCLIENTE + GLOCLIENTEFILIAL da filial do contexto (Cliente.ClienteFilial).</summary>
     Task<ClienteFinanceiroInfo?> ObterClienteAsync(int idCliente, CancellationToken cancellationToken = default);
 
