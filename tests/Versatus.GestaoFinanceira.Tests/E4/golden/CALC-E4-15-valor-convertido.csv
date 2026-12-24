@@ -1,0 +1,6 @@
+caso;semDocumento;documentoParcelado;documentoConvertido;valor;esperado;origem
+indice_padrao;false;100;100;33.33;33.33;legado
+cotacao_4_casas;false;100;523.4567;33.33;174.47;legado
+parcelado_zero;false;0;100;33.33;0;legado
+sem_documento;true;100;100;33.33;0;legado
+meio_centavo;false;2;0.01;1;0.01;legado

@@ -1,0 +1,6 @@
+caso;validarValor;pagar;percentuais;valores;devedora;esperado;origem
+pagar_devedora_percentual;false;true;60|40;600|400;1|1;100;legado
+pagar_credora_percentual;false;true;60|40;600|400;0|0;-100;legado
+receber_credora_valor;true;false;60|40;600.10|399.90;0|0;1000;legado
+receber_misto_valor;true;false;60|40;600.10|399.90;1|0;-200.2;legado
+pagar_misto_dizima;false;true;33.333|33.333|33.334;0|0|0;1|0|1;33.334;legado

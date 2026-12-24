@@ -1,0 +1,4 @@
+caso;valorParcelado;contraPartida;totalLiquidacao;esperado;origem
+sem_contrapartida;100;0;500;100;legado
+contrapartida_parcial;100;150;500;30;legado
+contrapartida_dizima;100;100;300;33.3333333333333;legado

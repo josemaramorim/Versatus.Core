@@ -1,0 +1,9 @@
+caso;parcelas;docCancelado;docSituacao;pendenteTransicao;canceladoParcelas;situacaoParcelas;totalCancelado;docCanceladoNovo;docSituacaoNova;origem
+todas_abertas;50:0:0:0:1|50:0:0:0:1;0;83;0;50|50;281|281;100;100;281;legado
+so_uma;50:0:0:0:1|50:0:0:0:0;0;83;50;50;281;50;50;83;legado
+liquidacao_parcial;100:40:0:0:1;0;221;0;60;85;60;60;85;legado
+liquidacao_parcial_resta;100:40:0:0:1|100:0:0:0:0;0;221;100;60;85;60;60;221;legado
+dizima;33.33:0:0:0:1|33.33:0:0:0:1|33.34:0:0:0:1;0;83;0;33.33|33.33|33.34;281|281|281;100;100;281;legado
+ja_cancelado_antes;60:0:10:0:1;10;83;0;60;281;50;60;281;legado
+liquidado_mantem;100:0:0:0:1;0;85;0;100;281;100;100;85;legado
+nenhuma_marcada;50:0:0:0:0;0;83;50;;;0;0;83;legado

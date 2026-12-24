@@ -1,0 +1,7 @@
+caso;devolucao;mesmoIndice;valor;total;valorConvertidoIndice;totalConvertidoIndice;parcelaValor;parcelaConvertido;novoValor;valorMovimento;valorConvertido;valorMovimentoConvertido;variacaoCambial;origem
+mesmo_indice;false;true;100;105;0;0;100;100;100;105;100;105;0;legado
+indice_diferente_variacao_positiva;false;false;100;105;20;21;50;180;20;21;100;105;28;legado
+indice_diferente_variacao_negativa;false;false;100;105;20;21;50;300;20;21;100;105;-20;legado
+indice_diferente_dizima;false;false;100;100;33.333333;33.333333;100;333.33;33.333333;33.333333;100;100;-11.1099988889;legado
+devolucao_mesmo_indice;true;true;100;105;0;0;100;100;100;100;100;100;0;legado
+devolucao_indice_diferente;true;false;100;105;20;21;50;180;20;20;100;100;28;legado

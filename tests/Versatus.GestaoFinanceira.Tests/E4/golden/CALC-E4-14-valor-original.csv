@@ -1,0 +1,6 @@
+caso;semDocumento;documentoValor;documentoParcelado;valor;esperado;origem
+sem_documento;true;0;0;33.33;33.33;legado
+sem_tributo;false;100;100;33.33;33.33;legado
+com_tributo;false;100;90;30;33.33;legado
+com_tributo_dizima;false;100;85;28.33;33.33;legado
+parcelado_zero;false;100;0;30;30;legado

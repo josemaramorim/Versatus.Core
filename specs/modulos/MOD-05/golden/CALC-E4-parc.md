@@ -1,5 +1,7 @@
 # Fichas de paridade — `CALC-E4-13..25` (parcela e movimento) · E4-T02
 
+> **Status (E4-T06, 2026-12-23):** golden **gerados** para CALC-E4-13..25 executando o legado (`golden/legado/GeradorGoldenE4.cs` → `tests/Versatus.GestaoFinanceira.Tests/E4/golden/CALC-E4-*.csv`, `origem=legado`), todos com igualdade exata no código novo. Sem golden: `CALC-E4-12` (contratos, fora do MOD-05) e `CALC-E4-20` (vencimento padrão — depende da `CondicaoPagamento` do MOD-02, pendente).
+
 > Planejamento dos golden tests do lado da parcela. Fórmulas em `matriz-rot.md#E4-parcela`.
 > Como em `golden/CALC-E4-doc.md`: **os valores não estão aqui**. As 4 tabelas estão vazias no banco de dev
 > (DÚVIDA-R3) → gerados no **E4-T06** executando o legado em .NET Framework 4

@@ -1,0 +1,10 @@
+caso;modo;base;informado;percentualAnterior;valorAnterior;valor;percentual;origem
+percentual_para_valor;percentual;1000;1.5;0;0;15;1.5;legado
+percentual_8_casas;percentual;1234.56;4.65123456;0;0;57.42;4.65123456;legado
+percentual_meio_centavo;percentual;100.5;1;0;0;1.01;1;legado
+percentual_fora_faixa;percentual;1000;100.01;0;0;ERRO:ValorForaFaixa;;legado
+percentual_negativo;percentual;1000;-1;0;0;ERRO:ValorForaFaixa;;legado
+valor_para_percentual;valor;1000;15;0;0;15;1.5;legado
+valor_percentual_dizima;valor;300;10;0;0;10;3.33;legado
+valor_base_zero_mantem;valor;0;15;3.5;0;15;3.5;legado
+percentual_base_zero;percentual;0;3.5;0;10;0;3.5;legado

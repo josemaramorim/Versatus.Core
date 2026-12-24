@@ -1,0 +1,8 @@
+caso;cpNula;ultima;valorParcelado;parcelas;esperado;origem
+100_3_ultima;false;true;100;33.33|33.33|33.33;33.33|33.33|33.34;legado
+100_3_primeira;false;false;100;33.33|33.33|33.33;33.34|33.33|33.33;legado
+diferenca_negativa;false;true;100;33.34|33.34|33.34;33.34|33.34|33.32;legado
+sete_dizima;false;true;100;14.29|14.29|14.29|14.29|14.29|14.29|14.29;14.29|14.29|14.29|14.29|14.29|14.29|14.26;legado
+cp_nula;true;true;100;33.33|33.33|33.33;33.33|33.33|33.33;legado
+sem_parcelas;false;true;100;;;legado
+fica_negativa;false;true;10;8|5;8|2;legado

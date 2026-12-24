@@ -1,0 +1,8 @@
+caso;valorBase;pendente;valorParcela;aplicacaoValorParcelado;somarOuSubtrair;esperado;origem
+base_zero_usa_pendente;0;80.555;100;false;false;80.56;legado
+base_informada;150.125;80;100;false;false;150.13;legado
+valor_parcelado_somar;0;50;200;true;true;25;legado
+valor_parcelado_dizima;100;0;300;true;true;33.33;legado
+valor_parcelado_outro_calculo;100;0;300;true;false;100;legado
+outra_aplicacao_somar;100;0;300;false;true;100;legado
+parcela_valor_zero;100;0;0;true;true;ERRO:Overflow;legado

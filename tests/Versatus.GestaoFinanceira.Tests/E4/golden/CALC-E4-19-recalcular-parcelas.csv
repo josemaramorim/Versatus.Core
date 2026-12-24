@@ -1,0 +1,11 @@
+caso;cpNula;alteraParcelas;parcelada;divisaoPercentual;quantidadeParcela;percentuaisDivisao;ultima;valorParcelado;parcelas;recalculou;esperado;origem
+proporcional;false;false;true;true;3;;true;120;33.33|33.33|33.34;true;40|40|40;legado
+proporcional_desigual;false;false;true;true;3;;true;100;10|20|30;true;16.67|33.33|50;legado
+divisao_igual;false;true;true;true;3;;true;100;0|0|0;true;33.33|33.33|33.34;legado
+divisao_igual_primeira;false;true;true;true;3;;false;100;0|0|0;true;33.34|33.33|33.33;legado
+nao_parcelada;false;false;false;true;3;;true;100;0|0|0;erro;ERRO:ValorNegativo;legado
+parcelada_percentual;false;false;true;true;3;50|30|20;true;99.99;0|0|0;true;50|30|19.99;legado
+parcelada_quantidade;false;false;true;false;3;0|0|0;true;100;0|0|0;true;33.33|33.33|33.34;legado
+igual_nao_recalcula;false;false;true;true;2;;true;100;50|50;false;50|50;legado
+parcelado_zero;false;false;true;true;2;;true;0;50|50;false;50|50;legado
+cp_nula;true;false;true;true;2;;true;100;10|10;false;10|10;legado

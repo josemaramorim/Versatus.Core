@@ -1,0 +1,7 @@
+caso;quantidade;valorParcela;valorDocumento;esperado;origem
+uma_parcela;1;100;100;100;legado
+uma_parcela_valor_diferente;1;40;100;100;legado
+tres_dizima;3;33.33;100;33.33;legado
+tres_ultima;3;33.34;100;33.34;legado
+com_tributo_retido;2;45;100;45;legado
+centavos;3;0.01;0.03;33.3333333333333;legado

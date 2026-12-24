@@ -1,0 +1,8 @@
+caso;valor;liquidado;cancelado;revertido;esperado;origem
+zerado;100;0;0;0;100;legado
+parcial;100;30;10;0;60;legado
+quitado_exato;100;60;40;0;0;legado
+residuo_0_005;100;99.995;0;0;0;legado
+soma_0_1_0_2;0.3;0.1;0.2;0;0;legado
+revertido;250.75;100.25;0;50.5;100;legado
+negativo;100;120;0;0;-20;legado

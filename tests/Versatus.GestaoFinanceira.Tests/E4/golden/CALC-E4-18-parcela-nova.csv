@@ -1,0 +1,6 @@
+caso;valorParcelado;parcelas;esperado;origem
+resto_positivo;100;33.33|33.33;33.34;legado
+resto_zero;100;50|50;0;legado
+resto_negativo;100;60|50;-10;legado
+primeira;100;;100;legado
+dizima;100;33.333|33.333;33.33;legado
