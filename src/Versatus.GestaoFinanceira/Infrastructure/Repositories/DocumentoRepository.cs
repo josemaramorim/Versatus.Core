@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Versatus.GestaoFinanceira.Domain.DTOs;
 using Versatus.GestaoFinanceira.Domain.Documentos;
 using Versatus.GestaoFinanceira.Domain.Repositories;
@@ -13,6 +14,85 @@ namespace Versatus.GestaoFinanceira.Infrastructure.Repositories;
 public class DocumentoRepository(GestaoFinanceiraDbContext context, GestaoFinanceiraReadDbContext readContext)
     : GestaoFinanceiraRepositorioBase<Documento>(context, readContext), IDocumentoRepository
 {
+    public Task<IDbContextTransaction> IniciarTransacaoAsync(CancellationToken cancellationToken = default)
+        => Context.Database.BeginTransactionAsync(cancellationToken);
+
+    /// <summary>
+    /// Estados marcados entidade a entidade, sem detecção automática de mudanças: assim o SaveChanges de cada
+    /// passo só leva o que foi marcado (documento; cada parcela; os demais filhos) e cada parcela vira um
+    /// comando próprio. Os removidos são marcados com as instâncias gravadas, antes de rastrear o documento
+    /// (sem principal rastreado não há fixup na coleção do documento novo).
+    /// </summary>
+    public async Task GravarAsync(Documento documento, Documento? persistido, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(documento);
+
+        var tracker = Context.ChangeTracker;
+        var detectar = tracker.AutoDetectChangesEnabled;
+        tracker.AutoDetectChangesEnabled = false;
+        try
+        {
+            tracker.Clear();
+
+            if (persistido is not null)
+            {
+                await ExcluirRemovidosAsync(documento, persistido, cancellationToken);
+                tracker.Clear();
+            }
+
+            Marcar(documento, persistido is null ? EntityState.Added : EntityState.Modified);
+            await Context.SaveChangesAsync(cancellationToken);
+
+            foreach (var parcela in documento.Parcelas)
+            {
+                var gravada = persistido?.Parcelas.Any(p => p.IdDocumentoParcela == parcela.IdDocumentoParcela) == true;
+                Marcar(parcela, gravada ? EntityState.Modified : EntityState.Added);
+                await Context.SaveChangesAsync(cancellationToken);   // 1 parcela por comando (OP-E4-28)
+            }
+
+            foreach (var tributo in documento.Tributos)
+                Marcar(tributo, persistido?.Tributos.Any(t => t.IdTributo == tributo.IdTributo) == true ? EntityState.Modified : EntityState.Added);
+            foreach (var item in documento.ItensFinanceiros)
+                Marcar(item, persistido?.ItensFinanceiros.Any(i => i.IdDoctoItemFinanceiro == item.IdDoctoItemFinanceiro) == true
+                    ? EntityState.Modified : EntityState.Added);
+            foreach (var comissionado in documento.Comissionados)
+                Marcar(comissionado, persistido?.Comissionados.Any(c => c.IdComissionado == comissionado.IdComissionado) == true
+                    ? EntityState.Modified : EntityState.Added);
+
+            // PersistirDocumentoCartao — só no movimento de cartão.
+            if (documento.PagarReceber == PagarReceberTipo.MovimentoCartao && documento.Cartao is { } cartao)
+                Marcar(cartao, persistido?.Cartao is not null ? EntityState.Modified : EntityState.Added);
+
+            await Context.SaveChangesAsync(cancellationToken);
+        }
+        finally
+        {
+            tracker.Clear();
+            tracker.AutoDetectChangesEnabled = detectar;
+        }
+    }
+
+    private async Task ExcluirRemovidosAsync(Documento documento, Documento persistido, CancellationToken cancellationToken)
+    {
+        // Parcelas: um comando por parcela (a trigger também trata o DELETE). Parcela com movimento é recusada pela FK.
+        foreach (var parcela in persistido.Parcelas.Where(p => documento.Parcelas.All(n => n.IdDocumentoParcela != p.IdDocumentoParcela)))
+        {
+            Marcar(parcela, EntityState.Deleted);
+            await Context.SaveChangesAsync(cancellationToken);
+        }
+
+        foreach (var tributo in persistido.Tributos.Where(t => documento.Tributos.All(n => n.IdTributo != t.IdTributo)))
+            Marcar(tributo, EntityState.Deleted);
+        foreach (var item in persistido.ItensFinanceiros.Where(i => documento.ItensFinanceiros.All(n => n.IdDoctoItemFinanceiro != i.IdDoctoItemFinanceiro)))
+            Marcar(item, EntityState.Deleted);
+        foreach (var comissionado in persistido.Comissionados.Where(c => documento.Comissionados.All(n => n.IdComissionado != c.IdComissionado)))
+            Marcar(comissionado, EntityState.Deleted);
+
+        await Context.SaveChangesAsync(cancellationToken);
+    }
+
+    private void Marcar(object entidade, EntityState estado) => Context.Entry(entidade).State = estado;
+
     public async Task<IReadOnlyList<Documento>> ListarAsync(int idFilial, FiltroDocumentoDto filtro, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(filtro);

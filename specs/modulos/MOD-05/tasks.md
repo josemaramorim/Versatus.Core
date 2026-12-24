@@ -293,7 +293,7 @@
 - **Branch:** `feat/mod-05-e4-paridade-calculo` · **Commit:** `test(mod-05): paridade de cálculo de itens financeiros (E4-T06)` · **Depende de:** E4-T05c
 - **Feito (2026-12-23):** golden gerados executando o legado em .NET Framework 4 (`golden/legado/GeradorGoldenE4.cs` → `tests/.../E4/golden/CALC-E4-*.csv`, 21 arquivos, 133 casos, `origem=legado`). Fórmulas em **dois** arquivos: `Application/Bases/CalculadoraItemFinanceiro.cs` (CALC-E4-10, 11, 22) e `Application/Bases/CalculoDocumentoFinanceiro.cs` (documento, parcela e movimento: CALC-E4-01..09, 13..19, 21, 23..25) — o segundo arquivo não estava em **Cria**, porque a maioria das fórmulas do E4 não é de item financeiro. **Decisão do usuário:** as fórmulas do E4 calculam em `double`, como o legado (exceção à regra do E3 de só arredondar em `double`; nova sobrecarga `ArredondamentoFinanceiro.Arredondar(double, int)`): em `decimal`, 3 dos 133 casos divergiam (100 − 99,995 → 0,01 em vez de 0,00; percentual de rateio e contra-partida com 28 dígitos em vez de 15). Fora: `CALC-E4-12` (contratos) e `CALC-E4-20` (vencimento padrão — fórmula da `CondicaoPagamento` do MOD-02, ainda não migrada; fica pendente para quando o MOD-02 migrar a condição). A transição da situação no cancelamento recebe o pendente por parâmetro (DÚVIDA-E4-11, a decidir na E4-T07).
 
-### E4-T07 · Handlers de documento (ROT) — dividida em T07a0, T07a, T07b, T07c (decisão de 2026-12-24)
+### E4-T07 · Handlers de documento (ROT) — dividida em T07a0, T07a1, T07a2, T07b, T07c (decisões de 2026-12-24)
 - **Escopo original:** `IncluirDocumentoHandler` (gera parcelas pela condição de pagamento + itens + rateio), `AlterarDocumentoHandler`, `ExcluirDocumentoHandler` (OP-E4-02), `CancelarDocumentoHandler`, `ManutencaoDocumentoHandler` (OP-E4-12), `ManutencaoParcelaHandler` (OP-E4-22), com a geração/recálculo de parcelas (OP-E4-18..21) e a gravação das parcelas com a trigger (OP-E4-17, 28). **Aprovação da parcela a pagar** é do E14 (`AprovacaoDoctoPagarView`); movimento da parcela (`OP-E4-23..25`) é do E6/E7. 1 transação cada; testes integração + rollback por `OP-xx#E4`.
 - **Cobre (somando as quatro):** `OP-E4-01..07, 09, 10, 12..15, 17..22, 28` (os demais: `OP-E4-27` → E4-T05a, `OP-E4-08` → E4-T05b; `11, 23..25` → E6/E7; `16` → E7/E8 e módulos donos; `26` → E14); `VAL-E4-10..12, 25, 26`; `CALC-E4-20, 26`; RN-05-001, RN-05-007, RN-05-015.
 - **Decisões do usuário (2026-12-24), antes da implementação:**
@@ -302,7 +302,10 @@
   3. **DÚVIDA-E4-11:** no cancelamento, a transição do documento usa o **pendente depois do cancelamento** (divergência possível do legado, a confirmar com o legado em execução);
   4. **DÚVIDA-E4-5:** gravar com condição de pagamento 0 **recusa com mensagem** (`Result`) antes de chegar à FK;
   5. **`CondicaoPagamento.GerarParcela` (MOD-02)** é migrada numa tarefa própria (E4-T07a0), no GestaoFinanceira, lendo a condição pelo adapter só-leitura, sem alterar o AcessoGlobal;
-  6. **sequencial do tipo de documento** (`TipoDocumento.GerarProximoSequencial`) e **histórico padrão** (`HistoricoPadrao.GerarHistorico`) são migrados na E4-T07a, atrás de porta.
+  6. **sequencial do tipo de documento** (`TipoDocumento.GerarProximoSequencial`) e **histórico padrão** (`HistoricoPadrao.GerarHistorico`) são migrados na E4-T07a, atrás de porta;
+  7. **E4-T07a dividida em T07a1 (gravação) e T07a2 (valores padrão da edição)**, cada uma com sua branch e PR; T07b e T07c dependem da T07a1;
+  8. **Comissão (`CalculoComissao.SetComissao`, MOD-02, não migrada):** porta pendente `IComissaoGravacaoPorta` → `ComissaoGravacaoPendente` — recusa só quando a regra se aplica (documento Aberto + a receber + origem Documento) **e** há comissionado; sem comissionado grava normalmente;
+  9. **Rateio do documento (CLR-01, MOD-02, não migrado):** porta pendente `IRateioDocumentoPorta` → `RateioDocumentoPendente` — recusa só quando a operação tem regra de rateio na filial (`GLOOPERACAOFILIAL.IDGLOREGRARATEIO`; 7 de 58 operações no banco de dev) ou o documento já tem rateio gravado (`FINMOVIMENTORATEIO`, processo 133); fora disso grava sem rateio.
 - **DÚVIDA-E4-3 resolvida (2026-12-24)** lendo o framework: `ObjectGenerator.IdOrigem/IdProcessoOrigem` (ObjetoNegocio.cs:2483-2508) devolvem a origem do próprio gerador quando não há `DadosOrigemGerador` (`OrigemPropria`) — no cancelamento pela tela, `IDORIGEM = IdDoctoCancelado` e `IDPROCESSOORIGEM = CancelamentoDocumentoFinanceiro` (644).
 
 ### E4-T07a0 · Geração das parcelas pela condição de pagamento (paridade) · tipo: parity
@@ -312,23 +315,28 @@
 - **Branch:** `feat/mod-05-e4-gerar-parcela` · **Commit:** `test(mod-05): geração de parcelas pela condição de pagamento (E4-T07a0)` · **Depende de:** E4-T06
 - **Feito (2026-12-24):** 41 casos golden gerados executando o legado em .NET Framework 4 (31 de `CALC-E4-26`, 10 de `CALC-E4-20`), igualdade exata; conta em double como o resto do E4. Comportamentos do legado mantidos: dia fixo maior que o mês → erro; divisão por quantidade 0 → erro; tipo de vencimento nulo age como "antecipa"; sem regras parceladas → nenhuma parcela; valores não arredondados (o arredondamento é o `CALC-E4-17`). Nova **DÚVIDA-E4-12** (condição semanal sem dia da semana: o laço do legado nunca termina — aqui lança).
 
-### E4-T07a · Incluir e alterar documento · tipo: operation
-- **Objetivo:** `IncluirDocumentoHandler` e `AlterarDocumentoHandler` — persistência do documento (OP-E4-01) com aplicar operação e condição, valor convertido, rateio dos tributos, defaults (OP-E4-03..07, 09, 14, 15), geração/inclusão/recálculo/propagação das parcelas (OP-E4-18..21, usando `CondicaoPagamentoCalculo` e `CalculoDocumentoFinanceiro`), gravação da parcela com a trigger (OP-E4-17, 28 — um `SaveChanges` por parcela), sequencial do tipo de documento e histórico padrão (atrás de porta).
-- **Cobre:** `OP-E4-01, 03..07, 09, 14, 15, 17..21, 28`; RN-05-001, RN-05-007, RN-05-015, RN-05-020.
-- **Branch:** `feat/mod-05-e4-handlers-inclusao` · **Commit:** `feat(mod-05): incluir e alterar documento (E4-T07a)` · **Depende de:** E4-T07a0
+### E4-T07a1 · Incluir e alterar documento (gravação) · tipo: operation
+- **Objetivo:** `IncluirDocumentoHandler` e `AlterarDocumentoHandler` (1 transação cada) — persistência do documento (OP-E4-01: validação, valor convertido OP-E1-09, condição 0 recusada, situação CALC-E4-03, portas pendentes de comissão/rateio, usuário de inclusão e liberação automática, sequenciais, número pelo tipo sequencial, histórico padrão, auditoria), aplicar a condição de pagamento (OP-E1-08 / OP-E4-06: `DefinirCondicaoPagamentoAsync`, `PermiteAplicarCondicaoPagto`), geração/inclusão/recálculo/propagação das parcelas (OP-E4-18..21), preparação das parcelas (OP-E4-17) e gravação com a trigger (OP-E4-28 — um `SaveChanges` por parcela). Na alteração, o que a tela não edita (valores liquidados/cancelados/revertidos, auditoria de inclusão, liberação, origem; na parcela, aprovação e boleto [E14]) vem do documento gravado.
+- **Cobre:** `OP-E4-01, 06, 17..21, 28`; `OP-E1-01, 08, 09`; DÚVIDA-E4-5, DÚVIDA-E4-6; RN-05-001, RN-05-007, RN-05-015, RN-05-020.
+- **Branch:** `feat/mod-05-e4-handlers-inclusao` · **Commit:** `feat(mod-05): incluir e alterar documento (E4-T07a1)` · **Depende de:** E4-T07a0
+
+### E4-T07a2 · Valores padrão da edição do documento · tipo: operation
+- **Objetivo:** serviço que a tela chama ao trocar operação, entidade ou valor: aplicar a operação (OP-E1-07 / OP-E4-03..05: tipo de documento, histórico e tributos da operação), itens e comissionado padrão da entidade (OP-E4-07, 09), ação padrão e recálculo dos tributos ao mudar o valor (OP-E4-14, 15). Lê cadastros do MOD-02 por adapter só-leitura (configuração e tributos da operação, comissionado do cliente). Até lá `AplicarOperacaoAsync` recusa com `MsgPendenteOperacao`.
+- **Cobre:** `OP-E4-03..05, 07, 09, 14, 15`; `OP-E1-07`.
+- **Branch:** `feat/mod-05-e4-valores-padrao` · **Commit:** `feat(mod-05): valores padrão da edição do documento (E4-T07a2)` · **Depende de:** E4-T07a1
 
 ### E4-T07b · Excluir e cancelar documento · tipo: operation
 - **Objetivo:** `ExcluirDocumentoHandler` (OP-E4-02, com a exclusão dos comissionados — OP-E4-13) e `CancelarDocumentoHandler` (OP-E4-10, com as decisões das DÚVIDA-E4-3 e 11); validações de exclusão e de remoção.
 - **Cobre:** `OP-E4-02, 10, 13`; `VAL-E4-10..12, 25, 26`; RN-05-001, RN-05-007.
-- **Branch:** `feat/mod-05-e4-handlers-cancelamento` · **Commit:** `feat(mod-05): excluir e cancelar documento (E4-T07b)` · **Depende de:** E4-T07a
+- **Branch:** `feat/mod-05-e4-handlers-cancelamento` · **Commit:** `feat(mod-05): excluir e cancelar documento (E4-T07b)` · **Depende de:** E4-T07a1
 
 ### E4-T07c · Manutenção do documento e da parcela · tipo: operation
 - **Objetivo:** `ManutencaoDocumentoHandler` (OP-E4-12 — escrita parcial + regravação do rateio) e a escrita parcial da parcela (OP-E4-22 — UPDATE só das colunas, sem entidade própria).
 - **Cobre:** `OP-E4-12, 22`; RN-05-001, RN-05-007.
-- **Branch:** `feat/mod-05-e4-handlers-manutencao` · **Commit:** `feat(mod-05): manutenção do documento e da parcela (E4-T07c)` · **Depende de:** E4-T07a
+- **Branch:** `feat/mod-05-e4-handlers-manutencao` · **Commit:** `feat(mod-05): manutenção do documento e da parcela (E4-T07c)` · **Depende de:** E4-T07a1
 
 ### E4-T08 · Controllers E4 · tipo: contract
-- **Cobre:** `contracts/documento.md`. **Branch:** `feat/mod-05-e4-controllers` · **Commit:** `feat(mod-05): controllers E4 (E4-T08)` · **Depende de:** E4-T07a, E4-T07b, E4-T07c
+- **Cobre:** `contracts/documento.md`. **Branch:** `feat/mod-05-e4-controllers` · **Commit:** `feat(mod-05): controllers E4 (E4-T08)` · **Depende de:** E4-T07a1, E4-T07a2, E4-T07b, E4-T07c
 
 ### E4-T09 · Frontend Documento/Parcela (Padrão C + consulta) · tipo: frontend
 - **Objetivo:** `docs/spec_fdocumento.md` (Padrão C — inclusão/alteração/cancelamento são operações) e `docs/spec_fconsultaparcelafinanceiro.md` (consulta), depois `src/pages/Financeiro/FDocumento/` + `FConsultaParcelaFinanceiro/` + `schema.test.ts`. Segue os templates `spec_fcaixabanco.md` (A) / `spec_fliquidacaodocumento.md` (C). `required` nos obrigatórios.

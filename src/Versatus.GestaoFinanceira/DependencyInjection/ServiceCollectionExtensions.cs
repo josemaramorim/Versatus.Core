@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Versatus.GestaoFinanceira.Application.Bases;
+using Versatus.GestaoFinanceira.Application.Handlers.Documentos;
 using Versatus.GestaoFinanceira.Application.Handlers.Periodo;
 using Versatus.GestaoFinanceira.Application.Ports;
 using Versatus.GestaoFinanceira.Application.Services;
@@ -78,6 +79,12 @@ public static class ServiceCollectionExtensions
 
         // E4 — validações de vencimento/número/valor da parcela do documento (E4-T05c)
         services.AddScoped<DocumentoGeracaoParcelasService>();
+
+        // E4 — incluir e alterar documento (E4-T07a1, OP-E4-01)
+        services.AddScoped<IRateioDocumentoPorta, RateioDocumentoPendente>();       // até o rateio do MOD-02
+        services.AddScoped<IComissaoGravacaoPorta, ComissaoGravacaoPendente>();     // até a comissão do MOD-02
+        services.AddScoped<IncluirDocumentoHandler>();
+        services.AddScoped<AlterarDocumentoHandler>();
 
         return services;
     }

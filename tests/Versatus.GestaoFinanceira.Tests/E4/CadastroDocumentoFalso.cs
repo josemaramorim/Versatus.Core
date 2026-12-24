@@ -17,6 +17,9 @@ internal sealed class CadastroDocumentoFalso : ICadastroDocumentoConsulta
     public List<ItemFinanceiroInfo> ItensPadrao { get; } = [];
     public Dictionary<int, CondicaoParcelamento> CondicoesParcelamento { get; } = [];
     public Dictionary<int, CondicaoGeracao> CondicoesGeracao { get; } = [];
+    public Dictionary<int, EntidadeHistoricoInfo> EntidadesHistorico { get; } = [];
+    public Dictionary<int, FormaCobrancaTipo> FormasCobranca { get; } = [];
+    public Dictionary<int, bool> UsuariosRequerLiberacao { get; } = [];
 
     private static readonly Dictionary<int, string> Rotulos = new()
     {
@@ -59,6 +62,15 @@ internal sealed class CadastroDocumentoFalso : ICadastroDocumentoConsulta
 
     public Task<IReadOnlyList<ItemFinanceiroInfo>> ListarItensFinanceirosPadraoAsync(CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<ItemFinanceiroInfo>>(ItensPadrao);
+
+    public Task<EntidadeHistoricoInfo?> ObterEntidadeHistoricoAsync(int idEntidade, CancellationToken cancellationToken = default)
+        => Task.FromResult(EntidadesHistorico.GetValueOrDefault(idEntidade));
+
+    public Task<FormaCobrancaTipo?> ObterTipoFormaCobrancaAsync(int idFormaCobranca, CancellationToken cancellationToken = default)
+        => Task.FromResult(FormasCobranca.TryGetValue(idFormaCobranca, out var t) ? t : (FormaCobrancaTipo?)null);
+
+    public Task<bool?> UsuarioRequerLiberacaoAsync(int idUsuario, CancellationToken cancellationToken = default)
+        => Task.FromResult(UsuariosRequerLiberacao.TryGetValue(idUsuario, out var r) ? r : (bool?)null);
 
     public Task<string?> ObterRotuloEnumeradoAsync(int idEnumerado, CancellationToken cancellationToken = default)
         => Task.FromResult(Rotulos.GetValueOrDefault(idEnumerado));

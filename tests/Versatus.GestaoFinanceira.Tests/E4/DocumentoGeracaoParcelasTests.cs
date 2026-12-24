@@ -1,4 +1,7 @@
 using FluentAssertions;
+using Moq;
+using Versatus.AcessoGlobal.Domain.Repositories;
+using Versatus.Framework.Context;
 using Versatus.Framework.Validation;
 using Versatus.GestaoFinanceira.Application.Bases;
 using Versatus.GestaoFinanceira.Application.Services;
@@ -15,7 +18,10 @@ public class DocumentoGeracaoParcelasTests
     private static readonly DateTime Emissao = new(2026, 12, 23);
 
     private readonly CadastroDocumentoFalso _cadastro = new();
-    private DocumentoGeracaoParcelasService Servico() => new(_cadastro);
+    private readonly CalendarioFalso _calendario = new();
+    private readonly Mock<IParametroRepository> _parametros = new();
+    private readonly Mock<IContextoExecucao> _contexto = new();
+    private DocumentoGeracaoParcelasService Servico() => new(_cadastro, _calendario, _parametros.Object, _contexto.Object);
 
     // ---- VAL-E1-12 --------------------------------------------------------------------------------
 
