@@ -20,6 +20,11 @@ internal sealed class CadastroDocumentoFalso : ICadastroDocumentoConsulta
     public Dictionary<int, EntidadeHistoricoInfo> EntidadesHistorico { get; } = [];
     public Dictionary<int, FormaCobrancaTipo> FormasCobranca { get; } = [];
     public Dictionary<int, bool> UsuariosRequerLiberacao { get; } = [];
+    public Dictionary<(int, OperacaoTipo), OperacaoPadraoInfo> OperacoesPadrao { get; } = [];
+    public Dictionary<int, List<int>> TributosOperacao { get; } = [];
+    public Dictionary<int, TributoInfo> Tributos { get; } = [];
+    public Dictionary<int, ComissionadoPadraoInfo> ComissionadosPadrao { get; } = [];
+    public Dictionary<(int, PagarReceberTipo), CondicaoPadraoEntidadeInfo> CondicoesPadrao { get; } = [];
 
     private static readonly Dictionary<int, string> Rotulos = new()
     {
@@ -74,4 +79,19 @@ internal sealed class CadastroDocumentoFalso : ICadastroDocumentoConsulta
 
     public Task<string?> ObterRotuloEnumeradoAsync(int idEnumerado, CancellationToken cancellationToken = default)
         => Task.FromResult(Rotulos.GetValueOrDefault(idEnumerado));
+
+    public Task<OperacaoPadraoInfo?> ObterOperacaoPadraoAsync(int idOperacao, OperacaoTipo tipo, CancellationToken cancellationToken = default)
+        => Task.FromResult(OperacoesPadrao.GetValueOrDefault((idOperacao, tipo)));
+
+    public Task<IReadOnlyList<int>> ListarTributosOperacaoAsync(int idOperacao, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<int>>(TributosOperacao.GetValueOrDefault(idOperacao) ?? []);
+
+    public Task<TributoInfo?> ObterTributoAsync(int idTributo, DateTime dataBase, CancellationToken cancellationToken = default)
+        => Task.FromResult(Tributos.GetValueOrDefault(idTributo));
+
+    public Task<ComissionadoPadraoInfo?> ObterComissionadoPadraoAsync(int idCliente, CancellationToken cancellationToken = default)
+        => Task.FromResult(ComissionadosPadrao.GetValueOrDefault(idCliente));
+
+    public Task<CondicaoPadraoEntidadeInfo?> ObterCondicaoPagamentoPadraoAsync(int idEntidade, PagarReceberTipo tipo, CancellationToken cancellationToken = default)
+        => Task.FromResult(CondicoesPadrao.GetValueOrDefault((idEntidade, tipo == PagarReceberTipo.Pagar ? PagarReceberTipo.Pagar : PagarReceberTipo.Receber)));
 }
