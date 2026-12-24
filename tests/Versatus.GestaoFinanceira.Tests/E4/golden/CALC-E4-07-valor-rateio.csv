@@ -1,0 +1,6 @@
+caso;cancela;valorRateioCancelado;classe;valor;valorParcelado;esperado;origem
+cancelamento;true;35.5;false;100;90;35.5;legado
+cancelamento_sem_valor;true;0;false;100;90;90;legado
+cancelamento_classe;true;35.5;true;100;90;35.5;legado
+classe;false;35.5;true;100;90;100;legado
+demais;false;0;false;100;90;90;legado

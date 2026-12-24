@@ -1,0 +1,7 @@
+caso;valor;tributos;esperado;origem
+sem_tributo;1000;;1000;legado
+um_tributo;1000;150.5;849.5;legado
+tres_tributos_dizima;100;10.111|20.222|0.004;69.66;legado
+tributo_maior_que_valor;100;150;-50;legado
+meio_centavo;10.005;0;10.01;legado
+soma_0_1_0_2;1;0.1|0.2;0.7;legado

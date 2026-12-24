@@ -1,5 +1,7 @@
 # Fichas de paridade — `CALC-E4-01..12` (documento) · E4-T01
 
+> **Status (E4-T06, 2026-12-23):** golden **gerados** para CALC-E4-01..11 executando o legado (`golden/legado/GeradorGoldenE4.cs` → `tests/Versatus.GestaoFinanceira.Tests/E4/golden/CALC-E4-*.csv`, `origem=legado`), todos com igualdade exata no código novo. Sem golden: `CALC-E4-12` (contratos, fora do MOD-05).
+
 > Planejamento dos golden tests do lado do documento. Fórmulas em `matriz-rot.md#E4-documento`.
 > **Os valores não estão aqui**: as tabelas `FINDOCUMENTO*` estão vazias no banco de dev e não há
 > base de homologação (DÚVIDA-R3). Os golden são gerados no **E4-T06** executando o código legado

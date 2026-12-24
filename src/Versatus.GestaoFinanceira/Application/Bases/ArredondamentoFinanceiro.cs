@@ -11,9 +11,15 @@ namespace Versatus.GestaoFinanceira.Application.Bases;
 /// então era uma versão em <c>decimal</c>, por convenção do E1). Motivo: o <c>Convert.ToDecimal(double)</c> guarda só 15 dígitos
 /// significativos e o <c>double</c> tem ruído binário; com 8 casas (saldo de rateio) valores a partir
 /// de 1 milhão perdem a 8ª casa no legado, e uma emulação só em <c>decimal</c> não reproduz todos os
-/// casos (divergia em 1 de 279 golden). Entrada e saída continuam <c>decimal</c>; nenhum outro cálculo
-/// do módulo usa <c>double</c>. Paridade: golden origem=legado do E1 e do E3
-/// (<c>specs/modulos/MOD-05/golden/legado/GeradorGoldenE3.cs</c>).
+/// casos (divergia em 1 de 279 golden). Entrada e saída continuam <c>decimal</c>. Paridade: golden
+/// origem=legado do E1 e do E3 (<c>specs/modulos/MOD-05/golden/legado/GeradorGoldenE3.cs</c>).
+///
+/// EXCEÇÃO DO E4 (decisão do usuário em 2026-12-23, E4-T06): as fórmulas do documento, da parcela e do
+/// movimento (<see cref="CalculoDocumentoFinanceiro"/>, <see cref="CalculadoraItemFinanceiro"/>) também
+/// calculam em <c>double</c>, usando a sobrecarga <see cref="Arredondar(double, int)"/>. A golden do E4
+/// mostrou que só o arredondamento em <c>double</c> não basta: o ruído da conta anterior muda o
+/// resultado (100 − 99,995 = 0,00499999… → 0,00 no legado; 0,005 → 0,01 em decimal), e os valores que
+/// o legado não arredonda saem com 15 dígitos. Os demais cálculos do módulo seguem em <c>decimal</c>.
 /// </summary>
 public static class ArredondamentoFinanceiro
 {
@@ -22,6 +28,16 @@ public static class ArredondamentoFinanceiro
         double d = (double)valor;
         if (d == 0)
             return 0m;
+
+        // O legado grava o double em coluna numeric; a volta para decimal usa a mesma conversão.
+        return Convert.ToDecimal(Arredondar(d, casas));
+    }
+
+    /// <summary>Funcoes.Arredondar em <c>double</c> (entrada e saída), para as fórmulas que o E4 calcula em <c>double</c>.</summary>
+    public static double Arredondar(double d, int casas)
+    {
+        if (d == 0)
+            return d;
 
         // --- início da transcrição de Funcoes.Arredondar (sem alterar a matemática) ---
         string s = new string('0', casas);
@@ -41,7 +57,6 @@ public static class ArredondamentoFinanceiro
             result *= (-1);
         // --- fim da transcrição ---
 
-        // O legado grava o double em coluna numeric; a volta para decimal usa a mesma conversão.
-        return Convert.ToDecimal(result);
+        return result;
     }
 }

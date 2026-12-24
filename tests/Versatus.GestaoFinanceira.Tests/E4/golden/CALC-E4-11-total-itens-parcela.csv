@@ -1,0 +1,8 @@
+caso;vencimento;dataBase;itens;esperado;dias;origem
+so_acrescimo;2026-09-10;2026-09-20;10.555:1|5.004:1;15.56;10;legado
+so_desconto;2026-09-10;2026-09-05;-10.555:1|-5.004:1;-15.56;5;legado
+ambos;2026-09-10;2026-09-20;10.555:1|-5.004:1;5.56;10;legado
+desconto_maior;2026-09-10;2026-09-20;1:1|-5:1;-4;10;legado
+item_nao_aplica;2026-09-10;2026-09-20;10:0|3:1;3;10;legado
+data_base_antes;2026-09-10;2026-08-01;2:1;2;40;legado
+sem_itens;2026-09-10;2026-09-20;;0;;legado
