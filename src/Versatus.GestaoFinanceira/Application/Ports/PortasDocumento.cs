@@ -67,6 +67,18 @@ public interface ICadastroDocumentoConsulta
 
     /// <summary>GLOTIPOENUMERADO.DESCRICAO — AcessoGlobalFactory.GetLabelEnum.</summary>
     Task<string?> ObterRotuloEnumeradoAsync(int idEnumerado, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// GLOENTIDADE + GLOENTIDADEJURIDICA + GLOENTIDADEFISICA: o que Entidade.GetInfoEntidade usa para o
+    /// histórico padrão (Nome, razão social, física/jurídica — Entidade.cs:2371-2420).
+    /// </summary>
+    Task<EntidadeHistoricoInfo?> ObterEntidadeHistoricoAsync(int idEntidade, CancellationToken cancellationToken = default);
+
+    /// <summary>GLOFORMACOBRANCA.IDTIPOFORMACOBRANCA — FormaCobranca.TipoFormaCobranca.</summary>
+    Task<FormaCobrancaTipo?> ObterTipoFormaCobrancaAsync(int idFormaCobranca, CancellationToken cancellationToken = default);
+
+    /// <summary>GLOUSUARIO.REQUERLIBERACAO — Usuario.RequerLiberacao (liberação automática do documento a pagar).</summary>
+    Task<bool?> UsuarioRequerLiberacaoAsync(int idUsuario, CancellationToken cancellationToken = default);
 }
 
 /// <param name="IdTipoOperacao">GLOOPERACAO.IDGLOTIPOOPERACAO (OperacaoTipo).</param>
@@ -74,10 +86,16 @@ public sealed record OperacaoDocumentoInfo(int IdOperacao, int IdTipoOperacao, s
 
 public sealed record EntidadePapeis(bool Cliente, bool Fornecedor, bool InstituicaoFinanceira);
 
+/// <param name="Juridica">GLOENTIDADE.IDFISICAJURIDICA = Juridica (3).</param>
+/// <param name="FisicaTipoJuridica">GLOENTIDADEFISICA.FISICATIPOJURIDICA (só pessoa física).</param>
+/// <param name="RazaoSocial">GLOENTIDADEJURIDICA.RAZAOSOCIAL (null sem registro jurídico).</param>
+public sealed record EntidadeHistoricoInfo(string Nome, bool Juridica, bool FisicaTipoJuridica, string? RazaoSocial);
+
 public sealed record TipoDocumentoInfo(int IdTipoDocumento, string Descricao, bool Sequencial, DisponibilidadeTipoDocumento Disponibilidade);
 
 /// <param name="Disponibilidade">Coluna anulável; null nunca casa com Pagamento/Recebimento.</param>
-public sealed record CondicaoPagamentoInfo(int IdCondicaoPagamento, Disponibilidade? Disponibilidade);
+/// <param name="IdFormaCobranca">GLOCONDICAOPAGAMENTO.IDGLOFORMACOBRANCA — forma de cobrança padrão da condição.</param>
+public sealed record CondicaoPagamentoInfo(int IdCondicaoPagamento, Disponibilidade? Disponibilidade, int? IdFormaCobranca = null);
 
 /// <param name="ItemFinanceiroPadrao">GLOCLIENTE.ITEMFINANCEIROPADRAO (anulável → false).</param>
 /// <param name="PossuiClienteFilial">Existe GLOCLIENTEFILIAL da filial do contexto.</param>
@@ -105,4 +123,26 @@ public interface IRateioTributoPorta
 public interface IComissaoDocumentoPorta
 {
     Task<ValidationResult> ValidarAlteracaoPercentualAsync(Documento documento, DocumentoComissionado comissionado, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// Rateio do documento por centro de custo/classe (Documento.PersistirRateioDocumento:308-316 e
+/// ExcluirRateioDocumento:335-359 → RateioMovto do MOD-02, CLR-01). Regra do MOD-02 ainda não migrada:
+/// decisão do usuário (2026-12-24) — recusa só quando o rateio se aplica.
+/// </summary>
+public interface IRateioDocumentoPorta
+{
+    /// <param name="persistido">O documento como está gravado (null na inclusão).</param>
+    Task<ValidationResult> ValidarGravacaoAsync(Documento documento, Documento? persistido, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// Comissão do documento (Documento.PersistirComissao:279-286 / ExcluirComissao:383-405 →
+/// CalculoComissao.SetComissao do MOD-02). Regra do MOD-02 ainda não migrada: decisão do usuário
+/// (2026-12-24) — recusa só quando a comissão se aplica e há comissionado.
+/// </summary>
+public interface IComissaoGravacaoPorta
+{
+    /// <param name="persistido">O documento como está gravado (null na inclusão).</param>
+    Task<ValidationResult> ValidarGravacaoAsync(Documento documento, Documento? persistido, CancellationToken cancellationToken = default);
 }

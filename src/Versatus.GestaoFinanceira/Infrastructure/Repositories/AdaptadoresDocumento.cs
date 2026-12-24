@@ -25,6 +25,11 @@ namespace Versatus.GestaoFinanceira.Infrastructure.Repositories;
 // GLOOPERACAOMOVIMENTOCARTAO (IDGLOOPERACAO, IDFINITEMFINANCEIRO), FINITEMFINANCEIRO
 // (IDFINITEMFINANCEIRO, DESCRICAO, IDCALCULO, PADRAO), FINITEMFINANCEIROOPERACAO
 // (IDFINITEMFINANCEIRO, IDGLOOPERACAO), GLOTIPOENUMERADO (IDGLOTIPOENUMERADO, DESCRICAO).
+// E4-T07a1 (2026-12-24): GLOENTIDADE (NOME, IDFISICAJURIDICA), GLOENTIDADEFISICA (IDGLOENTIDADE,
+// FISICATIPOJURIDICA), GLOENTIDADEJURIDICA (IDGLOENTIDADE, RAZAOSOCIAL), GLOFORMACOBRANCA
+// (IDGLOFORMACOBRANCA, IDTIPOFORMACOBRANCA), GLOCONDICAOPAGAMENTO (IDGLOFORMACOBRANCA), GLOUSUARIO (IDGLOUSUARIO, REQUERLIBERACAO), GLOOPERACAOFILIAL
+// (IDGLOOPERACAO, IDGLOFILIAL, IDGLOREGRARATEIO), FINMOVIMENTORATEIO (IDORIGEM, IDGLOFILIAL, IDPROCESSOORIGEM —
+// rateio do documento = processo 133 sobre a parcela, VWFINDOCUMENTOPARCELARATEIO).
 
 /// <summary>Data de bloqueio: parâmetro DiasBloqueioDocumentos no escopo do contexto + DataSistema.</summary>
 public class DataBloqueioConsulta(IParametroRepository parametroRepository, IContextoExecucao contexto) : IDataBloqueioPorta
@@ -70,11 +75,12 @@ public class CadastroDocumentoConsulta(GestaoFinanceiraReadDbContext readContext
     public async Task<CondicaoPagamentoInfo?> ObterCondicaoPagamentoAsync(int idCondicaoPagamento, CancellationToken cancellationToken = default)
     {
         var linha = (await readContext.Database.SqlQuery<CondicaoLinha>($"""
-            SELECT IDGLOCONDICAOPAGAMENTO AS IdCondicaoPagamento, IDDISPONIBILIDADE AS IdDisponibilidade
+            SELECT IDGLOCONDICAOPAGAMENTO AS IdCondicaoPagamento, IDDISPONIBILIDADE AS IdDisponibilidade, IDGLOFORMACOBRANCA AS IdFormaCobranca
             FROM GLOCONDICAOPAGAMENTO WHERE IDGLOCONDICAOPAGAMENTO = {idCondicaoPagamento}
             """).ToListAsync(cancellationToken)).FirstOrDefault();
 
-        return linha is null ? null : new CondicaoPagamentoInfo(linha.IdCondicaoPagamento, (Disponibilidade?)linha.IdDisponibilidade);
+        return linha is null ? null
+            : new CondicaoPagamentoInfo(linha.IdCondicaoPagamento, (Disponibilidade?)linha.IdDisponibilidade, linha.IdFormaCobranca);
     }
 
     public async Task<CondicaoParcelamento?> ObterCondicaoParcelamentoAsync(int idCondicaoPagamento, CancellationToken cancellationToken = default)
@@ -192,13 +198,49 @@ public class CadastroDocumentoConsulta(GestaoFinanceiraReadDbContext readContext
             SELECT DESCRICAO AS Value FROM GLOTIPOENUMERADO WHERE IDGLOTIPOENUMERADO = {idEnumerado}
             """).ToListAsync(cancellationToken)).FirstOrDefault();
 
+    public async Task<EntidadeHistoricoInfo?> ObterEntidadeHistoricoAsync(int idEntidade, CancellationToken cancellationToken = default)
+    {
+        var linha = (await readContext.Database.SqlQuery<EntidadeHistoricoLinha>($"""
+            SELECT E.NOME AS Nome, E.IDFISICAJURIDICA AS IdFisicaJuridica, F.FISICATIPOJURIDICA AS FisicaTipoJuridica, J.RAZAOSOCIAL AS RazaoSocial
+            FROM GLOENTIDADE E
+            LEFT JOIN GLOENTIDADEFISICA F ON F.IDGLOENTIDADE = E.IDGLOENTIDADE
+            LEFT JOIN GLOENTIDADEJURIDICA J ON J.IDGLOENTIDADE = E.IDGLOENTIDADE
+            WHERE E.IDGLOENTIDADE = {idEntidade}
+            """).ToListAsync(cancellationToken)).FirstOrDefault();
+
+        if (linha is null)
+            return null;
+
+        var juridica = linha.IdFisicaJuridica == EntidadeJuridica;
+        return new EntidadeHistoricoInfo(linha.Nome, juridica, !juridica && (linha.FisicaTipoJuridica ?? 0) != 0, linha.RazaoSocial);
+    }
+
+    public async Task<FormaCobrancaTipo?> ObterTipoFormaCobrancaAsync(int idFormaCobranca, CancellationToken cancellationToken = default)
+    {
+        var tipo = (await readContext.Database.SqlQuery<int>($"""
+            SELECT IDTIPOFORMACOBRANCA AS Value FROM GLOFORMACOBRANCA WHERE IDGLOFORMACOBRANCA = {idFormaCobranca}
+            """).ToListAsync(cancellationToken)).Cast<int?>().FirstOrDefault();
+        return tipo is null ? null : (FormaCobrancaTipo)tipo.Value;
+    }
+
+    public async Task<bool?> UsuarioRequerLiberacaoAsync(int idUsuario, CancellationToken cancellationToken = default)
+    {
+        var valor = (await readContext.Database.SqlQuery<short>($"""
+            SELECT REQUERLIBERACAO AS Value FROM GLOUSUARIO WHERE IDGLOUSUARIO = {idUsuario}
+            """).ToListAsync(cancellationToken)).Cast<short?>().FirstOrDefault();
+        return valor is null ? null : valor.Value != 0;
+    }
+
+    /// <summary>EntidadeFisicaJuridica.Juridica (geral/tipoenumerado.cs:21).</summary>
+    private const int EntidadeJuridica = 3;
+
     private static ItemFinanceiroInfo Item(ItemLinha l) => new(l.IdItemFinanceiro, l.Descricao, (CalculoItemFinanceiro)l.IdCalculo,
         (ItemFinanceiroAplicar)l.IdAplicar, (ItemFinanceiroAplicacao)l.IdAplicacao, l.Dias, l.Valor,
         l.AplicarComissao is null ? null : l.AplicarComissao != 0);
 
     private sealed record EntidadeLinha(short Cliente, short Fornecedor, short InstituicaoFinanceira);
     private sealed record TipoDocumentoLinha(int IdTipoDocumento, string Descricao, short Sequencial, int IdDisponibilidade);
-    private sealed record CondicaoLinha(int IdCondicaoPagamento, int? IdDisponibilidade);
+    private sealed record CondicaoLinha(int IdCondicaoPagamento, int? IdDisponibilidade, int? IdFormaCobranca);
     private sealed record CondicaoParcelamentoLinha(int IdCondicaoPagamento, int? IdTipoCondicaoPagto, short AlteraParcelas,
         short? AlteraNroParcela, short? PrimeiraParcelaAVista, int? IdParcelaArredondamento);
     private sealed record RegraLinha(int IdRegra, int? NumeroParcela, int? DiasLiberado, decimal? PercentualDivisao, decimal? PercentualValorMinimo);
@@ -207,6 +249,7 @@ public class CadastroDocumentoConsulta(GestaoFinanceiraReadDbContext readContext
         int? DiasMinimoProximoMes, short UsarMesComercial, int? IdParcelaArredondamento, int? IdDiaSemana);
     private sealed record RegraGeracaoLinha(int IdRegra, int? NumeroDias, decimal? PercentualDivisao, int? DiaInicial, int? DiaFinal);
     private sealed record ClienteLinha(short? ItemFinanceiroPadrao, int? IdClienteFilial, int? IdPortador);
+    private sealed record EntidadeHistoricoLinha(string Nome, int IdFisicaJuridica, short? FisicaTipoJuridica, string? RazaoSocial);
     private sealed record ItemLinha(int IdItemFinanceiro, string Descricao, int IdCalculo, int IdAplicar, int IdAplicacao, int? Dias, decimal? Valor, short? AplicarComissao);
 }
 
@@ -251,5 +294,69 @@ public class ComissaoDocumentoPendente : IComissaoDocumentoPorta
         return Task.FromResult(comissionado.IdComissionado == 0 || documento.IdDocumento == 0
             ? ValidationResult.Ok()
             : ValidationResult.Fail(new ValidationError("Percentual", Mensagem)));
+    }
+}
+
+/// <summary>
+/// Pendente até o rateio do MOD-02 migrar (CLR-01; decisão do usuário 2026-12-24). Na inclusão o legado
+/// gera o rateio pela regra da operação na filial (Documento.ValidarOperacao:1058, só documento novo); na
+/// alteração regrava o rateio já existente das parcelas (PersistirRateioDocumento). Sem regra e sem rateio
+/// gravado o rateio fica vazio e o documento grava normalmente.
+/// </summary>
+public class RateioDocumentoPendente(GestaoFinanceiraReadDbContext readContext, IContextoExecucao contexto) : IRateioDocumentoPorta
+{
+    public const string MensagemRegra = "A operação {0} tem regra de rateio: gerar o rateio do documento depende do rateio do MOD-02, ainda não migrado.";
+    public const string MensagemRateioGravado = "O documento tem rateio gravado: regravar o rateio depende do rateio do MOD-02, ainda não migrado.";
+
+    public async Task<ValidationResult> ValidarGravacaoAsync(Documento documento, Documento? persistido, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(documento);
+        var filial = contexto.IdFilial;
+
+        if (persistido is null)
+        {
+            var idOperacao = documento.IdOperacao;
+            var regras = await readContext.Database.SqlQuery<int>($"""
+                SELECT COUNT(*) AS Value FROM GLOOPERACAOFILIAL
+                WHERE IDGLOOPERACAO = {idOperacao} AND IDGLOFILIAL = {filial} AND IDGLOREGRARATEIO IS NOT NULL
+                """).ToListAsync(cancellationToken);
+            return regras.FirstOrDefault() > 0
+                ? ValidationResult.Fail(new ValidationError("IdOperacao", string.Format(MensagemRegra, idOperacao)))
+                : ValidationResult.Ok();
+        }
+
+        var idDocumento = persistido.IdDocumento;
+        var rateios = await readContext.Database.SqlQuery<int>($"""
+            SELECT COUNT(*) AS Value FROM FINMOVIMENTORATEIO R
+            INNER JOIN FINDOCUMENTOPARCELA P ON P.IDFINDOCUMENTOPARCELA = R.IDORIGEM AND P.IDGLOFILIAL = R.IDGLOFILIAL
+            WHERE R.IDPROCESSOORIGEM = 133 AND P.IDFINDOCUMENTO = {idDocumento} AND P.IDGLOFILIAL = {filial}
+            """).ToListAsync(cancellationToken);
+        return rateios.FirstOrDefault() > 0
+            ? ValidationResult.Fail(new ValidationError("Rateio", MensagemRateioGravado))
+            : ValidationResult.Ok();
+    }
+}
+
+/// <summary>
+/// Pendente até a comissão do MOD-02 migrar (decisão do usuário 2026-12-24). A comissão só se aplica ao
+/// documento em aberto, a receber e de origem Documento (Documento.ValidarComissao:291-303), e sem
+/// comissionado o CalculoComissao não faz nada (PersistirComissaoFinanceiro:128) — fora disso grava normalmente.
+/// </summary>
+public class ComissaoGravacaoPendente : IComissaoGravacaoPorta
+{
+    public const string Mensagem = "O documento tem comissionado: gerar a comissão depende da comissão do MOD-02, ainda não migrada.";
+
+    public Task<ValidationResult> ValidarGravacaoAsync(Documento documento, Documento? persistido, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(documento);
+
+        var aplica = documento.IdSituacao == SituacaoDocumento.Aberto
+            && documento.PagarReceber == PagarReceberTipo.Receber
+            && documento.IdProcessoOrigem == ProcessoOrigem.Documento;
+        var temComissionado = documento.Comissionados.Count > 0 || (persistido?.Comissionados.Count ?? 0) > 0;
+
+        return Task.FromResult(aplica && temComissionado
+            ? ValidationResult.Fail(new ValidationError("Comissionados", Mensagem))
+            : ValidationResult.Ok());
     }
 }

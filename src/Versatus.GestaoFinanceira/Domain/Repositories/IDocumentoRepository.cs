@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore.Storage;
 using Versatus.Framework.Repositories;
 using Versatus.GestaoFinanceira.Domain.DTOs;
 using Versatus.GestaoFinanceira.Domain.Documentos;
@@ -7,10 +8,22 @@ namespace Versatus.GestaoFinanceira.Domain.Repositories;
 
 /// <summary>
 /// Repositório do agregado Documento (FINDOCUMENTO + filhos) e das consultas de parcela
-/// (OP-E4-27). CQRS leve (Artigo VII.4): tudo aqui é leitura no ReadContext; a escrita entra no E4-T07.
+/// (OP-E4-27). CQRS leve (Artigo VII.4): as consultas usam o ReadContext; a gravação (E4-T07a1) usa o
+/// Context de escrita, dentro da transação aberta pelo handler.
 /// </summary>
 public interface IDocumentoRepository : IRepositorio<Documento>
 {
+    /// <summary>Uma transação = uma operação (Artigo VII.6); o handler confirma.</summary>
+    Task<IDbContextTransaction> IniciarTransacaoAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// OP-E4-01 passo 3 (base.ExecutarPersistir: FINDOCUMENTO + listas) e OP-E4-17/28: grava o documento e os
+    /// filhos; cada parcela num comando próprio, por causa da trigger TRGFINDOCUMENTOPARCELA (DÚVIDA-E4-6 —
+    /// decisão do usuário 2026-12-24: um SaveChanges por parcela). Na alteração, os filhos que estavam em
+    /// <paramref name="persistido"/> e não vêm mais são excluídos antes.
+    /// </summary>
+    Task GravarAsync(Documento documento, Documento? persistido, CancellationToken cancellationToken = default);
+
     /// <summary>Materializa a consulta filtrada (Artigo VII.5 — o chamador pagina em memória).</summary>
     Task<IReadOnlyList<Documento>> ListarAsync(int idFilial, FiltroDocumentoDto filtro, CancellationToken cancellationToken = default);
 

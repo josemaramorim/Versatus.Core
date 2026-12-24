@@ -397,11 +397,10 @@ public class DocumentoPersistenciaTests : IDisposable
     }
 
     [Fact]
-    public async Task Pendentes_PersistirEExcluir_RecusamComMensagem()
+    public async Task Pendente_Excluir_RecusaComMensagemAteE4T07b()
     {
         var persistencia = Persistencia();
-        (await persistencia.PersistirAsync(DocumentoValido(), default)).Errors.Single().Mensagem.Should().Be(DocumentoPersistencia.MsgPendenteE4T07);
-        (await persistencia.ExcluirAsync(DocumentoValido(), default)).Errors.Single().Mensagem.Should().Be(DocumentoPersistencia.MsgPendenteE4T07);
+        (await persistencia.ExcluirAsync(DocumentoValido(), default)).Errors.Single().Mensagem.Should().Be(DocumentoPersistencia.MsgPendenteExclusao);
     }
 
     // ---- Apoio ----------------------------------------------------------------------------------
@@ -413,7 +412,12 @@ public class DocumentoPersistenciaTests : IDisposable
         _comissao ?? new ComissaoDocumentoPendente(),
         new DocumentoRepository(_cenario.Context, _cenario.ReadContext),
         _parametros.Object,
-        _cenario.Contexto.Object);
+        _cenario.Contexto.Object,
+        new ConversorFalso(),
+        new DocumentoGeracaoParcelasService(_cadastro, new CalendarioFalso(), _parametros.Object, _cenario.Contexto.Object),
+        new SequencialFalso(),
+        new PortaGravacaoFalsa(),
+        new PortaGravacaoFalsa());
 
     private void Parametro(string nome, string? valor)
         => _parametros.Setup(p => p.GetParametroValorAsync(nome, 1, CenarioE4.Filial, It.IsAny<CancellationToken>())).ReturnsAsync(valor);
