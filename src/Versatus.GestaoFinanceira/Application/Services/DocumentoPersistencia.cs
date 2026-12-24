@@ -31,9 +31,12 @@ namespace Versatus.GestaoFinanceira.Application.Services;
 // IdOperacao, Valor; DocumentoTributo.IdTributo/Percentual/Valor; DoctoItemFinanceiroLista) como métodos
 // explícitos que a tela chama ao editar. DocumentoFinanceiroBase.cs e Documento.cs: a referência é o original do
 // projeto_tag_1906.rar (decisão do usuário 2026-12-24) — a cópia do repositório foi alterada pelo commit 93fae25.
+// Cobre (E4-T07b): OP-E1-02 · OP-E4-02, 10, 13 · VAL-E4-10..12 — Documento.cs (ExecutarExcluir:442-455,
+// ValidarExclusao:460-484, PersistirCancelamentoDocumento:2600-2655, PersistirDoctoCancelado:2660-2683) +
+// DoctoCancelado.cs (OnBeforeExecutarPersistir:74-81, IdProcessoOrigemGerador:288-292).
 //
-// Implementação concreta de PersistenciaDocumentoBase para o documento: validações (E4-T05b) e a gravação
-// (E4-T07a1) e os valores padrão da edição (E4-T07a2). Excluir (OP-E1-02) é da E4-T07b — recusa até lá.
+// Implementação concreta de PersistenciaDocumentoBase para o documento: validações (E4-T05b), a gravação
+// (E4-T07a1), os valores padrão da edição (E4-T07a2), a exclusão e o cancelamento (E4-T07b).
 // A comissão e o rateio (MOD-02, não migrados) passam pelas portas pendentes (decisão do usuário 2026-12-24).
 //
 // Sem estado entre chamadas (API), a alteração recebe o documento editado e mantém do gravado o que a tela
@@ -103,7 +106,13 @@ public class DocumentoPersistencia(
     public const string MsgPortadorNaoInformado = "O portador não foi informado e não há um portador padrão configurado nos parâmetros."; // VAL-E4-33
     public const string MsgCondicaoIndisponivel = "Condição de pagamento não está disponível para '{0}'.";                       // VAL-E4-36
 
-    public const string MsgPendenteExclusao = "Excluir o documento será implementado na E4-T07b.";
+    // Sequenciais do cancelamento (AutoSequencial por filial de DoctoCancelado / DoctoCanceladoParcela).
+    public const string NomeSequencialCancelamento = "DoctoCancelado";
+    public const string NomeSequencialCancelamentoParcela = "DoctoCanceladoParcela";
+
+    // Verificações da API, sem texto no legado (a tela de cancelamento só deixava marcar parcelas do documento).
+    public const string MsgCancelamentoSemParcelas = "Informe as parcelas a cancelar.";
+    public const string MsgParcelaNaoEncontrada = "A parcela {0} não pertence a este documento.";
 
     /// <summary>DÚVIDA-E4-5 (decisão do usuário 2026-12-24): sem condição a FK da coluna NOT NULL recusaria.</summary>
     public const string MsgCondicaoObrigatoria = "Informe a condição de pagamento.";
@@ -1321,10 +1330,135 @@ public class DocumentoPersistencia(
     private static Result<Documento> Resultado(Documento documento, ValidationResult validacao)
         => validacao.IsValid ? Result<Documento>.Ok(documento) : Result<Documento>.Fail([.. validacao.Errors]);
 
-    // ---- Membros da base que são de outras tarefas ------------------------------------------------------
+    // ---- Exclusão e cancelamento (E4-T07b) -------------------------------------------------------------
 
+    /// <summary>OP-E1-02 / OP-E4-02 — exclusão pela tela (ValidarProcessoOrigem ligado, o padrão do legado).</summary>
     public override Task<Result<Documento>> ExcluirAsync(Documento documento, CancellationToken cancellationToken)
-        => Task.FromResult(Result<Documento>.Fail(new ValidationError("Documento", MsgPendenteExclusao)));
+    {
+        ArgumentNullException.ThrowIfNull(documento);
+        return ExcluirAsync(documento.IdDocumento, validarProcessoOrigem: true, cancellationToken);
+    }
+
+    /// <summary>
+    /// OP-E4-02 — Documento.ExecutarExcluir dentro da transação aberta pelo handler: ValidarExclusao (VAL-E4-10..12,
+    /// mais o cancelamento gravado — decisão do usuário 2026-12-24) → comissão (OP-E4-13) e rateio: portas
+    /// pendentes → base.ExecutarExcluir (listas + FINDOCUMENTO; uma parcela por comando).
+    /// </summary>
+    /// <param name="validarProcessoOrigem">Documento.ValidarProcessoOrigem — o RemoverDocumento (E7) desliga.</param>
+    public async Task<Result<Documento>> ExcluirAsync(int idDocumento, bool validarProcessoOrigem, CancellationToken cancellationToken = default)
+    {
+        var persistido = await documentoRepository.ObterCompletoAsync(idDocumento, contexto.IdFilial, cancellationToken);
+        if (persistido is null)
+            return Result<Documento>.Fail(new ValidationError("IdDocumento", MsgNaoEncontrado));
+
+        var possuiMovimento = await documentoRepository.PossuiMovimentoAsync(idDocumento, contexto.IdFilial, cancellationToken);
+        var possuiCancelamento = await documentoRepository.PossuiCancelamentoAsync(idDocumento, contexto.IdFilial, cancellationToken);
+        var rotulo = persistido.IdSituacao == SituacaoDocumento.Aberto
+            ? null
+            : await cadastro.ObterRotuloEnumeradoAsync((int)persistido.IdSituacao, cancellationToken);
+
+        var validacao = DocumentoValidador.ValidarExclusao(persistido, possuiMovimento, rotulo, validarProcessoOrigem,
+            possuiCancelamento: possuiCancelamento);
+        if (!validacao.IsValid)
+            return Result<Documento>.Fail([.. validacao.Errors]);
+
+        foreach (var pendencia in new[]
+        {
+            await comissaoGravacao.ValidarExclusaoAsync(persistido, cancellationToken),
+            await rateioDocumento.ValidarExclusaoAsync(persistido, cancellationToken),
+        })
+        {
+            if (!pendencia.IsValid)
+                return Result<Documento>.Fail([.. pendencia.Errors]);
+        }
+
+        await documentoRepository.ExcluirAsync(persistido, cancellationToken);
+        return Result<Documento>.Ok(persistido);
+    }
+
+    /// <summary>
+    /// OP-E4-10 — Documento.PersistirCancelamentoDocumento dentro da transação aberta pelo handler, sem gerador
+    /// (a tela de cancelamento): por parcela marcada, situação Cancelado (Liquidado se já tinha liquidação) e
+    /// cancelado += pendente (CALC-E4-09); no documento, cancelado += total e a situação pelo pendente DEPOIS do
+    /// cancelamento (DÚVIDA-E4-11 — decisão do usuário 2026-12-24); FINDOCTOCANCELADO com origem = o próprio
+    /// cancelamento e processo CancelamentoDocumentoFinanceiro (DÚVIDA-E4-3) e as parcelas com o pendente
+    /// cancelado. Contrapartida do rateio e comissão cancelada (CancelarComissaoRateio): portas pendentes.
+    /// </summary>
+    /// <param name="idParcelas">As parcelas marcadas (IdDocumentoParcela).</param>
+    public async Task<Result<DoctoCancelado>> CancelarAsync(int idDocumento, IReadOnlyCollection<int> idParcelas, string motivo,
+        DateTime dataMovimento, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(idParcelas);
+
+        var persistido = await documentoRepository.ObterCompletoAsync(idDocumento, contexto.IdFilial, cancellationToken);
+        if (persistido is null)
+            return Result<DoctoCancelado>.Fail(new ValidationError("IdDocumento", MsgNaoEncontrado));
+
+        if (idParcelas.Count == 0)
+            return Result<DoctoCancelado>.Fail(new ValidationError("Parcelas", MsgCancelamentoSemParcelas));
+
+        var estranha = idParcelas.FirstOrDefault(id => persistido.Parcelas.All(p => p.IdDocumentoParcela != id), -1);
+        if (estranha != -1)
+            return Result<DoctoCancelado>.Fail(new ValidationError("Parcelas", string.Format(PtBr, MsgParcelaNaoEncontrada, estranha)));
+
+        foreach (var pendencia in new[]
+        {
+            await rateioDocumento.ValidarCancelamentoAsync(persistido, cancellationToken),
+            await comissaoGravacao.ValidarCancelamentoAsync(persistido, cancellationToken),
+        })
+        {
+            if (!pendencia.IsValid)
+                return Result<DoctoCancelado>.Fail([.. pendencia.Errors]);
+        }
+
+        var marcadas = persistido.Parcelas.Where(p => idParcelas.Contains(p.IdDocumentoParcela)).ToList();
+        var calculo = CalculoDocumentoFinanceiro.Cancelamento(
+            marcadas.Select(p => new CalculoDocumentoFinanceiro.ParcelaCancelamento(p.Valor, p.ValorLiquidado ?? 0m,
+                p.ValorCancelado ?? 0m, p.ValorRevertido ?? 0m)),
+            persistido.ValorCancelado ?? 0m);
+
+        for (var i = 0; i < marcadas.Count; i++)
+        {
+            marcadas[i].IdSituacao = calculo.Parcelas[i].Situacao;
+            marcadas[i].ValorCancelado = calculo.Parcelas[i].ValorCancelado;
+        }
+
+        persistido.ValorCancelado = calculo.ValorCanceladoDocumento;
+        var pendente = CalculoDocumentoFinanceiro.ValorPendente(persistido.ValorParcelado ?? 0m, persistido.ValorLiquidado ?? 0m,
+            persistido.ValorCancelado ?? 0m, persistido.ValorRevertido ?? 0m);
+        persistido.IdSituacao = CalculoDocumentoFinanceiro.SituacaoAposCancelamento(persistido.IdSituacao, pendente);
+
+        // PersistirDoctoCancelado + DoctoCancelado.OnBeforeExecutarPersistir (usuário, data e hora de inclusão).
+        var cancelamento = new DoctoCancelado
+        {
+            IdDoctoCancelado = await geradorSequencial.ProximoAsync(NomeSequencialCancelamento, SequencialTipo.Filial, cancellationToken),
+            IdFilial = contexto.IdFilial,
+            IdDocumento = persistido.IdDocumento,
+            IdUsuario = contexto.IdUsuario,
+            Motivo = motivo,
+            DataMovto = dataMovimento,
+            DataInclusao = DateTime.Today,
+            HoraInclusao = DateTime.Now,
+            IdProcessoOrigem = ProcessoOrigem.CancelamentoDocumentoFinanceiro,
+        };
+        cancelamento.IdOrigem = cancelamento.IdDoctoCancelado;   // ObjectGenerator sem gerador: ele mesmo
+
+        for (var i = 0; i < marcadas.Count; i++)
+        {
+            cancelamento.AdicionarParcela(new DoctoCanceladoParcela
+            {
+                IdDoctoCanceladoParcela = await geradorSequencial.ProximoAsync(NomeSequencialCancelamentoParcela, SequencialTipo.Filial,
+                    cancellationToken),
+                IdFilial = contexto.IdFilial,
+                IdDoctoCancelado = cancelamento.IdDoctoCancelado,
+                IdDocumentoParcela = marcadas[i].IdDocumentoParcela,
+                ValorPendente = calculo.Parcelas[i].ValorPendente,   // ValorRateioCancelado = ValorPendente
+            });
+        }
+
+        await documentoRepository.GravarCancelamentoAsync(persistido, marcadas, cancelamento, cancellationToken);
+        return Result<DoctoCancelado>.Ok(cancelamento);
+    }
 
     // ---- Apoio ----------------------------------------------------------------------------------------
 

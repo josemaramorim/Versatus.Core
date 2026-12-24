@@ -179,6 +179,18 @@ public interface IRateioDocumentoPorta
 {
     /// <param name="persistido">O documento como está gravado (null na inclusão).</param>
     Task<ValidationResult> ValidarGravacaoAsync(Documento documento, Documento? persistido, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Exclusão (Documento.ExecutarExcluir:453 — base.ExcluirRateio). Decisão do usuário (2026-12-24, E4-T07b):
+    /// recusa quando o documento tem rateio gravado.
+    /// </summary>
+    Task<ValidationResult> ValidarExclusaoAsync(Documento persistido, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Cancelamento (CancelarComissaoRateio → CancelarRateio:2722-2748 — contrapartida do rateio com a natureza
+    /// invertida). Decisão do usuário (2026-12-24, E4-T07b): recusa quando o documento tem rateio gravado.
+    /// </summary>
+    Task<ValidationResult> ValidarCancelamentoAsync(Documento persistido, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -190,4 +202,16 @@ public interface IComissaoGravacaoPorta
 {
     /// <param name="persistido">O documento como está gravado (null na inclusão).</param>
     Task<ValidationResult> ValidarGravacaoAsync(Documento documento, Documento? persistido, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Exclusão (Documento.ExecutarExcluir:447-451 — SetComissao Excluir, com OP-E4-13). Decisão do usuário
+    /// (2026-12-24, E4-T07b): recusa quando é a receber e tem comissionado.
+    /// </summary>
+    Task<ValidationResult> ValidarExclusaoAsync(Documento persistido, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Cancelamento (AtualizarComissaoCancelada:2762-2772, não roda em Pagar). Decisão do usuário
+    /// (2026-12-24, E4-T07b): recusa quando não é a pagar e tem comissionado.
+    /// </summary>
+    Task<ValidationResult> ValidarCancelamentoAsync(Documento persistido, CancellationToken cancellationToken = default);
 }

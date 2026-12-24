@@ -86,6 +86,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IncluirDocumentoHandler>();
         services.AddScoped<AlterarDocumentoHandler>();
 
+        // E4 — excluir e cancelar documento (E4-T07b, OP-E4-02/10)
+        services.AddScoped<ExcluirDocumentoHandler>();
+        services.AddScoped<CancelarDocumentoHandler>();
+
         return services;
     }
 }

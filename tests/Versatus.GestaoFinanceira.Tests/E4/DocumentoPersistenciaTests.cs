@@ -396,13 +396,6 @@ public class DocumentoPersistenciaTests : IDisposable
         (await persistencia.PermiteItemFinanceiroPadraoAsync(semEntidade)).Should().BeFalse();
     }
 
-    [Fact]
-    public async Task Pendente_Excluir_RecusaComMensagemAteE4T07b()
-    {
-        var persistencia = Persistencia();
-        (await persistencia.ExcluirAsync(DocumentoValido(), default)).Errors.Single().Mensagem.Should().Be(DocumentoPersistencia.MsgPendenteExclusao);
-    }
-
     // ---- Apoio ----------------------------------------------------------------------------------
 
     private DocumentoPersistencia Persistencia() => new(

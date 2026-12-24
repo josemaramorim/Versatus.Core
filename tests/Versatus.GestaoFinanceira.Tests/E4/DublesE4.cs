@@ -74,5 +74,12 @@ internal sealed class ConversorFalso : IConversorIndiceService
 internal sealed class PortaGravacaoFalsa(string? recusa = null) : IRateioDocumentoPorta, IComissaoGravacaoPorta
 {
     public Task<ValidationResult> ValidarGravacaoAsync(Documento documento, Documento? persistido, CancellationToken cancellationToken = default)
+        => Resposta();
+
+    public Task<ValidationResult> ValidarExclusaoAsync(Documento persistido, CancellationToken cancellationToken = default) => Resposta();
+
+    public Task<ValidationResult> ValidarCancelamentoAsync(Documento persistido, CancellationToken cancellationToken = default) => Resposta();
+
+    private Task<ValidationResult> Resposta()
         => Task.FromResult(recusa is null ? ValidationResult.Ok() : ValidationResult.Fail(new ValidationError("Documento", recusa)));
 }

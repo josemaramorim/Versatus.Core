@@ -33,6 +33,9 @@ internal sealed class CadastroDocumentoFalso : ICadastroDocumentoConsulta
         [(int)PagarReceberTipo.MovimentoCartao] = "Movimento cartão",
         [(int)Disponibilidade.Pagamento] = "Pagamento",
         [(int)Disponibilidade.Recebimento] = "Recebimento",
+        [(int)SituacaoDocumento.Liquidado] = "Liquidado",
+        [(int)SituacaoDocumento.LiquidadoParcial] = "Liquidado parcial",
+        [(int)SituacaoDocumento.Cancelado] = "Cancelado",
     };
 
     public Task<OperacaoDocumentoInfo?> ObterOperacaoAsync(int idOperacao, CancellationToken cancellationToken = default)
