@@ -267,11 +267,12 @@ comando. Consequências para o EF Core (E4-T03/T07):
 
 | ID | Dúvida | Proposta |
 | :--- | :--- | :--- |
-| **DÚVIDA-E4-6** | Trigger da parcela × lote do EF (§4): `INSERT` de várias parcelas num `MERGE` só atualizaria a estatística de uma. | Declarar `HasTrigger` e gravar as parcelas **uma por comando**: `MaxBatchSize(1)` no contexto de escrita do módulo, ou `SaveChanges` por parcela dentro da transação. Decidir no E4-T03/T07; teste de integração conferindo a estatística com 3 parcelas. |
+| **DÚVIDA-E4-6** | Trigger da parcela × lote do EF (§4): `INSERT` de várias parcelas num `MERGE` só atualizaria a estatística de uma. | Declarar `HasTrigger` e gravar as parcelas **uma por comando**: `MaxBatchSize(1)` no contexto de escrita do módulo, ou `SaveChanges` por parcela dentro da transação. Decidir no E4-T03/T07; teste de integração conferindo a estatística com 3 parcelas. **DECIDIDA (2026-12-24, usuário):** um `SaveChanges` por parcela dentro da transação do handler — E4-T07a. |
 | **DÚVIDA-E4-7** | Q6: quem grava o movimento quando a liquidação é em outra filial? Provável: `LiquidacaoEstorno`/transação entre filiais (E6/E12). | Confirmar no E6-T01; até lá, o handler do E6 reproduz o `return` silencioso. |
 | **DÚVIDA-E4-8** | Q4: o movimento é alterado depois de gravado? Se nunca, `valorCarregado = 0` é indiferente. | Confirmar no E6-T01; migrar como `v = Valor` (inclusão). |
 | **DÚVIDA-E4-9** | Q2/Q3: mapear ou não `FINDOCUMENTOPARCELA.IDGLOINDICEECONOMICO` e `FINDOCUMENTOMOVTO.IDFINLIQUIDACAOESTORNO` (anuláveis, nunca gravadas pelo legado). | Não mapear (o EF ignora coluna nula fora do modelo) — fiel ao legado; registrar no mapping. **Resolvida (E4-T03, 2026-12-23): não mapear — decisão do usuário.** |
 | **DÚVIDA-E4-10** | E4-T05c: ordem de `CondicaoPagamento.Parceladas` (`RetornarLista(typeof(CondicaoPagtoRegraParcelada), ..., "IdCondicaoPagamento")`, sem ordenação explícita). VAL-E1-15/22 usam `Parceladas[índice da parcela]`. | Adotado: ordem da chave `IDGLOCONDICAOPAGAMENTOREGRA` (a que o Gentle devolve sem `ORDER BY`). Confirmar com o legado em execução ou com a base de homologação. |
+| **DÚVIDA-E4-12** | E4-T07a0: `CondicaoPagamento.RetornarVencimentoSemanal` (739-753) procura o dia da semana da condição com um laço; se a condição semanal não tiver `IDDIASEMANA` válido (nulo ou 0 — o banco de dev grava 0 nas não semanais), o laço do legado **nunca termina**. | No sistema novo lança `InvalidOperationException` com mensagem (não dá para reproduzir o travamento). Confirmar se o cadastro do MOD-02 impede condição semanal sem dia. |
 
 ---
 

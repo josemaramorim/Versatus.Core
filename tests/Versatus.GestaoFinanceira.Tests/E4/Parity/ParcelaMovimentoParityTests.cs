@@ -7,8 +7,8 @@ namespace Versatus.GestaoFinanceira.Tests.E4.Parity;
 
 /// <summary>
 /// E4-T06 — paridade dos cálculos da parcela e do movimento com o legado (igualdade exata de decimal):
-/// CALC-E4-14, 15, 17, 18, 19, 21, 23, 24, 25 (13 e 16 usam os golden das 02 e 03). CALC-E4-20 fica fora:
-/// a fórmula do vencimento é da CondicaoPagamento do MOD-02, ainda não migrada.
+/// CALC-E4-14, 15, 17, 18, 19, 21, 23, 24, 25 (13 e 16 usam os golden das 02 e 03). CALC-E4-20 está em
+/// CondicaoPagamentoParityTests (E4-T07a0), junto com a geração das parcelas pela condição.
 /// </summary>
 public class ParcelaMovimentoParityTests
 {

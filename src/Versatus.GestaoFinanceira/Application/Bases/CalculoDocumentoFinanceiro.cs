@@ -359,7 +359,7 @@ public static class CalculoDocumentoFinanceiro
         decimal percentual)
         => Dec(ValorParcelaTipoParceladaDouble(divisaoPercentual, quantidadeParcela, (double)valorBase, (double)percentual));
 
-    private static double ValorParcelaTipoParceladaDouble(bool divisaoPercentual, int quantidadeParcela, double valorBase,
+    internal static double ValorParcelaTipoParceladaDouble(bool divisaoPercentual, int quantidadeParcela, double valorBase,
         double percentual)
     {
         if (divisaoPercentual)

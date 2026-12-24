@@ -47,11 +47,13 @@ internal static class GoldenE4
     /// Feriados usados pelo gerador (os mesmos do GeradorGoldenE3 — GLOFERIADO do banco de dev, mais
     /// 2026-02-17 por data). DiaUtil igual ao do ConversorIndiceService (Feriado.DiaUtil:426-432).
     /// </summary>
-    public static bool DiaUtil(DateTime d)
+    public static bool DiaUtil(DateTime d) => ConversorIndiceService.DiaUtil(d, Feriado(d));
+
+    /// <summary>VerificarDataFeriado do legado: só o feriado (fixo por dia/mês ou por data), sem o fim de semana.</summary>
+    public static bool Feriado(DateTime d)
     {
         string[] diaMes = { "01/01", "21/04", "01/05", "07/09", "12/10", "02/11", "15/11", "25/12" };
-        bool feriado = diaMes.Contains(d.ToString("dd/MM", CultureInfo.InvariantCulture)) || d.Date == new DateTime(2026, 2, 17);
-        return ConversorIndiceService.DiaUtil(d, feriado);
+        return diaMes.Contains(d.ToString("dd/MM", CultureInfo.InvariantCulture)) || d.Date == new DateTime(2026, 2, 17);
     }
 }
 

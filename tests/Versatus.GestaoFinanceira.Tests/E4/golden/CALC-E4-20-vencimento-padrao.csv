@@ -1,0 +1,11 @@
+caso;condicaoNula;tipo;tipoVencimento;tipoParcelamento;divisao;diasParcelamento;quantidade;diasMinimo;mesComercial;arredondamento;diaSemana;parceladas;faixas;index;dataVecto;emissao;vencimentosAnteriores;esperado;origem
+informado_mantem;false;36;59;120;603;30;0;0;false;47;0;30:50|30:50;;1;2026-12-01;2026-09-01;2026-10-01;2026-12-01;legado
+condicao_nula;true;0;0;0;0;0;0;0;false;0;0;;;0;MIN;2026-09-01;;MIN;legado
+primeira_dias_entre;false;36;59;120;603;15;0;0;false;47;0;30:50|30:50;;0;MIN;2026-09-01;;2026-10-01;legado
+segunda_dias_entre;false;36;59;120;603;15;0;0;false;47;0;30:50|45:50;;1;MIN;2026-09-01;2026-10-01;2026-11-15;legado
+alem_das_regras;false;36;59;120;603;15;0;0;false;47;0;30:50|30:50;;2;MIN;2026-09-01;2026-10-01|2026-10-31;2026-11-15;legado
+mes_comercial_segunda;false;36;59;120;603;0;0;0;true;47;0;30:50|30:50;;1;MIN;2026-01-31;2026-03-02;2026-04-02;legado
+dia_fixo_segunda;false;36;59;119;603;10;0;0;false;47;0;0:50|0:50;;1;MIN;2026-09-05;2026-09-10;2026-10-10;legado
+dias_uteis_primeira;false;36;61;693;603;3;0;0;false;47;0;0:100;;0;MIN;2026-09-01;;2026-09-03;legado
+faixa;false;37;59;0;0;0;0;0;false;0;0;;1:10:20|11:31:5;0;MIN;2026-09-15;;2026-10-05;legado
+semanal;false;38;59;0;0;0;0;0;false;0;169;;;1;MIN;2026-09-01;2026-09-11;2026-09-18;legado

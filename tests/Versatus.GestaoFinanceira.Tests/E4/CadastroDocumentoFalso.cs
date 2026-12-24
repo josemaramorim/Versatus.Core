@@ -16,6 +16,7 @@ internal sealed class CadastroDocumentoFalso : ICadastroDocumentoConsulta
     public Dictionary<int, List<int>> OperacoesDoItem { get; } = [];
     public List<ItemFinanceiroInfo> ItensPadrao { get; } = [];
     public Dictionary<int, CondicaoParcelamento> CondicoesParcelamento { get; } = [];
+    public Dictionary<int, CondicaoGeracao> CondicoesGeracao { get; } = [];
 
     private static readonly Dictionary<int, string> Rotulos = new()
     {
@@ -40,6 +41,9 @@ internal sealed class CadastroDocumentoFalso : ICadastroDocumentoConsulta
 
     public Task<CondicaoParcelamento?> ObterCondicaoParcelamentoAsync(int idCondicaoPagamento, CancellationToken cancellationToken = default)
         => Task.FromResult(CondicoesParcelamento.GetValueOrDefault(idCondicaoPagamento));
+
+    public Task<CondicaoGeracao?> ObterCondicaoGeracaoAsync(int idCondicaoPagamento, CancellationToken cancellationToken = default)
+        => Task.FromResult(CondicoesGeracao.GetValueOrDefault(idCondicaoPagamento));
 
     public Task<ClienteFinanceiroInfo?> ObterClienteAsync(int idCliente, CancellationToken cancellationToken = default)
         => Task.FromResult(Clientes.GetValueOrDefault(idCliente));
