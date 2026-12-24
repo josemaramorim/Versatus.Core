@@ -27,9 +27,13 @@ namespace Versatus.GestaoFinanceira.Application.Services;
 // DocumentoFinanceiroBase.cs (AplicarCondicaoPagamento:424-433, CalcularValorConvertido:438-457,
 // GetPortadorDefault:510-527, SetComplementoCondicaoPagto:550-558, IdCondicaoPagamento.set:700-714) +
 // DocumentoParcela.OnBeforeExecutarPersistir:231-247 + ObjectGenerator (IdOrigem/IdProcessoOrigem do gerador).
+// Cobre (E4-T07a2): OP-E1-07 · OP-E4-03..05, 07, 09, 14, 15 — setters do legado (PagarReceber, IdEntidade,
+// IdOperacao, Valor; DocumentoTributo.IdTributo/Percentual/Valor; DoctoItemFinanceiroLista) como métodos
+// explícitos que a tela chama ao editar. DocumentoFinanceiroBase.cs e Documento.cs: a referência é o original do
+// projeto_tag_1906.rar (decisão do usuário 2026-12-24) — a cópia do repositório foi alterada pelo commit 93fae25.
 //
 // Implementação concreta de PersistenciaDocumentoBase para o documento: validações (E4-T05b) e a gravação
-// (E4-T07a1). Aplicar a operação (OP-E1-07) é da E4-T07a2 e excluir (OP-E1-02) da E4-T07b — recusam até lá.
+// (E4-T07a1) e os valores padrão da edição (E4-T07a2). Excluir (OP-E1-02) é da E4-T07b — recusa até lá.
 // A comissão e o rateio (MOD-02, não migrados) passam pelas portas pendentes (decisão do usuário 2026-12-24).
 //
 // Sem estado entre chamadas (API), a alteração recebe o documento editado e mantém do gravado o que a tela
@@ -56,6 +60,11 @@ public class DocumentoPersistencia(
     public const string ParametroVerificarDocumentoExiste = "VerificarDocumentoExiste";
     public const string ParametroPortadorPadrao = "PortadorPadrao";
     public const string ParametroRequerLiberacaoDoctoPagar = "RequerLiberacaoDoctoPagar";
+    public const string ParametroAcaoPadrao = "AcaoPadraoDoctoFinanceiro";
+    public const string ParametroFormaCobrancaMovCartao = "FormaCobrancaGeracaoDoctoMovCartao";
+    public const string ParametroOperacaoPagar = "OperacaoPadraoDocumentoPagar";
+    public const string ParametroOperacaoReceber = "OperacaoPadraoDocumentoReceber";
+    public const string ParametroOperacaoMovimentoCartao = "OperacaoPadraoDocumentoMovimentoCartao";
 
     // Sequenciais por filial: o nome é o da classe do legado (AutoSequencial), como no E2/E3; o número do
     // tipo de documento sequencial é "Documento" + IdTipoDocumento (TipoDocumento.NomeSequencial:186-189).
@@ -71,7 +80,7 @@ public class DocumentoPersistencia(
     public const string MsgEntidadeNaoExiste = "Entidade informada não existe na API principal.";                                 // VAL-E1-02
     public const string MsgEntidadeFornecedor = "Para documento do tipo '{0}', a entidade deve ser do tipo 'Fornecedor'.";         // VAL-E1-03
     public const string MsgEntidadeCliente = "Para documento do tipo '{0}', a entidade deve ser do tipo 'Cliente'.";               // VAL-E1-04
-    public const string MsgEntidadeInstituicao = "Para documento do tipo '{0}', a entidade deve ser do tipo 'Instituição financeira'."; // VAL-E1-05
+    public const string MsgEntidadeInstituicao = "Para documento do tipo '{0}', a entidade deve ser do tipo 'Instiuição financeira'."; // VAL-E1-05 (texto do original, com o erro)
     public const string MsgNumeroDuplicado = "O número do documento informado '({0})' já está cadastrado. Verifique.";          // VAL-E1-06
     public const string MsgTipoDocumentoIndisponivel = "O tipo de documento '{0} - '{1}' NÃO está disponível para ({2})";        // VAL-E1-07
 
@@ -94,7 +103,6 @@ public class DocumentoPersistencia(
     public const string MsgPortadorNaoInformado = "O portador não foi informado e não há um portador padrão configurado nos parâmetros."; // VAL-E4-33
     public const string MsgCondicaoIndisponivel = "Condição de pagamento não está disponível para '{0}'.";                       // VAL-E4-36
 
-    public const string MsgPendenteOperacao = "Aplicar a operação ao documento será implementado na E4-T07a2.";
     public const string MsgPendenteExclusao = "Excluir o documento será implementado na E4-T07b.";
 
     /// <summary>DÚVIDA-E4-5 (decisão do usuário 2026-12-24): sem condição a FK da coluna NOT NULL recusaria.</summary>
@@ -440,25 +448,32 @@ public class DocumentoPersistencia(
             return;
 
         foreach (var item in await cadastro.ListarItensFinanceirosPadraoAsync(cancellationToken))
-        {
-            if (documento.ItensFinanceiros.Any(i => i.IdItemFinanceiro == item.IdItemFinanceiro))
-                continue;
-            if (documento.IdOperacao != 0 && !await ItemAceitaOperacaoAsync(item.IdItemFinanceiro, documento.IdOperacao, cancellationToken))
-                continue;
+            await CarregarItemFinanceiroAsync(documento, item, cancellationToken);
+    }
 
-            documento.AdicionarItemFinanceiro(new DoctoItemFinanceiro
-            {
-                IdFilial = documento.IdFilial,
-                IdDocumento = documento.IdDocumento,
-                IdItemFinanceiro = item.IdItemFinanceiro,
-                IdCalculo = item.IdCalculo,
-                IdAplicar = item.IdAplicar,
-                IdAplicacao = item.IdAplicacao,
-                Dias = item.Dias,
-                Valor = item.Valor ?? 0m,
-                AplicarComissao = documento.PagarReceber == PagarReceberTipo.Receber ? item.AplicarComissao : false,
-            });
-        }
+    /// <summary>
+    /// Documento.CarregarItemFinanceiro:709-724: o item repetido ou que não aceita a operação (ObjetoNegocioException
+    /// do IdItemFinanceiro.set) é descartado em silêncio.
+    /// </summary>
+    private async Task CarregarItemFinanceiroAsync(Documento documento, ItemFinanceiroInfo item, CancellationToken cancellationToken)
+    {
+        if (documento.ItensFinanceiros.Any(i => i.IdItemFinanceiro == item.IdItemFinanceiro))
+            return;
+        if (documento.IdOperacao != 0 && !await ItemAceitaOperacaoAsync(item.IdItemFinanceiro, documento.IdOperacao, cancellationToken))
+            return;
+
+        documento.AdicionarItemFinanceiro(new DoctoItemFinanceiro
+        {
+            IdFilial = documento.IdFilial,
+            IdDocumento = documento.IdDocumento,
+            IdItemFinanceiro = item.IdItemFinanceiro,
+            IdCalculo = item.IdCalculo,
+            IdAplicar = item.IdAplicar,
+            IdAplicacao = item.IdAplicacao,
+            Dias = item.Dias,
+            Valor = item.Valor ?? 0m,
+            AplicarComissao = documento.PagarReceber == PagarReceberTipo.Receber ? item.AplicarComissao : false,
+        });
     }
 
     /// <summary>
@@ -508,9 +523,31 @@ public class DocumentoPersistencia(
         var condicao = await cadastro.ObterCondicaoPagamentoAsync(documento.IdCondicaoPagamento, cancellationToken);
         documento.IdFormaCobranca = condicao?.IdFormaCobranca ?? 0;
         await parcelas.PropagarFormaCobrancaAsync(documento, documento.IdFormaCobranca, cancellationToken);
-        documento.IdPortador = await ParametroIntAsync(ParametroPortadorPadrao, cancellationToken);
-        DocumentoGeracaoParcelasService.PropagarPortador(documento, documento.IdPortador);
+        DefinirPortador(documento, await PortadorPadraoAsync(documento, cancellationToken));
         return Result<Documento>.Ok(documento);
+    }
+
+    /// <summary>
+    /// DocumentoFinanceiroBase.GetPortadorDefault (original do .rar): o parâmetro PortadorPadrao; a receber, com
+    /// entidade, o portador do ClienteFilial (Entidade.GetPortadorEntidade — sem portador no ClienteFilial, ou sem
+    /// cliente / ClienteFilial, que no legado lançam e caem no catch, vale o parâmetro).
+    /// </summary>
+    public async Task<int> PortadorPadraoAsync(Documento documento, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(documento);
+        var padrao = await ParametroIntAsync(ParametroPortadorPadrao, cancellationToken);
+        if (documento.IdEntidade == 0 || documento.PagarReceber != PagarReceberTipo.Receber)
+            return padrao;
+
+        var cliente = await cadastro.ObterClienteAsync(documento.IdEntidade, cancellationToken);
+        return cliente is { PossuiClienteFilial: true, IdPortador: int portador } ? portador : padrao;
+    }
+
+    /// <summary>IdPortador.set — o documento e as parcelas (SetPortadorParcela).</summary>
+    private static void DefinirPortador(Documento documento, int idPortador)
+    {
+        documento.IdPortador = idPortador;
+        DocumentoGeracaoParcelasService.PropagarPortador(documento, idPortador);
     }
 
     /// <summary>
@@ -837,10 +874,454 @@ public class DocumentoPersistencia(
     private static decimal ValorParcelado(Documento documento)
         => CalculoDocumentoFinanceiro.ValorParcelado(documento.Valor, documento.Tributos.Select(t => t.Valor));
 
-    // ---- Membros da base que são de outras tarefas ------------------------------------------------------
+    // ---- E4-T07a2 — valores padrão da edição (os setters do legado, chamados pela tela) ----------------
 
-    protected override Task<Result<Documento>> AplicarOperacaoAsync(Documento documento, int idOperacao, CancellationToken cancellationToken)
-        => Task.FromResult(Result<Documento>.Fail(new ValidationError("IdOperacao", MsgPendenteOperacao)));
+    /// <summary>API: operação sem o registro do tipo do documento (no legado, OperacaoPadrao nulo → erro genérico).</summary>
+    public const string MsgOperacaoSemConfiguracao = "A operação '{0}' não tem a configuração do tipo do documento.";
+
+    /// <summary>
+    /// OP-E4-14 — Documento.SetDefaultAcao: parâmetro AcaoPadraoDoctoFinanceiro (ValorEnumerado); sem valor, Receber.
+    /// ParametroValor.GetEnumerator compara o texto gravado com os NOMES do enum, sem diferenciar maiúsculas; o que
+    /// não casa vale 0 (o banco de dev guarda o rótulo "A Receber", que não casa → Receber).
+    /// </summary>
+    public async Task<Result<Documento>> AplicarAcaoPadraoAsync(Documento documento, CancellationToken cancellationToken = default)
+    {
+        var valor = await parametroRepository.GetParametroValorAsync(ParametroAcaoPadrao, contexto.IdEmpresa, contexto.IdFilial, cancellationToken);
+        var padrao = ValorEnumerado<PagarReceberTipo>(valor);
+        return await DefinirPagarReceberAsync(documento, padrao != 0 ? padrao : PagarReceberTipo.Receber, cancellationToken);
+    }
+
+    /// <summary>ParametroValor.GetEnumerator — pelo nome do membro (sem diferenciar maiúsculas); senão 0.</summary>
+    public static TEnum ValorEnumerado<TEnum>(string? valor) where TEnum : struct, Enum
+    {
+        foreach (var nome in Enum.GetNames<TEnum>())
+        {
+            if (string.Equals(nome, valor, StringComparison.OrdinalIgnoreCase))
+                return Enum.Parse<TEnum>(nome);
+        }
+
+        return default;
+    }
+
+    /// <summary>
+    /// PagarReceber.set (DocumentoFinanceiroBase:889-908): limpa a entidade, aplica a operação padrão do tipo
+    /// (CarregarOperacaoDefault:563-576 — operação do parâmetro, comissionado padrão e item da taxa do cartão,
+    /// OP-E4-09) e revalida o número do documento (VAL-E1-06).
+    /// </summary>
+    public async Task<Result<Documento>> DefinirPagarReceberAsync(Documento documento, PagarReceberTipo tipo, CancellationToken cancellationToken = default)
+    {
+        PrepararEdicao(documento);
+        if (documento.PagarReceber == tipo)
+            return Result<Documento>.Ok(documento);
+
+        documento.PagarReceber = tipo;
+        if (documento.IdEntidade > 0)
+        {
+            var entidade = await DefinirEntidadeAsync(documento, 0, cancellationToken);
+            if (!entidade.IsSuccess)
+                return entidade;
+        }
+
+        var parametro = tipo switch
+        {
+            PagarReceberTipo.Receber => ParametroOperacaoReceber,
+            PagarReceberTipo.Pagar => ParametroOperacaoPagar,
+            _ when tipo > 0 => ParametroOperacaoMovimentoCartao,
+            _ => ParametroOperacaoReceber,
+        };
+
+        var operacao = await DefinirOperacaoAsync(documento, await ParametroIntAsync(parametro, cancellationToken), cancellationToken);
+        if (!operacao.IsSuccess)
+            return operacao;
+
+        await CarregarComissionadoPadraoAsync(documento, cancellationToken);
+        await CarregaItemFinanceiroOperacaoAsync(documento, cancellationToken);
+        return Resultado(documento, await ValidarNumeroDocumentoAsync(documento, cancellationToken));
+    }
+
+    /// <summary>
+    /// IdEntidade.set → CarregarComplementoEntidade (OP-E4-07): documento novo e com entidade — condição de
+    /// pagamento padrão da entidade (ou o portador padrão), VAL-E1-06, itens financeiros padrão (OP-E4-08, só
+    /// origem Documento) e comissionado padrão do cliente.
+    /// </summary>
+    public async Task<Result<Documento>> DefinirEntidadeAsync(Documento documento, int idEntidade, CancellationToken cancellationToken = default)
+    {
+        PrepararEdicao(documento);
+        if (documento.IdEntidade == idEntidade)
+            return Result<Documento>.Ok(documento);
+
+        documento.IdEntidade = idEntidade;
+        if (Persistido(documento) || idEntidade == 0)
+            return Result<Documento>.Ok(documento);
+
+        await CarregarCondicaoPagamentoDefaultAsync(documento, cancellationToken);
+        var numero = await ValidarNumeroDocumentoAsync(documento, cancellationToken);
+        if (!numero.IsValid)
+            return Result<Documento>.Fail([.. numero.Errors]);
+
+        if (documento.IdProcessoOrigem == ProcessoOrigem.Documento)
+            await CarregarItensFinanceirosPadraoAsync(documento, cancellationToken);
+
+        await CarregarComissionadoPadraoAsync(documento, cancellationToken);
+        return Result<Documento>.Ok(documento);
+    }
+
+    /// <summary>
+    /// IdOperacao.set (DocumentoFinanceiroBase:650-676 + Documento:1160-1171): troca de operação — VAL-E1-01 (inválida
+    /// fica 0), Documento.ValidarOperacao (limpa os itens financeiros; VAL-E4-14 sobre a lista já vazia não recusa),
+    /// OP-E1-07 e, mesmo sem troca, os padrões da operação (OP-E4-05).
+    /// </summary>
+    public async Task<Result<Documento>> DefinirOperacaoAsync(Documento documento, int idOperacao, CancellationToken cancellationToken = default)
+    {
+        PrepararEdicao(documento);
+        if (documento.IdOperacao != idOperacao)
+        {
+            documento.IdOperacao = idOperacao;
+            var valida = await ValidarOperacaoAsync(documento, cancellationToken);
+            if (!valida.IsValid)
+            {
+                documento.IdOperacao = 0;
+                return Result<Documento>.Fail([.. valida.Errors]);
+            }
+
+            documento.LimparItensFinanceiros();
+            var aplicada = await AplicarOperacaoAsync(documento, idOperacao, cancellationToken);
+            if (!aplicada.IsSuccess)
+                return aplicada;
+        }
+
+        return await CarregarDefaultOperacaoAsync(documento, cancellationToken);
+    }
+
+    /// <summary>
+    /// OP-E1-07 — DocumentoFinanceiroBase.AplicarOperacao:388-418: histórico padrão da operação, forma de cobrança
+    /// zerada (no movimento de cartão, a do parâmetro FormaCobrancaGeracaoDoctoMovCartao), tipo de documento da
+    /// operação (IdTipoDocumento.set: VAL-E1-07 e VAL-E1-06). Em erro zera operação, histórico e tipo de
+    /// documento, como o catch do legado. RateioMovto.Limpar: o rateio é do MOD-02 (a gravação recusa).
+    /// </summary>
+    protected override async Task<Result<Documento>> AplicarOperacaoAsync(Documento documento, int idOperacao, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(documento);
+        if (idOperacao == 0)
+            return Result<Documento>.Ok(documento);
+
+        var operacao = await cadastro.ObterOperacaoAsync(idOperacao, cancellationToken);
+        var padrao = operacao is null ? null
+            : await cadastro.ObterOperacaoPadraoAsync(idOperacao, (OperacaoTipo)operacao.IdTipoOperacao, cancellationToken);
+        if (padrao is null)
+            return DesfazerOperacao(documento, new ValidationError("IdOperacao", string.Format(PtBr, MsgOperacaoSemConfiguracao, idOperacao)));
+
+        if (padrao.IdHistoricoPadrao is not null)
+            documento.Historico = padrao.TextoHistoricoPadrao ?? string.Empty;
+
+        documento.IdFormaCobranca = 0;
+        await parcelas.PropagarFormaCobrancaAsync(documento, 0, cancellationToken);
+        if (documento.PagarReceber == PagarReceberTipo.MovimentoCartao)
+        {
+            documento.IdFormaCobranca = await ParametroIntAsync(ParametroFormaCobrancaMovCartao, cancellationToken);
+            await parcelas.PropagarFormaCobrancaAsync(documento, documento.IdFormaCobranca, cancellationToken);
+        }
+
+        if (padrao.IdTipoDocumento is int idTipoDocumento && documento.IdTipoDocumento != idTipoDocumento)
+        {
+            documento.IdTipoDocumento = idTipoDocumento;
+            foreach (var validacao in new Func<Task<ValidationResult>>[]
+                     {
+                         () => ValidarTipoDocumentoAsync(documento, cancellationToken),
+                         () => ValidarNumeroDocumentoAsync(documento, cancellationToken),
+                     })
+            {
+                var r = await validacao();
+                if (!r.IsValid)
+                    return DesfazerOperacao(documento, [.. r.Errors]);
+            }
+        }
+
+        return Result<Documento>.Ok(documento);
+    }
+
+    private static Result<Documento> DesfazerOperacao(Documento documento, params ValidationError[] erros)
+    {
+        documento.IdOperacao = 0;
+        documento.Historico = string.Empty;
+        documento.IdTipoDocumento = 0;
+        return Result<Documento>.Fail(erros);
+    }
+
+    /// <summary>
+    /// OP-E4-05 — Documento.CarregarDefaultOperacao:1051-1080: fora do movimento de cartão, os tributos da operação
+    /// (se houver) substituem a lista — cada um com a base no valor do documento, a classe do tributo na filial e
+    /// a alíquota vigente — e o documento é recalculado (TributosAlterados). A regra de rateio da operação é do
+    /// rateio do MOD-02: a gravação recusa (RateioDocumentoPendente).
+    /// </summary>
+    private async Task<Result<Documento>> CarregarDefaultOperacaoAsync(Documento documento, CancellationToken cancellationToken)
+    {
+        if (documento.IdOperacao == 0 || documento.PagarReceber == PagarReceberTipo.MovimentoCartao)
+            return Result<Documento>.Ok(documento);
+
+        var tributos = await cadastro.ListarTributosOperacaoAsync(documento.IdOperacao, cancellationToken);
+        if (tributos.Count == 0)
+            return Result<Documento>.Ok(documento);
+
+        foreach (var existente in documento.Tributos.ToList())
+            documento.RemoverTributo(existente);
+
+        foreach (var idTributo in tributos)
+        {
+            var tributo = NovoTributo(documento);
+            documento.AdicionarTributo(tributo);
+            var info = await cadastro.ObterTributoAsync(idTributo, DateTime.Today, cancellationToken);
+            if (info is null)
+                continue;
+
+            var aplicado = AplicarTributo(tributo, info);
+            if (!aplicado.IsValid)
+                return Result<Documento>.Fail([.. aplicado.Errors]);
+        }
+
+        return await TributosAlteradosAsync(documento, cancellationToken);
+    }
+
+    /// <summary>
+    /// OP-E4-15 — DocumentoTributoLista.Add (base = valor do documento) + DocumentoTributo.IdTributo.set (OP-E4-04).
+    /// Tributo inexistente fica no documento sem percentual, como no legado (a FK recusa ao gravar).
+    /// </summary>
+    public async Task<Result<Documento>> AdicionarTributoAsync(Documento documento, int idTributo, CancellationToken cancellationToken = default)
+    {
+        PrepararEdicao(documento);
+        var tributo = NovoTributo(documento);
+        documento.AdicionarTributo(tributo);
+        tributo.IdTributo = idTributo;
+
+        var info = await cadastro.ObterTributoAsync(idTributo, DateTime.Today, cancellationToken);
+        if (info is not null)
+        {
+            var aplicado = AplicarTributo(tributo, info);
+            if (!aplicado.IsValid)
+            {
+                documento.RemoverTributo(tributo);
+                return Result<Documento>.Fail([.. aplicado.Errors]);
+            }
+        }
+
+        return await TributosAlteradosAsync(documento, cancellationToken);
+    }
+
+    /// <summary>OP-E4-04 — remover um tributo (ListChanged ItemDeleted → TributosAlterados).</summary>
+    public async Task<Result<Documento>> RemoverTributoAsync(Documento documento, DocumentoTributo tributo, CancellationToken cancellationToken = default)
+    {
+        PrepararEdicao(documento);
+        documento.RemoverTributo(tributo);
+        return await TributosAlteradosAsync(documento, cancellationToken);
+    }
+
+    /// <summary>OP-E4-04 — DocumentoTributo.Percentual.set: faixa 0..100, valor recalculado (CALC-E4-04).</summary>
+    public async Task<Result<Documento>> DefinirPercentualTributoAsync(Documento documento, DocumentoTributo tributo, decimal percentual,
+        CancellationToken cancellationToken = default)
+    {
+        PrepararEdicao(documento);
+        if (tributo.Percentual == percentual)
+            return Result<Documento>.Ok(documento);
+
+        var definido = DefinirPercentual(tributo, percentual);
+        return definido.IsValid ? await TributosAlteradosAsync(documento, cancellationToken) : Result<Documento>.Fail([.. definido.Errors]);
+    }
+
+    /// <summary>OP-E4-04 — DocumentoTributo.Valor.set: percentual recalculado (CALC-E4-04).</summary>
+    public async Task<Result<Documento>> DefinirValorTributoAsync(Documento documento, DocumentoTributo tributo, decimal valor,
+        CancellationToken cancellationToken = default)
+    {
+        PrepararEdicao(documento);
+        if (tributo.Valor == valor)
+            return Result<Documento>.Ok(documento);
+
+        tributo.Valor = valor;
+        tributo.Percentual = CalculoDocumentoFinanceiro.PercentualTributo(tributo.BaseCalculo, valor, tributo.Percentual);
+        return await TributosAlteradosAsync(documento, cancellationToken);
+    }
+
+    /// <summary>
+    /// OP-E4-15 — Valor.set (DocumentoFinanceiroBase:805-821): recalcula os tributos (RecalcularTributoRateio) e
+    /// as parcelas (AplicarCondicaoPagamento(false)).
+    /// </summary>
+    public async Task<Result<Documento>> DefinirValorAsync(Documento documento, decimal valor, CancellationToken cancellationToken = default)
+    {
+        PrepararEdicao(documento);
+        if (documento.Valor == valor)
+            return Result<Documento>.Ok(documento);
+
+        documento.Valor = valor;
+        await RecalcularTributoRateioAsync(documento, cancellationToken);
+        return await AplicarCondicaoPagamentoAsync(documento, false, cancellationToken);
+    }
+
+    /// <summary>
+    /// OP-E4-15 — DoctoItemFinanceiroLista (AposAlterarValorItemFinanceiro): no movimento de cartão, o valor do
+    /// item da taxa da operação vai para a taxa do cartão. A tela chama depois de alterar o valor do item.
+    /// </summary>
+    public async Task<Result<Documento>> SincronizarTaxaCartaoAsync(Documento documento, DoctoItemFinanceiro item, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(documento);
+        ArgumentNullException.ThrowIfNull(item);
+        if (documento.PagarReceber != PagarReceberTipo.MovimentoCartao || documento.Cartao is null || documento.IdOperacao == 0)
+            return Result<Documento>.Ok(documento);
+
+        var padrao = await cadastro.ObterOperacaoPadraoAsync(documento.IdOperacao, OperacaoTipo.MovimentoCartao, cancellationToken);
+        if (padrao?.IdItemFinanceiro == item.IdItemFinanceiro)
+            documento.Cartao.Taxa = item.Valor;
+
+        return Result<Documento>.Ok(documento);
+    }
+
+    /// <summary>
+    /// OP-E4-04 — Documento.TributosAlterados:619-625: com condição, recalcula as parcelas; depois o rateio dos
+    /// tributos (AplicarRateioTributos:526-614): sem rateio por classe, RecalcularTributoRateio; com classe, a regra
+    /// é do rateio do MOD-02 (porta pendente — recusa quando há tributos, VAL-E4-13/16).
+    /// </summary>
+    private async Task<Result<Documento>> TributosAlteradosAsync(Documento documento, CancellationToken cancellationToken)
+    {
+        if (documento.IdCondicaoPagamento != 0)
+        {
+            var aplicada = await AplicarCondicaoPagamentoAsync(documento, false, cancellationToken);
+            if (!aplicada.IsSuccess)
+                return aplicada;
+        }
+
+        var classes = await rateioTributo.ValidarClassesAsync(documento, cancellationToken);
+        if (!classes.IsValid)
+            return Result<Documento>.Fail([.. classes.Errors]);
+
+        await RecalcularTributoRateioAsync(documento, cancellationToken);
+        return Result<Documento>.Ok(documento);
+    }
+
+    /// <summary>
+    /// Documento.RecalcularTributoRateio:840-847: cada tributo com a base no valor do documento (SetBaseCalculo,
+    /// CALC-E4-04). ReaplicarPercentuaisRateio: o rateio é do MOD-02.
+    /// </summary>
+    protected override Task RecalcularTributoRateioAsync(Documento documento, CancellationToken cancellationToken)
+    {
+        foreach (var tributo in documento.Tributos)
+        {
+            tributo.BaseCalculo = documento.Valor;
+            tributo.Valor = CalculoDocumentoFinanceiro.ValorTributo(tributo.BaseCalculo, tributo.Percentual);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Documento.CarregarComissionadoPadrao:852-871: limpa os comissionados; documento novo, a receber e com
+    /// entidade recebe o comissionado do cliente na filial com o percentual do cadastro. Sem comissionado (ou sem o
+    /// cadastro dele na filial, que no legado cai no catch) não carrega nada.
+    /// </summary>
+    protected override async Task CarregarComissionadoPadraoAsync(Documento documento, CancellationToken cancellationToken)
+    {
+        foreach (var existente in documento.Comissionados.ToList())
+            documento.RemoverComissionado(existente);
+
+        if (Persistido(documento) || documento.IdEntidade == 0 || documento.PagarReceber != PagarReceberTipo.Receber)
+            return;
+
+        var padrao = await cadastro.ObterComissionadoPadraoAsync(documento.IdEntidade, cancellationToken);
+        if (padrao is null)
+            return;
+
+        documento.AdicionarComissionado(new DocumentoComissionado
+        {
+            IdDocumento = documento.IdDocumento,
+            IdFilial = documento.IdFilial,
+            IdComissionado = padrao.IdComissionado,
+            Percentual = padrao.Percentual ?? 0m,
+        });
+    }
+
+    /// <summary>OP-E4-09 — Documento.CarregaItemFinanceiroOperacao:876-889: o item da taxa do cartão da operação.</summary>
+    protected override async Task CarregaItemFinanceiroOperacaoAsync(Documento documento, CancellationToken cancellationToken)
+    {
+        if (documento.PagarReceber != PagarReceberTipo.MovimentoCartao || documento.IdOperacao == 0)
+            return;
+
+        var item = await cadastro.ObterItemTaxaCartaoAsync(documento.IdOperacao, cancellationToken);
+        if (item is not null)
+            await CarregarItemFinanceiroAsync(documento, item, cancellationToken);
+    }
+
+    /// <summary>
+    /// DocumentoFinanceiroBase.CarregarCondicaoPagamentoDefault (original do .rar, 450-495): a pagar, a condição do
+    /// fornecedor; a receber, a do ClienteEmpresa da empresa. Com condição, aplica-a (IdCondicaoPagamento.set —
+    /// erro não sobe: TratarErro sem relançar); sem condição, o portador padrão; registro inexistente (no legado o
+    /// Factory.Retornar lança e cai no catch) não aplica nada. Movimento de cartão só recebe o portador padrão.
+    /// </summary>
+    private async Task CarregarCondicaoPagamentoDefaultAsync(Documento documento, CancellationToken cancellationToken)
+    {
+        var aplicarPortador = true;
+        if (documento.PagarReceber != PagarReceberTipo.MovimentoCartao)
+        {
+            var padrao = await cadastro.ObterCondicaoPagamentoPadraoAsync(documento.IdEntidade, documento.PagarReceber, cancellationToken);
+            if (padrao is null)
+            {
+                aplicarPortador = false;
+            }
+            else if (padrao.IdCondicaoPagamento is int idCondicao)
+            {
+                await DefinirCondicaoPagamentoAsync(documento, idCondicao, cancellationToken: cancellationToken);
+                aplicarPortador = false;
+            }
+        }
+
+        if (aplicarPortador)
+            DefinirPortador(documento, await PortadorPadraoAsync(documento, cancellationToken));
+    }
+
+    /// <summary>
+    /// DocumentoTributo.IdTributo.set → ValidarTributo:78-105: percentual zerado, classe do tributo na filial; sem
+    /// regra, a alíquota vigente (Percentual.set). VAL-E4-16 fica na porta do rateio (TributosAlterados).
+    /// </summary>
+    private static ValidationResult AplicarTributo(DocumentoTributo tributo, TributoInfo info)
+    {
+        tributo.IdTributo = info.IdTributo;
+        tributo.Percentual = 0m;
+        tributo.IdClasse = info.IdClasse;
+        if (info.PossuiRegra || info.Aliquota is not decimal aliquota)
+            return ValidationResult.Ok();
+
+        return DefinirPercentual(tributo, aliquota);
+    }
+
+    /// <summary>DocumentoTributo.Percentual.set:234-245 — mesma faixa e o valor pela base (CALC-E4-04).</summary>
+    private static ValidationResult DefinirPercentual(DocumentoTributo tributo, decimal percentual)
+    {
+        if (tributo.Percentual == percentual)
+            return ValidationResult.Ok();
+        if (!CalculoDocumentoFinanceiro.PercentualTributoNaFaixa(percentual))
+            return Falha("Percentual", DocumentoValidador.MsgValorForaFaixa);
+
+        tributo.Percentual = percentual;
+        tributo.Valor = CalculoDocumentoFinanceiro.ValorTributo(tributo.BaseCalculo, percentual);
+        return ValidationResult.Ok();
+    }
+
+    /// <summary>DocumentoTributoLista.AddTributo/Add: a base do tributo novo é o valor do documento.</summary>
+    private static DocumentoTributo NovoTributo(Documento documento) => new()
+    {
+        IdDocumento = documento.IdDocumento,
+        IdFilial = documento.IdFilial,
+        BaseCalculo = documento.Valor,
+        Valor = CalculoDocumentoFinanceiro.ValorTributo(documento.Valor, 0m),
+    };
+
+    /// <summary>O documento da tela é gerado por ele mesmo (ObjectGenerator — processo Documento), como na gravação.</summary>
+    private static void PrepararEdicao(Documento documento)
+    {
+        ArgumentNullException.ThrowIfNull(documento);
+        documento.IdProcessoOrigem ??= ProcessoOrigem.Documento;
+    }
+
+    private static Result<Documento> Resultado(Documento documento, ValidationResult validacao)
+        => validacao.IsValid ? Result<Documento>.Ok(documento) : Result<Documento>.Fail([.. validacao.Errors]);
+
+    // ---- Membros da base que são de outras tarefas ------------------------------------------------------
 
     public override Task<Result<Documento>> ExcluirAsync(Documento documento, CancellationToken cancellationToken)
         => Task.FromResult(Result<Documento>.Fail(new ValidationError("Documento", MsgPendenteExclusao)));

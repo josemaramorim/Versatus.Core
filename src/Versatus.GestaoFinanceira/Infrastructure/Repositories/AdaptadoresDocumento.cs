@@ -30,6 +30,13 @@ namespace Versatus.GestaoFinanceira.Infrastructure.Repositories;
 // (IDGLOFORMACOBRANCA, IDTIPOFORMACOBRANCA), GLOCONDICAOPAGAMENTO (IDGLOFORMACOBRANCA), GLOUSUARIO (IDGLOUSUARIO, REQUERLIBERACAO), GLOOPERACAOFILIAL
 // (IDGLOOPERACAO, IDGLOFILIAL, IDGLOREGRARATEIO), FINMOVIMENTORATEIO (IDORIGEM, IDGLOFILIAL, IDPROCESSOORIGEM —
 // rateio do documento = processo 133 sobre a parcela, VWFINDOCUMENTOPARCELARATEIO).
+// E4-T07a2 (2026-12-24): GLOOPERACAOPAGAR / GLOOPERACAORECEBER / GLOOPERACAOMOVIMENTOCARTAO (IDGLOOPERACAO,
+// IDGLOHISTORICOPADRAO, IDGLOTIPODOCUMENTO), GLOHISTORICOPADRAO (IDGLOHISTORICOPADRAO, TEXTOPADRAO text),
+// GLOOPERACAOTRIBUTO (IDGLOOPERACAO, IDGLOTRIBUTO), GLOTRIBUTO (IDGLOTRIBUTO, POSSUIREGRA), GLOTRIBUTOCLASSE
+// (IDGLOTRIBUTO, IDGLOFILIAL, IDFINCLASSE), TRBCONFIGURACAOTRIBUTO (IDGLOTRIBUTO, ALIQUOTA numeric(8,4), ATIVO,
+// VIGENCIAINICIO, VIGENCIAFIM), GLOCLIENTEFILIAL (IDGLOCOMISSIONADO), GLOCOMISSIONADO (IDGLOCOMISSIONADO,
+// IDGLOFILIAL, PERCENTUAL numeric(8,4)), GLOFORNECEDOR (IDGLOFORNECEDOR, IDGLOCONDICAOPAGAMENTO),
+// GLOCLIENTEEMPRESA (IDGLOEMPRESA, IDGLOCLIENTE, IDGLOCONDICAOPAGAMENTO).
 
 /// <summary>Data de bloqueio: parâmetro DiasBloqueioDocumentos no escopo do contexto + DataSistema.</summary>
 public class DataBloqueioConsulta(IParametroRepository parametroRepository, IContextoExecucao contexto) : IDataBloqueioPorta
@@ -231,6 +238,96 @@ public class CadastroDocumentoConsulta(GestaoFinanceiraReadDbContext readContext
         return valor is null ? null : valor.Value != 0;
     }
 
+    public async Task<OperacaoPadraoInfo?> ObterOperacaoPadraoAsync(int idOperacao, OperacaoTipo tipo, CancellationToken cancellationToken = default)
+    {
+        // A tabela do OperacaoPadrao depende do tipo (Operacao.OperacaoPadrao); só os três tipos do documento.
+        var linhas = tipo switch
+        {
+            OperacaoTipo.Pagar => readContext.Database.SqlQuery<OperacaoPadraoLinha>($"""
+                SELECT O.IDGLOHISTORICOPADRAO AS IdHistoricoPadrao, H.TEXTOPADRAO AS TextoHistoricoPadrao,
+                       O.IDGLOTIPODOCUMENTO AS IdTipoDocumento, CAST(NULL AS int) AS IdItemFinanceiro
+                FROM GLOOPERACAOPAGAR O
+                LEFT JOIN GLOHISTORICOPADRAO H ON H.IDGLOHISTORICOPADRAO = O.IDGLOHISTORICOPADRAO
+                WHERE O.IDGLOOPERACAO = {idOperacao}
+                """),
+            OperacaoTipo.Receber => readContext.Database.SqlQuery<OperacaoPadraoLinha>($"""
+                SELECT O.IDGLOHISTORICOPADRAO AS IdHistoricoPadrao, H.TEXTOPADRAO AS TextoHistoricoPadrao,
+                       O.IDGLOTIPODOCUMENTO AS IdTipoDocumento, CAST(NULL AS int) AS IdItemFinanceiro
+                FROM GLOOPERACAORECEBER O
+                LEFT JOIN GLOHISTORICOPADRAO H ON H.IDGLOHISTORICOPADRAO = O.IDGLOHISTORICOPADRAO
+                WHERE O.IDGLOOPERACAO = {idOperacao}
+                """),
+            OperacaoTipo.MovimentoCartao => readContext.Database.SqlQuery<OperacaoPadraoLinha>($"""
+                SELECT O.IDGLOHISTORICOPADRAO AS IdHistoricoPadrao, H.TEXTOPADRAO AS TextoHistoricoPadrao,
+                       O.IDGLOTIPODOCUMENTO AS IdTipoDocumento, O.IDFINITEMFINANCEIRO AS IdItemFinanceiro
+                FROM GLOOPERACAOMOVIMENTOCARTAO O
+                LEFT JOIN GLOHISTORICOPADRAO H ON H.IDGLOHISTORICOPADRAO = O.IDGLOHISTORICOPADRAO
+                WHERE O.IDGLOOPERACAO = {idOperacao}
+                """),
+            _ => null,
+        };
+
+        if (linhas is null)
+            return null;
+
+        var l = (await linhas.ToListAsync(cancellationToken)).FirstOrDefault();
+        return l is null ? null : new OperacaoPadraoInfo(l.IdHistoricoPadrao, l.TextoHistoricoPadrao, l.IdTipoDocumento, l.IdItemFinanceiro);
+    }
+
+    public async Task<IReadOnlyList<int>> ListarTributosOperacaoAsync(int idOperacao, CancellationToken cancellationToken = default)
+        => [.. (await readContext.Database.SqlQuery<int>($"""
+            SELECT IDGLOTRIBUTO AS Value FROM GLOOPERACAOTRIBUTO WHERE IDGLOOPERACAO = {idOperacao}
+            """).ToListAsync(cancellationToken)).Order()];
+
+    public async Task<TributoInfo?> ObterTributoAsync(int idTributo, DateTime dataBase, CancellationToken cancellationToken = default)
+    {
+        var filial = contexto.IdFilial;
+        var data = dataBase.Date;
+        // Vigencia.RetornarVigencia: VigenciaInicio <= data e (VigenciaFim >= data ou nula), Ativo; o 1º da lista.
+        var l = (await readContext.Database.SqlQuery<TributoLinha>($"""
+            SELECT T.IDGLOTRIBUTO AS IdTributo, T.POSSUIREGRA AS PossuiRegra, C.IDFINCLASSE AS IdClasse,
+                   (SELECT TOP 1 V.ALIQUOTA FROM TRBCONFIGURACAOTRIBUTO V
+                    WHERE V.IDGLOTRIBUTO = T.IDGLOTRIBUTO AND V.ATIVO = 1 AND V.VIGENCIAINICIO <= {data}
+                      AND (V.VIGENCIAFIM >= {data} OR V.VIGENCIAFIM IS NULL)
+                    ORDER BY V.IDTRBCONFIGURACAOTRIBUTO) AS Aliquota
+            FROM GLOTRIBUTO T
+            LEFT JOIN GLOTRIBUTOCLASSE C ON C.IDGLOTRIBUTO = T.IDGLOTRIBUTO AND C.IDGLOFILIAL = {filial}
+            WHERE T.IDGLOTRIBUTO = {idTributo}
+            """).ToListAsync(cancellationToken)).FirstOrDefault();
+
+        return l is null ? null : new TributoInfo(l.IdTributo, l.PossuiRegra != 0, l.IdClasse, l.Aliquota);
+    }
+
+    public async Task<ComissionadoPadraoInfo?> ObterComissionadoPadraoAsync(int idCliente, CancellationToken cancellationToken = default)
+    {
+        var filial = contexto.IdFilial;
+        var l = (await readContext.Database.SqlQuery<ComissionadoLinha>($"""
+            SELECT C.IDGLOCOMISSIONADO AS IdComissionado, C.PERCENTUAL AS Percentual
+            FROM GLOCLIENTEFILIAL F
+            INNER JOIN GLOCOMISSIONADO C ON C.IDGLOCOMISSIONADO = F.IDGLOCOMISSIONADO AND C.IDGLOFILIAL = {filial}
+            WHERE F.IDGLOCLIENTE = {idCliente} AND F.IDGLOFILIAL = {filial}
+            """).ToListAsync(cancellationToken)).FirstOrDefault();
+
+        return l is null ? null : new ComissionadoPadraoInfo(l.IdComissionado, l.Percentual);
+    }
+
+    public async Task<CondicaoPadraoEntidadeInfo?> ObterCondicaoPagamentoPadraoAsync(int idEntidade, PagarReceberTipo tipo,
+        CancellationToken cancellationToken = default)
+    {
+        var empresa = contexto.IdEmpresa;
+        var linhas = tipo == PagarReceberTipo.Pagar
+            ? readContext.Database.SqlQuery<CondicaoPadraoLinha>($"""
+                SELECT IDGLOCONDICAOPAGAMENTO AS IdCondicaoPagamento FROM GLOFORNECEDOR WHERE IDGLOFORNECEDOR = {idEntidade}
+                """)
+            : readContext.Database.SqlQuery<CondicaoPadraoLinha>($"""
+                SELECT IDGLOCONDICAOPAGAMENTO AS IdCondicaoPagamento FROM GLOCLIENTEEMPRESA
+                WHERE IDGLOCLIENTE = {idEntidade} AND IDGLOEMPRESA = {empresa}
+                """);
+
+        var l = (await linhas.ToListAsync(cancellationToken)).FirstOrDefault();
+        return l is null ? null : new CondicaoPadraoEntidadeInfo(l.IdCondicaoPagamento);
+    }
+
     /// <summary>EntidadeFisicaJuridica.Juridica (geral/tipoenumerado.cs:21).</summary>
     private const int EntidadeJuridica = 3;
 
@@ -250,6 +347,10 @@ public class CadastroDocumentoConsulta(GestaoFinanceiraReadDbContext readContext
     private sealed record RegraGeracaoLinha(int IdRegra, int? NumeroDias, decimal? PercentualDivisao, int? DiaInicial, int? DiaFinal);
     private sealed record ClienteLinha(short? ItemFinanceiroPadrao, int? IdClienteFilial, int? IdPortador);
     private sealed record EntidadeHistoricoLinha(string Nome, int IdFisicaJuridica, short? FisicaTipoJuridica, string? RazaoSocial);
+    private sealed record OperacaoPadraoLinha(int? IdHistoricoPadrao, string? TextoHistoricoPadrao, int? IdTipoDocumento, int? IdItemFinanceiro);
+    private sealed record TributoLinha(int IdTributo, short PossuiRegra, int? IdClasse, decimal? Aliquota);
+    private sealed record ComissionadoLinha(int IdComissionado, decimal? Percentual);
+    private sealed record CondicaoPadraoLinha(int? IdCondicaoPagamento);
     private sealed record ItemLinha(int IdItemFinanceiro, string Descricao, int IdCalculo, int IdAplicar, int IdAplicacao, int? Dias, decimal? Valor, short? AplicarComissao);
 }
 

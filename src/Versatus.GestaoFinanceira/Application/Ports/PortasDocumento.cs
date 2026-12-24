@@ -79,7 +79,52 @@ public interface ICadastroDocumentoConsulta
 
     /// <summary>GLOUSUARIO.REQUERLIBERACAO — Usuario.RequerLiberacao (liberação automática do documento a pagar).</summary>
     Task<bool?> UsuarioRequerLiberacaoAsync(int idUsuario, CancellationToken cancellationToken = default);
+
+    // ---- E4-T07a2 — valores padrão da edição ----------------------------------------------------------
+
+    /// <summary>
+    /// Operacao.OperacaoPadrao do documento: GLOOPERACAOPAGAR / GLOOPERACAORECEBER / GLOOPERACAOMOVIMENTOCARTAO
+    /// pelo tipo da operação (IOperacaoDocumentoFinanceiroBase: HistoricoPadrao, IdTipoDocumento;
+    /// IOperacaoMovimentoCartao.IdItemFinanceiro). Null quando a operação não tem o registro do tipo.
+    /// </summary>
+    Task<OperacaoPadraoInfo?> ObterOperacaoPadraoAsync(int idOperacao, OperacaoTipo tipo, CancellationToken cancellationToken = default);
+
+    /// <summary>GLOOPERACAOTRIBUTO.IDGLOTRIBUTO da operação (IOperacaoPagarReceber.Tributos).</summary>
+    Task<IReadOnlyList<int>> ListarTributosOperacaoAsync(int idOperacao, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// GLOTRIBUTO + GLOTRIBUTOCLASSE da filial do contexto (Tributo.TributoClasse) + alíquota da configuração
+    /// ativa vigente na data (TRBCONFIGURACAOTRIBUTO — ConfiguracaoTributo.RetornarVigencia). Null sem tributo.
+    /// </summary>
+    Task<TributoInfo?> ObterTributoAsync(int idTributo, DateTime dataBase, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Comissionado padrão do cliente (vwCliente.IdGloComissionado da filial do contexto → GLOCOMISSIONADO da
+    /// filial). Null quando o cliente não tem comissionado ou o comissionado não existe na filial.
+    /// </summary>
+    Task<ComissionadoPadraoInfo?> ObterComissionadoPadraoAsync(int idCliente, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Condição de pagamento padrão da entidade (DocumentoFinanceiroBase.CarregarCondicaoPagamentoDefault, original
+    /// do projeto_tag_1906.rar): a pagar, GLOFORNECEDOR.IDGLOCONDICAOPAGAMENTO; a receber,
+    /// GLOCLIENTEEMPRESA.IDGLOCONDICAOPAGAMENTO da empresa do contexto. Null quando o registro não existe.
+    /// </summary>
+    Task<CondicaoPadraoEntidadeInfo?> ObterCondicaoPagamentoPadraoAsync(int idEntidade, PagarReceberTipo tipo, CancellationToken cancellationToken = default);
 }
+
+/// <param name="TextoHistoricoPadrao">GLOHISTORICOPADRAO.TEXTOPADRAO (null sem histórico padrão ou sem texto).</param>
+/// <param name="IdItemFinanceiro">GLOOPERACAOMOVIMENTOCARTAO.IDFINITEMFINANCEIRO (só movimento de cartão).</param>
+public sealed record OperacaoPadraoInfo(int? IdHistoricoPadrao, string? TextoHistoricoPadrao, int? IdTipoDocumento, int? IdItemFinanceiro = null);
+
+/// <param name="IdClasse">GLOTRIBUTOCLASSE.IDFINCLASSE da filial (sem registro → null, como InstanciarTributoClasse).</param>
+/// <param name="Aliquota">TRBCONFIGURACAOTRIBUTO.ALIQUOTA vigente (null sem configuração vigente).</param>
+public sealed record TributoInfo(int IdTributo, bool PossuiRegra, int? IdClasse, decimal? Aliquota);
+
+/// <param name="Percentual">GLOCOMISSIONADO.PERCENTUAL (anulável).</param>
+public sealed record ComissionadoPadraoInfo(int IdComissionado, decimal? Percentual);
+
+/// <param name="IdCondicaoPagamento">Coluna anulável do fornecedor / cliente-empresa.</param>
+public sealed record CondicaoPadraoEntidadeInfo(int? IdCondicaoPagamento);
 
 /// <param name="IdTipoOperacao">GLOOPERACAO.IDGLOTIPOOPERACAO (OperacaoTipo).</param>
 public sealed record OperacaoDocumentoInfo(int IdOperacao, int IdTipoOperacao, string Descricao);

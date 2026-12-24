@@ -306,7 +306,8 @@ public class GravacaoDocumentoTests : IDisposable
         parcelas.Select(p => p.NumeroParcela).Should().Equal(1, 2);
         parcelas.Select(p => p.DataVencimento).Should().Equal(esperadas.Select(e => e.Vencimento));
         parcelas.Sum(p => p.Valor).Should().Be(300m);
-        parcelas.Should().OnlyContain(p => p.IdFormaCobrancaParcela == 8 && p.IdPortador == 1);   // forma da condição; portador padrão
+        // forma da condição; portador padrão a receber = o do ClienteFilial (2), GetPortadorDefault do original (.rar)
+        parcelas.Should().OnlyContain(p => p.IdFormaCobrancaParcela == 8 && p.IdPortador == 2);
     }
 
     [Fact]

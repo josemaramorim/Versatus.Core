@@ -89,7 +89,7 @@ public class DocumentoPersistenciaTests : IDisposable
         _cadastro.Entidades[99] = new EntidadePapeis(Cliente: true, Fornecedor: false, InstituicaoFinanceira: false);
 
         Erro(await Persistencia().ValidarAsync(DocumentoValido(PagarReceberTipo.MovimentoCartao)))
-            .Should().Be(Prefixo + "Para documento do tipo 'Movimento cartão', a entidade deve ser do tipo 'Instituição financeira'.");
+            .Should().Be(Prefixo + "Para documento do tipo 'Movimento cartão', a entidade deve ser do tipo 'Instiuição financeira'.");   // texto do original (.rar)
     }
 
     [Fact]

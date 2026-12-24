@@ -59,4 +59,34 @@ Nunca assumir a estrutura ou tipos de dados de uma base relacional legada. Sempr
 
 ---
 
+## 2026-12-24 — MOD-05 (E1/E4) — Legado de referência alterado no repositório
+
+**O que a IA fez errado:**
+As análises do E1 (`analysis/E1-bases.md`) e do E4 (`analysis/E4-documento.md`) leram `Documento.cs` e
+`DocumentoFinanceiroBase.cs` de `projeto_tag_1906/` sem conferir se eram o snapshot original. Os dois foram alterados
+pelo commit `93fae25` (2026-06-12, "estrangula validações e parâmetros locais usando projeto Servidor.Strangler"):
+leituras do banco viraram chamadas HTTP à API nova. Resultado: a E4-T07a1 migrou o portador padrão só pelo parâmetro
+(o original usa o portador do ClienteFilial a receber), a condição padrão do cliente ficou sem fonte, a mensagem do
+VAL-E1-05 foi copiada corrigida, entrou uma recusa ("Entidade informada não existe na API principal.") que o legado
+não tem, e a DÚVIDA-E4-1 ("método quebrado") era sobra da edição, não do legado.
+
+**O que deveria ter feito:**
+Conferir no `git log -- projeto_tag_1906` se algum arquivo do snapshot foi modificado e, nesse caso, ler o original
+do `projeto_tag_1906.rar`.
+
+**Como foi corrigido:**
+Na E4-T07a2 (branch `feat/mod-05-e4-valores-padrao`), por decisão do usuário: referência = original do `.rar`;
+portador padrão, condição padrão da entidade e mensagem do VAL-E1-05 seguem o original; notas de correção nas duas
+análises. A recusa de entidade inexistente (VAL-E1-02) ficou como estava, à espera de decisão.
+
+**Regra violada:**
+Fidelidade ao legado (CLAUDE.md) — a fonte lida não era o legado.
+
+**Lição aprendida (para ajustar o prompt):**
+Antes de analisar um arquivo de `projeto_tag_1906/`, rodar `git log --oneline -- <arquivo>`: se houver commit, o
+original está no `projeto_tag_1906.rar` (extrair com `Rar.exe e` para a pasta temporária). Arquivos alterados até
+2026-12-24: `gestao.financeira/Documento.cs`, `gestao.financeira/DocumentoFinanceiroBase.cs` (commit `93fae25`).
+
+---
+
 *Arquivo criado em: 2026-04-27 — Manter atualizado durante toda a migração*

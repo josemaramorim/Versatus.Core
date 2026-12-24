@@ -10,6 +10,14 @@
 
 ---
 
+> **Correção da fonte (2026-12-24, E4-T07a2 — decisão do usuário):** `Documento.cs` e `DocumentoFinanceiroBase.cs`
+> do repositório foram alterados pelo commit `93fae25` (chamadas ao Servidor.Strangler no lugar das leituras do banco).
+> A referência destes dois arquivos passa a ser o **original do `projeto_tag_1906.rar`**. O que muda: `GetPortadorDefault`
+> (a receber, portador do ClienteFilial; o parâmetro é a reserva), `CarregarCondicaoPagamentoDefault` (fornecedor /
+> `GLOCLIENTEEMPRESA`), `ValidarEntidade` (sem a checagem "Entidade informada não existe na API principal." e com o
+> texto `'Instiuição financeira'`) e `PermiteItemFinanceiroPadrao` — que no original é coerente: a DÚVIDA-E4-1 nasceu
+> da edição do strangler, e a regra adotada coincide com o original.
+
 ## 0. Decisões do usuário (2026-12-23)
 
 | # | Ponto | Decisão |

@@ -9,6 +9,13 @@
 
 ---
 
+> **Correção da fonte (2026-12-24, E4-T07a2 — decisão do usuário):** a cópia de `DocumentoFinanceiroBase.cs` no
+> repositório foi alterada pelo commit `93fae25` (Servidor.Strangler). A referência passa a ser o original do
+> `projeto_tag_1906.rar`: `ValidarEntidade` não tem a recusa de entidade inexistente nem o retorno antecipado sem
+> entidade (no original, entidade inexistente dá erro genérico); a mensagem do VAL-E1-05 é `'Instiuição financeira'`;
+> `GetPortadorDefault` usa o portador do ClienteFilial a receber; `CarregarCondicaoPagamentoDefault` lê o fornecedor e o
+> `ClienteEmpresa`.
+
 ## 1. Cadeia de herança legada e destino (spec §3.3)
 
 ```
