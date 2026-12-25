@@ -23,6 +23,7 @@ export const ENUM_PAI = {
 export interface IBoletoParcela {
   boleto: boolean;
   nossoNumero: string | null;
+  nossoNumeroFormatado?: string | null;
   linhaDigitavel: string | null;
   nomeArquivoRemessa: string | null;
   dataArquivoRemessa: string | null;
@@ -56,6 +57,17 @@ export interface IDocumentoParcela {
   valorLiquidado: number | null;
   valorCancelado: number | null;
   complemento: string | null;
+  /** Cobrança da parcela — diálogo Manutenção (E4-T09a3). */
+  aVista?: boolean | null;
+  dataCobranca?: string | null;
+  idBanco?: number | null;
+  numeroAgencia?: string | null;
+  digitoAgencia?: string | null;
+  contaCorrente?: string | null;
+  digitoConta?: string | null;
+  favorecido?: string | null;
+  tipoConta?: string | null;
+  cpfCnpjFavorecido?: string | null;
   boleto: IBoletoParcela;
   movimentos: IDocumentoMovto[];
 }

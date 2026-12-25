@@ -25,6 +25,7 @@ import {
   TableRow,
   Tabs,
   TextField,
+  Typography,
 } from '@mui/material';
 import { Plus, Trash2 } from 'lucide-react';
 import { buildApiEndpoint, getApiHeaders } from '../../../config/api';
@@ -50,6 +51,9 @@ import { documentoSchema } from './schema';
 import { ENUM_PAI, PAGAR_RECEBER, SITUACAO_DOCUMENTO } from './types';
 import type { IDocumentoForm } from './types';
 import { DocumentoConsulta } from './DocumentoConsulta';
+import { CancelarParcelasDialog, ManutencaoDialog } from './DocumentoAcoes';
+import { motivoNaoCancelar, motivoNaoManter } from './acoes';
+import { DocumentoCadastroConfig } from './DocumentoCadastroConfig';
 
 // Edição do documento — docs/spec_fdocumento.md §5.2–5.5 (E4-T09a2). IDs UI-Dxx / VAL-E4-xx: spec §5/§6.
 // Valores padrão, parcelas, tributos e taxa vêm sempre da API (`edicao/*`); a tela só repassa o que o usuário digita.
@@ -166,8 +170,15 @@ export interface IDocumentoEdicaoFormProps {
   onSave: (dados: IDocumentoForm) => void;
 }
 
-export const DocumentoEdicaoForm: React.FC<IDocumentoEdicaoFormProps> = ({ mode, record, onSave }) => {
+const configDocumento = new DocumentoCadastroConfig();
+
+export const DocumentoEdicaoForm: React.FC<IDocumentoEdicaoFormProps> = ({ mode, record: recordInicial, onSave }) => {
   const inclusao = mode === 'insert';
+  // O registro é recarregado depois de Cancelar ou Manutenção (E4-T09a3), sem fechar a aba.
+  const [record, setRecord] = useState(recordInicial);
+  useEffect(() => setRecord(recordInicial), [recordInicial]);
+  const [dialogo, setDialogo] = useState<'cancelar' | 'manutencao' | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
   const [doc, setDoc] = useState<IDocumentoEdicao | null>(null);
   const [original, setOriginal] = useState<IDocumentoEdicao | null>(null);
   const [erroApi, setErroApi] = useState<string | null>(null);
@@ -187,7 +198,7 @@ export const DocumentoEdicaoForm: React.FC<IDocumentoEdicaoFormProps> = ({ mode,
     let ativo = true;
     const iniciar = async () => {
       if (!inclusao) {
-        const atual = paraEdicao(record);
+        const atual = record.edicao ?? paraEdicao(record);
         if (ativo) {
           setDoc(atual);
           setOriginal(atual);
@@ -271,6 +282,63 @@ export const DocumentoEdicaoForm: React.FC<IDocumentoEdicaoFormProps> = ({ mode,
 
   const erro = (...path: (string | number)[]) => erros[chave(path)];
   const gravado = doc.idDocumento !== 0;
+
+  /** GET /{id}/completo depois de uma ação gravada. */
+  const recarregar = async (mensagem: string) => {
+    setDialogo(null);
+    setAviso(mensagem);
+    const r = await fetch(configDocumento.getDetalheUrl(record.idDocumento)!, { headers: getApiHeaders() });
+    if (r.ok) setRecord(configDocumento.mapBackendToForm(await r.json()));
+    else setErroApi('Não foi possível recarregar o documento.');
+  };
+
+  /** §5.5 — Cancelar e Manutenção: validação de abertura do legado (ValidarDocumento) antes do diálogo. */
+  const abrirAcao = (acao: 'cancelar' | 'manutencao') => {
+    const motivo = acao === 'cancelar' ? motivoNaoCancelar(record) : motivoNaoManter(record);
+    setAviso(null);
+    if (motivo) setErroApi(motivo);
+    else setDialogo(acao);
+  };
+
+  const acoes = gravado && !inclusao && (
+    <>
+      <Stack direction="row" spacing={1} sx={{ mb: 2, justifyContent: 'flex-end', alignItems: 'center' }}>
+        {alterado && (
+          <Typography variant="caption" color="text.secondary">
+            Grave ou desfaça as alterações antes de cancelar ou fazer a manutenção.
+          </Typography>
+        )}
+        <Button size="small" variant="outlined" disabled={alterado} onClick={() => abrirAcao('manutencao')}>
+          Manutenção
+        </Button>
+        <Button size="small" variant="outlined" color="error" disabled={alterado} onClick={() => abrirAcao('cancelar')}>
+          Cancelar parcelas
+        </Button>
+      </Stack>
+      {aviso && (
+        <Alert severity="success" sx={{ mb: 2 }} onClose={() => setAviso(null)}>
+          {aviso}
+        </Alert>
+      )}
+      {dialogo === 'cancelar' && (
+        <CancelarParcelasDialog doc={record} aberto onFechar={() => setDialogo(null)} onConcluido={(m) => void recarregar(m)} />
+      )}
+      {dialogo === 'manutencao' && (
+        <ManutencaoDialog
+          doc={record}
+          aberto
+          tipoSequencial={sequencial}
+          onFechar={() => setDialogo(null)}
+          onConcluido={(m) => void recarregar(m)}
+        />
+      )}
+    </>
+  );
+  const alertaErro = erroApi && (
+    <Alert severity="error" sx={{ mb: 2, whiteSpace: 'pre-line' }} onClose={() => setErroApi(null)}>
+      {erroApi}
+    </Alert>
+  );
   const comBotoes = (
     <>
       <button id="crud-submit-btn" type="submit" style={{ display: 'none' }} />
@@ -283,6 +351,8 @@ export const DocumentoEdicaoForm: React.FC<IDocumentoEdicaoFormProps> = ({ mode,
     return (
       <Box component="form" onSubmit={enviar}>
         {comBotoes}
+        {acoes}
+        {alertaErro}
         <Alert severity="warning" sx={{ mb: 2 }}>
           Este documento não pode ser alterado: {bloqueio}.
         </Alert>
@@ -307,11 +377,8 @@ export const DocumentoEdicaoForm: React.FC<IDocumentoEdicaoFormProps> = ({ mode,
   return (
     <Box component="form" onSubmit={enviar} noValidate>
       {comBotoes}
-      {erroApi && (
-        <Alert severity="error" sx={{ mb: 2, whiteSpace: 'pre-line' }} onClose={() => setErroApi(null)}>
-          {erroApi}
-        </Alert>
-      )}
+      {acoes}
+      {alertaErro}
       <Card variant="outlined">
         <CardContent>
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 2 }}>
