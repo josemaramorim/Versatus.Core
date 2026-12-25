@@ -144,7 +144,7 @@ está Aberto com parcela movimentada. Ação, operação e entidade nunca mudam 
 
 - **Excluir:** confirmação; `DELETE` → `204`; `400` mostra a mensagem acumulada do legado
   (*"Este documento não pode ser excluído pelo(s) seguinte(s) motivo(s): …"*).
-- **Cancelar parcelas** (diálogo, espelha `FCancelaDocumentoFinanceiro`): só documento Aberto ou Liquidado
+- **Cancelar parcelas** (diálogo, espelha `FCancelaDocumentoFinanceiro`; E4-T09a3): só documento Aberto ou Liquidado
   parcial com pendente > 0; grade das parcelas Abertas/Liquidadas parcial com seleção (Nº, vencimento, valor,
   pendente, forma de cobrança, data de cobrança, complemento); data do movimento (default hoje) e motivo;
   confirmação com o texto do legado; aviso de boleto/remessa quando houver.
@@ -202,6 +202,8 @@ são só do backend: a tela mostra o `400` inline.
 - **Rateio:** aba oculta até o MOD-02 (UI-D11). **Classe do tributo:** oculta (`UsaClasse`).
 - **Ação padrão:** Receber até o nível Perfil de parâmetro existir.
 - **Cliente negativado** (`FinanceiroUtil.ShowMensagemClienteNegativado` após cancelar): fora do E4 — registrar.
+- **Documento antigo** (`GlobalUtil.ShowMensagemDataDocumentoOld` ao abrir o cancelamento — aviso pelos
+  `DiasBloqueioDocumentos`, só informativo): não migrado na E4-T09a3.
 - **DÚVIDA-FD3 — limpar o boleto (UI-D08):** depois da confirmação, o legado chama `Parcelas.LimparDadosBoleto()`
   (nosso número, linha digitável e remessa apagados). A alteração do sistema novo (E4-T07a1) preserva os dados de
   boleto do documento gravado, então hoje a confirmação aparece mas o boleto **não** é limpo. A decidir: limpar no
