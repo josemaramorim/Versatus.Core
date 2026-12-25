@@ -416,6 +416,7 @@
 
 ### E4-T10 · Migration E4 · tipo: migration
 - **Atenção (E4-T03):** a `BaselineE4` vazia já foi feita na E4-T03. Esta tarefa só gera migration se as T04..T09 mudarem o modelo; se não mudarem, basta confirmar que `HasPendingModelChanges` continua falso e registrar a tarefa como concluída sem commit de código.
+- **Concluída (2026-12-25) sem migration nova:** depois da `BaselineE4` (`d76d863`, E4-T03) só a E4-T04 (`ad60391`) mexeu em mapeamento ou DbContext, e as T05..T09 não alteraram o modelo. Os 14 testes `MigrationBaseline*` passam, inclusive o guarda `HasPendingModelChanges` = falso. A ferramenta `dotnet ef migrations has-pending-model-changes` não roda porque a WebAPI não referencia `Microsoft.EntityFrameworkCore.Design` (pacote não adicionado: fora do escopo). Só este registro foi commitado.
 - **Branch:** `feat/mod-05-e4-migration` · **Commit:** `setup(mod-05): migration E4 (E4-T10)` · **Depende de:** E4-T04
 
 > **Itens do E4 fora do MOD-05** (registrados nas matrizes para não ficarem órfãos, sem tarefa aqui): `VAL-E4-43` (validação de parcelas de CT-e/NFS-e/MDF-e), `CALC-E4-12` (rateio por contrato), as montagens de `OP-E4-16` por frota, distribuição, CT-e, NFS-e e contrato, e `AssimilarDevolucao` de `OP-E4-24` (devolução de venda). Cada módulo dono migra com o `GeracaoParcelasService`/serviço do documento.
