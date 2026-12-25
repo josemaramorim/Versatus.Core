@@ -264,6 +264,21 @@ public class GravacaoDocumentoTests : IDisposable
     }
 
     [Fact]
+    public async Task Gravacao_ValoresNaoInformados_SaoGravadosComoZero()
+    {
+        // E4-T08b: no legado essas colunas são double (Gentle grava 0, nunca NULL); a trigger da parcela depende disso.
+        var r = await Incluir(DocumentoNovo());
+
+        r.IsSuccess.Should().BeTrue(Erros(r));
+        var gravado = await Gravado(r.Value!.IdDocumento);
+        new[] { gravado.ValorLiquidado, gravado.ValorRevertido, gravado.ValorCancelado, gravado.ValorParcelado, gravado.ValorConvertido }
+            .Should().NotContainNulls();
+        var parcela = gravado.Parcelas.Single();
+        new[] { parcela.ValorLiquidado, parcela.ValorRevertido, parcela.ValorCancelado, parcela.ItemFinanceiro, parcela.ItemFinanceiroConvertido }
+            .Should().AllBeEquivalentTo(0m);
+    }
+
+    [Fact]
     public async Task OP_E4_01_AlteracaoDeDocumentoInexistente_Recusa()
     {
         var r = await Alterar(DocumentoNovo(id: 77));

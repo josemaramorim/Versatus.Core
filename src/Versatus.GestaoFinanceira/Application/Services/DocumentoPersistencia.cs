@@ -681,6 +681,7 @@ public class DocumentoPersistencia(
         if (!convertido.IsSuccess)
             return Result<Documento>.Fail([.. convertido.Errors]);
         documento.ValorConvertido = convertido.Value;
+        ZerarValoresNaoInformados(documento);
 
         if (documento.IdCondicaoPagamento == 0)
             return Result<Documento>.Fail(new ValidationError("IdCondicaoPagamento", MsgCondicaoObrigatoria));
@@ -784,6 +785,7 @@ public class DocumentoPersistencia(
 
             parcela.IdDocumento = documento.IdDocumento;
             parcela.IdFilial = documento.IdFilial;
+            ZerarValoresNaoInformados(parcela);
 
             if (parcela.DataCobranca is null || parcela.DataCobranca == DateTime.MinValue)
                 parcela.DataCobranca = parcela.DataVencimento;
@@ -880,6 +882,30 @@ public class DocumentoPersistencia(
     }
 
     /// <summary>CALC-E4-01 — Documento.ValorParcelado: valor menos os tributos.</summary>
+    /// <summary>
+    /// Fidelidade de gravação (E4-T08b): no legado essas colunas são <c>double</c> no Gentle, então um valor não
+    /// informado — ou lido NULL — é gravado como 0, nunca NULL. A trigger TRGFINDOCUMENTOPARCELA depende disso:
+    /// com VALORLIQUIDADO/REVERTIDO/CANCELADO nulos a estatística do cliente recebe valor NULL.
+    /// </summary>
+    internal static void ZerarValoresNaoInformados(Documento documento)
+    {
+        documento.ValorLiquidado ??= 0m;
+        documento.ValorRevertido ??= 0m;
+        documento.ValorCancelado ??= 0m;
+        documento.ValorParcelado ??= 0m;
+        documento.ValorConvertido ??= 0m;
+    }
+
+    /// <inheritdoc cref="ZerarValoresNaoInformados(Documento)"/>
+    internal static void ZerarValoresNaoInformados(DocumentoParcela parcela)
+    {
+        parcela.ValorLiquidado ??= 0m;
+        parcela.ValorRevertido ??= 0m;
+        parcela.ValorCancelado ??= 0m;
+        parcela.ItemFinanceiro ??= 0m;
+        parcela.ItemFinanceiroConvertido ??= 0m;
+    }
+
     private static decimal ValorParcelado(Documento documento)
         => CalculoDocumentoFinanceiro.ValorParcelado(documento.Valor, documento.Tributos.Select(t => t.Valor));
 
