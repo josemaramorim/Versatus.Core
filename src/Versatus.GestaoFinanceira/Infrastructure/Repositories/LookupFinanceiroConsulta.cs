@@ -87,6 +87,106 @@ public class LookupFinanceiroConsulta(GestaoFinanceiraReadDbContext readContext)
             """), cancellationToken);
     }
 
+    // ---- Tela do documento (E4-T09a0) — origem: lookups do FDocumento.cs. Tabelas do MOD-02 (só leitura),
+    // colunas conferidas via INFORMATION_SCHEMA (2026-12-25). Sem filtro de Ativo, como as listas do E3.
+
+    public Task<IReadOnlyList<ItemLookupDto>> ListarOperacoesAsync(int idTipoOperacao, string? texto, CancellationToken cancellationToken = default)
+    {
+        var termo = Termo(texto);
+        return ListarAsync(readContext.Database.SqlQuery<ItemLookupDto>($"""
+            SELECT TOP ({ILookupFinanceiroConsulta.LimiteItens}) O.IDGLOOPERACAO AS Id, O.DESCRICAO AS Descricao
+            FROM GLOOPERACAO O
+            WHERE O.IDGLOTIPOOPERACAO = {idTipoOperacao}
+              AND ({termo} = '' OR O.DESCRICAO LIKE '%' + {termo} + '%' OR CAST(O.IDGLOOPERACAO AS varchar(12)) = {termo})
+            ORDER BY O.DESCRICAO
+            """), cancellationToken);
+    }
+
+    public Task<IReadOnlyList<ItemLookupDto>> ListarTiposDocumentoAsync(IReadOnlyCollection<int> idsDisponibilidade, string? texto,
+        CancellationToken cancellationToken = default)
+    {
+        var termo = Termo(texto);
+        // Lista ",466,468," — o SQL Server 2008 não tem STRING_SPLIT; o valor vai como parâmetro.
+        var disponibilidades = "," + string.Join(",", idsDisponibilidade) + ",";
+        return ListarAsync(readContext.Database.SqlQuery<ItemLookupDto>($"""
+            SELECT TOP ({ILookupFinanceiroConsulta.LimiteItens}) T.IDGLOTIPODOCUMENTO AS Id, T.DESCRICAO AS Descricao
+            FROM GLOTIPODOCUMENTO T
+            WHERE CHARINDEX(',' + CAST(T.IDDISPONIBILIDADE AS varchar(12)) + ',', {disponibilidades}) > 0
+              AND ({termo} = '' OR T.DESCRICAO LIKE '%' + {termo} + '%' OR T.SIGLADOCUMENTO LIKE '%' + {termo} + '%'
+                   OR CAST(T.IDGLOTIPODOCUMENTO AS varchar(12)) = {termo})
+            ORDER BY T.DESCRICAO
+            """), cancellationToken);
+    }
+
+    public Task<IReadOnlyList<ItemLookupDto>> ListarPortadoresAsync(int idFilial, string? texto, CancellationToken cancellationToken = default)
+    {
+        var termo = Termo(texto);
+        return ListarAsync(readContext.Database.SqlQuery<ItemLookupDto>($"""
+            SELECT TOP ({ILookupFinanceiroConsulta.LimiteItens}) P.IDGLOPORTADOR AS Id, P.NOME AS Descricao
+            FROM GLOPORTADOR P
+            WHERE P.IDGLOFILIAL = {idFilial}
+              AND ({termo} = '' OR P.NOME LIKE '%' + {termo} + '%' OR CAST(P.IDGLOPORTADOR AS varchar(12)) = {termo})
+            ORDER BY P.NOME
+            """), cancellationToken);
+    }
+
+    public Task<IReadOnlyList<ItemLookupDto>> ListarIndicesEconomicosAsync(string? texto, CancellationToken cancellationToken = default)
+    {
+        var termo = Termo(texto);
+        return ListarAsync(readContext.Database.SqlQuery<ItemLookupDto>($"""
+            SELECT TOP ({ILookupFinanceiroConsulta.LimiteItens}) I.IDGLOINDICEECONOMICO AS Id, I.DESCRICAO AS Descricao
+            FROM GLOINDICEECONOMICO I
+            WHERE {termo} = '' OR I.DESCRICAO LIKE '%' + {termo} + '%' OR I.SIGLA LIKE '%' + {termo} + '%'
+               OR CAST(I.IDGLOINDICEECONOMICO AS varchar(12)) = {termo}
+            ORDER BY I.DESCRICAO
+            """), cancellationToken);
+    }
+
+    public Task<IReadOnlyList<ItemLookupDto>> ListarItensFinanceirosAsync(string? texto, CancellationToken cancellationToken = default)
+    {
+        var termo = Termo(texto);
+        return ListarAsync(readContext.Database.SqlQuery<ItemLookupDto>($"""
+            SELECT TOP ({ILookupFinanceiroConsulta.LimiteItens}) I.IDFINITEMFINANCEIRO AS Id, I.DESCRICAO AS Descricao
+            FROM FINITEMFINANCEIRO I
+            WHERE {termo} = '' OR I.DESCRICAO LIKE '%' + {termo} + '%' OR CAST(I.IDFINITEMFINANCEIRO AS varchar(12)) = {termo}
+            ORDER BY I.DESCRICAO
+            """), cancellationToken);
+    }
+
+    public Task<IReadOnlyList<ItemLookupDto>> ListarTributosAsync(string? texto, CancellationToken cancellationToken = default)
+    {
+        var termo = Termo(texto);
+        return ListarAsync(readContext.Database.SqlQuery<ItemLookupDto>($"""
+            SELECT TOP ({ILookupFinanceiroConsulta.LimiteItens}) T.IDGLOTRIBUTO AS Id, T.DESCRICAO AS Descricao
+            FROM GLOTRIBUTO T
+            WHERE {termo} = '' OR T.DESCRICAO LIKE '%' + {termo} + '%' OR CAST(T.IDGLOTRIBUTO AS varchar(12)) = {termo}
+            ORDER BY T.DESCRICAO
+            """), cancellationToken);
+    }
+
+    public Task<IReadOnlyList<ItemLookupDto>> ListarComissionadosAsync(int idFilial, string? texto, CancellationToken cancellationToken = default)
+    {
+        var termo = Termo(texto);
+        return ListarAsync(readContext.Database.SqlQuery<ItemLookupDto>($"""
+            SELECT TOP ({ILookupFinanceiroConsulta.LimiteItens}) C.IDGLOCOMISSIONADO AS Id, C.NOMECOMERCIAL AS Descricao
+            FROM GLOCOMISSIONADO C
+            WHERE C.IDGLOFILIAL = {idFilial}
+              AND ({termo} = '' OR C.NOMECOMERCIAL LIKE '%' + {termo} + '%' OR CAST(C.IDGLOCOMISSIONADO AS varchar(12)) = {termo})
+            ORDER BY C.NOMECOMERCIAL
+            """), cancellationToken);
+    }
+
+    public Task<IReadOnlyList<ItemLookupDto>> ListarBandeirasCartaoAsync(string? texto, CancellationToken cancellationToken = default)
+    {
+        var termo = Termo(texto);
+        return ListarAsync(readContext.Database.SqlQuery<ItemLookupDto>($"""
+            SELECT TOP ({ILookupFinanceiroConsulta.LimiteItens}) B.IDGLOBANDEIRACARTAO AS Id, B.DESCRICAO AS Descricao
+            FROM GLOBANDEIRACARTAO B
+            WHERE {termo} = '' OR B.DESCRICAO LIKE '%' + {termo} + '%' OR CAST(B.IDGLOBANDEIRACARTAO AS varchar(12)) = {termo}
+            ORDER BY B.DESCRICAO
+            """), cancellationToken);
+    }
+
     private static string Termo(string? texto) => texto?.Trim() ?? string.Empty;
 
     private static async Task<IReadOnlyList<ItemLookupDto>> ListarAsync(IQueryable<ItemLookupDto> consulta, CancellationToken cancellationToken)

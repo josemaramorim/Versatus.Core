@@ -25,4 +25,31 @@ public interface ILookupFinanceiroConsulta
 
     /// <summary>Contas bancárias Conta corrente da filial — FCaixaBanco.cs:2372-2376 (UI-12).</summary>
     Task<IReadOnlyList<ItemLookupDto>> ListarContasCorrentesAsync(int idFilial, string? texto, CancellationToken cancellationToken = default);
+
+    // ---- Tela do documento (E4-T09a0) ----------------------------------------------------------------
+
+    /// <summary>GLOOPERACAO do tipo — FDocumento.lookupOperacao_GetExtraFilter (IdTipoOperacao).</summary>
+    Task<IReadOnlyList<ItemLookupDto>> ListarOperacoesAsync(int idTipoOperacao, string? texto, CancellationToken cancellationToken = default);
+
+    /// <summary>GLOTIPODOCUMENTO das disponibilidades — FDocumento.GetFiltroTipoDocumento (IdDisponibilidade IN).</summary>
+    Task<IReadOnlyList<ItemLookupDto>> ListarTiposDocumentoAsync(IReadOnlyCollection<int> idsDisponibilidade, string? texto,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>GLOPORTADOR da filial — FDocumento.lookupPortador.</summary>
+    Task<IReadOnlyList<ItemLookupDto>> ListarPortadoresAsync(int idFilial, string? texto, CancellationToken cancellationToken = default);
+
+    /// <summary>GLOINDICEECONOMICO — FDocumento.lookupIndiceEconomico.</summary>
+    Task<IReadOnlyList<ItemLookupDto>> ListarIndicesEconomicosAsync(string? texto, CancellationToken cancellationToken = default);
+
+    /// <summary>FINITEMFINANCEIRO — grade de itens financeiros (FDocumento.gridItemFin).</summary>
+    Task<IReadOnlyList<ItemLookupDto>> ListarItensFinanceirosAsync(string? texto, CancellationToken cancellationToken = default);
+
+    /// <summary>GLOTRIBUTO — grade de tributos (FDocumento.gridTributo).</summary>
+    Task<IReadOnlyList<ItemLookupDto>> ListarTributosAsync(string? texto, CancellationToken cancellationToken = default);
+
+    /// <summary>GLOCOMISSIONADO da filial — grade de comissionados (FDocumento.gridComissionado).</summary>
+    Task<IReadOnlyList<ItemLookupDto>> ListarComissionadosAsync(int idFilial, string? texto, CancellationToken cancellationToken = default);
+
+    /// <summary>GLOBANDEIRACARTAO — FDocumento.lookupEditBandeiraCartao (aba Movimento cartão).</summary>
+    Task<IReadOnlyList<ItemLookupDto>> ListarBandeirasCartaoAsync(string? texto, CancellationToken cancellationToken = default);
 }
