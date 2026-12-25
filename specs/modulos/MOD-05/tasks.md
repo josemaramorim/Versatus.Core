@@ -358,11 +358,25 @@
   - **Corrigido (achado do banco real):** as parcelas e o documento novos eram gravados com `VALORLIQUIDADO`/`VALORREVERTIDO`/`VALORCANCELADO` (e, na parcela, `ITEMFINANCEIRO`/`ITEMFINANCEIROCONVERTIDO`; no documento, `VALORPARCELADO`/`VALORCONVERTIDO`) **NULL**; no legado essas propriedades são `double` no Gentle e vão como 0. Com NULL a trigger gravava a estatística do cliente com valor NULL. `DocumentoPersistencia.ZerarValoresNaoInformados` grava 0 quando o valor não foi informado (ou foi lido NULL, como o legado ao regravar); teste InMemory `Gravacao_ValoresNaoInformados_SaoGravadosComoZero`.
   - **Não coberto:** FKs de CT-e, NFS, vendas e CNAB na exclusão — exigiriam semear tabelas de outros módulos; o comportamento (o banco recusa, a transação desfaz) é o mesmo verificado com a imagem do boleto.
 
-### E4-T09 · Frontend Documento/Parcela (Padrão C + consulta) · tipo: frontend
-- **Objetivo:** `docs/spec_fdocumento.md` (Padrão C — inclusão/alteração/cancelamento são operações) e `docs/spec_fconsultaparcelafinanceiro.md` (consulta), depois `src/pages/Financeiro/FDocumento/` + `FConsultaParcelaFinanceiro/` + `schema.test.ts`. Segue os templates `spec_fcaixabanco.md` (A) / `spec_fliquidacaodocumento.md` (C). `required` nos obrigatórios.
-- **Cobre:** `VAL-xx#E4` visuais.
+### E4-T09 · Frontend Documento/Parcela — dividida em T09a0 / T09a / T09b (decisão do usuário, 2026-12-25)
+- **Reclassificação (decisão do usuário):** a `FDocumento` herda `FBaseCadastro` no legado (Novo, Excluir, lista, formulário em abas) → **Padrão A**, com Cancelar e Manutenção como **ações de operação** sobre o documento aberto, em diálogos próprios (no legado são telas separadas: cancelamento e `FDocumentoManutencao`). O "Padrão C" anterior estava errado.
+- **Série:** a `FDocumento.lookupSerie` liga `IdSerieDocumento`, propriedade que não existe no `Documento` do legado (nem no original do `.rar`) — campo morto, fica fora da tela (pendência na spec).
+
+### E4-T09a0 · Listas da tela do documento (lookups) · tipo: contract
+- **Objetivo:** endpoints só leitura em `/api/financeiro/lookups` para os combos da `FDocumento` que a API não tinha: operações (pelo tipo da ação), tipos de documento (pela disponibilidade), portadores, índices econômicos, itens financeiros, tributos, comissionados e bandeiras de cartão. Entidade, condição de pagamento e forma de cobrança já existiam.
+- **Branch:** `feat/mod-05-e4-lookups` · **Commit:** `feat(mod-05): listas da tela do documento (E4-T09a0)` · **Depende de:** E4-T08a
+- **Implementado (2026-12-25):** `ILookupFinanceiroConsulta` / `LookupFinanceiroConsulta` (SQL na `ReadConnection`, `TOP 100`, filtro por texto ou id) + `ILookupFinanceiroService` / `LookupFinanceiroService` + 8 rotas no `LookupFinanceiroController`. Filtros do legado: operação pelo `IdTipoOperacao` da ação (`lookupOperacao_GetExtraFilter`: Pagar → Pagar, Movimento cartão → Movimento cartão, senão Receber); tipo de documento `IdDisponibilidade IN (Ambos, Pagar ou Receber)` (`GetFiltroTipoDocumento` — o movimento cartão usa a de Receber); portador e comissionado da filial do ambiente. Testes: `E4/LookupDocumentoTests.cs` (filtros, filial, controller) e `E4/BancoReal/LookupDocumentoBancoRealTests.cs` (o SQL no banco de dev). API em Development: as 8 rotas respondem 200 no banco de dev.
+- **Decisões:** sem filtro de `ATIVO`, como as listas do E3 (o `LookupHelper` do legado não aplica filtro geral de ativo); descrição = `DESCRICAO` (`NOME` no portador, `NOMECOMERCIAL` no comissionado). Classe do tributo (`FINCLASSE`) fica fora: só aparece com `UsaClasse`, e com ele ligado o documento com tributo é recusado até o rateio do MOD-02 (porta pendente).
+
+### E4-T09a · Tela do documento (Padrão A + ações) · tipo: frontend
+- **Objetivo:** `docs/spec_fdocumento.md` (aprovação do usuário antes do código) e `src/pages/Financeiro/FDocumento/`: lista paginada, Novo/Editar/Excluir, formulário nas abas do legado (Principal, Parcela, Tributo, Item financeiro, Comissionado, Rateio, Movimento cartão) chamando os endpoints `edicao/*` ao trocar ação, operação, entidade, tipo, condição, valor e tributos; ações Cancelar e Manutenção em diálogos. `schema.test.ts` 1 teste por regra; `required` nos obrigatórios.
+- **Cobre:** `VAL-xx#E4` visuais. **Pronto quando:** `npm run build` + `npm test` verdes.
+- **Branch:** `feat/mod-05-e4-frontend-documento` · **Commit:** `feat(mod-05): tela do documento financeiro React (E4-T09a)` · **Depende de:** E4-T09a0
+
+### E4-T09b · Consulta de parcelas · tipo: frontend
+- **Objetivo:** `docs/spec_fconsultaparcelafinanceiro.md` (aprovação antes do código) e `src/pages/Financeiro/FConsultaParcelaFinanceiro/`: filtros do legado (ação, situação, seleção por data de emissão) e as colunas que a API já devolve (filial, id/parcela, tipo, situação, vencimento, valor, pendente, entidade, complemento) + Detalhar (abre o documento). **Pendência E11 (decisão do usuário):** *Atr.*, *Item fin.* e *Total* vêm do `SelecaoDocumento` (E11) — não são calculados no frontend.
 - **Pronto quando:** `npm run build` + `npm test` verdes.
-- **Branch:** `feat/mod-05-e4-frontend` · **Commit:** `feat(mod-05): telas de Documento/Parcela React (E4-T09)` · **Depende de:** E4-T08a
+- **Branch:** `feat/mod-05-e4-frontend-consulta` · **Commit:** `feat(mod-05): consulta de parcelas React (E4-T09b)` · **Depende de:** E4-T09a
 
 ### E4-T10 · Migration E4 · tipo: migration
 - **Atenção (E4-T03):** a `BaselineE4` vazia já foi feita na E4-T03. Esta tarefa só gera migration se as T04..T09 mudarem o modelo; se não mudarem, basta confirmar que `HasPendingModelChanges` continua falso e registrar a tarefa como concluída sem commit de código.

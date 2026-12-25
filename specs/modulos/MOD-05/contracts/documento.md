@@ -64,6 +64,23 @@ Todas `POST`, resposta `DocumentoEdicaoDto` (200) ou 400.
 Mensagens da API sem texto no legado: "O documento do corpo ({0}) não é o da rota ({1}).", "O tributo {0} não está no
 documento.", "O item financeiro {0} não está no documento.".
 
+## Listas da tela — `api/financeiro/lookups` (E4-T09a0; só leitura, `ItemLookupDto { id, descricao }`, até 100 itens)
+
+Todas aceitam `?texto=` (parte da descrição ou o id).
+
+| Rota | Filtro | Origem (`FDocumento.cs`) |
+|---|---|---|
+| `GET operacoes?pagarReceber=` | `GLOOPERACAO.IDGLOTIPOOPERACAO` do tipo da ação (Pagar → Pagar; Movimento cartão → Movimento cartão; senão Receber) | `lookupOperacao_GetExtraFilter` |
+| `GET tipos-documento?pagarReceber=` | `GLOTIPODOCUMENTO.IDDISPONIBILIDADE` em (Ambos, Pagar ou Receber) | `GetFiltroTipoDocumento` |
+| `GET portadores` | `GLOPORTADOR` da filial do usuário | `lookupPortador` |
+| `GET indices-economicos` | `GLOINDICEECONOMICO` | `lookupIndiceEconomico` |
+| `GET itens-financeiros` | `FINITEMFINANCEIRO` | `gridItemFin` |
+| `GET tributos` | `GLOTRIBUTO` | `gridTributo` |
+| `GET comissionados` | `GLOCOMISSIONADO` da filial do usuário | `gridComissionado` |
+| `GET bandeiras-cartao` | `GLOBANDEIRACARTAO` | `lookupEditBandeiraCartao` |
+
+Já existentes e usadas pela tela: entidade (cliente, fornecedor, instituição financeira), condição de pagamento e forma de cobrança.
+
 ## Fora do E4
 
 - Aprovação da parcela e boleto/remessa (RN-05-015/016) → **E14**.
