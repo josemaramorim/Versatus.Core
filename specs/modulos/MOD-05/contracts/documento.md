@@ -1,36 +1,71 @@
 # Contrato — Documento Financeiro e Parcela (E4)
 
-> Rascunho do `/plan`. `record`s = colunas de `data-model.md §3.8–3.9`.
-> Padrão de tela: **operação/consulta** (`FDocumento`, `FDocumentoManutencao`,
-> `FDocumentoConsulta` herdam `FBaseProcesso`). Não é CRUD simples — inclusão gera
-> parcelas; alterações passam por Handlers.
+> Reescrito na E4-T08a (2026-12-25) a partir do implementado nas E4-T05..T07 (decisão do usuário: o rascunho do
+> `/plan` era anterior à análise). Padrão de tela: **operação/consulta** (`FDocumento`, `FDocumentoManutencao`,
+> `FDocumentoConsulta` herdam `FBaseProcesso`) — não é CRUD simples.
+>
+> - **Empresa e filial** vêm do usuário logado (`IContextoExecucao`), como no E2 — não estão na rota.
+> - **Erros de negócio** → `400 { message, errors[] }` (`message` = 1ª mensagem, no texto do legado).
+>   Documento inexistente nas operações → `404`.
+> - **API sem estado:** a edição (valores padrão da `FDocumento`) recebe o documento em edição e devolve o documento
+>   com os padrões aplicados, **sem gravar**; a tela segue editando e grava no fim (POST/PUT).
+> - DTOs: `Domain/DTOs/DocumentoDtos.cs` (consulta) e `Domain/DTOs/DocumentoEdicaoDtos.cs` (entrada/edição).
 
-## Consulta
+## Consulta — `api/financeiro/documento` e `api/financeiro/parcela` (OP-E4-27)
 
-| Rota | Verbo | Request | Response | Códigos | CQRS |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `/api/financeiro/documento/paginado` | GET | `[FromQuery] FiltroDocumentoDto` (idEntidade?, receberPagar?, idSituacao?, idOperacao?, numeroDocumento?, emissaoDe/Ate?, vencimentoDe/Ate?, page, limit) | `PagedResult<DocumentoListaDto>` | 200 | Read |
-| `/api/financeiro/documento/{idFilial}/{id}` | GET | — | `DocumentoDto` (cabeçalho) | 200 / 404 | Read |
-| `/api/financeiro/documento/{idFilial}/{id}/completo` | GET | — | `DocumentoCompletoDto` (parcelas, itens financeiros, tributos, movimentos, comissionados) | 200 / 404 | Read |
-| `/api/financeiro/parcela/paginado` | GET | `[FromQuery] FiltroParcelaDto` (idEntidade?, idSituacao?, portador?, vencimentoDe/Ate?, boleto?, page, limit) | `PagedResult<DocumentoParcelaListaDto>` | 200 | Read |
-| `/api/financeiro/parcela/{idFilial}/{id}` | GET | — | `DocumentoParcelaDto` | 200 / 404 | Read |
+| Rota | Verbo | Request | Response | Códigos |
+| :--- | :--- | :--- | :--- | :--- |
+| `/documento/paginado` | GET | `[FromQuery] FiltroDocumentoDto` (idEntidade?, pagarReceber?, idSituacao?, idOperacao?, numeroDocumento?, emissaoDe/Ate?, page, limit) | `PagedResult<DocumentoListaDto>` | 200 |
+| `/documento/{id}` | GET | — | `DocumentoDto` (cabeçalho) | 200 / 404 |
+| `/documento/{id}/completo` | GET | — | `DocumentoCompletoDto` (parcelas com movimentos, tributos, itens, comissionados, cartão) | 200 / 404 |
+| `/documento/{id}/parcela/{numeroParcela}` | GET | — | `DocumentoParcelaDto` | 200 / 404 |
+| `/documento/{id}/possui-movimento` | GET | — | `bool` (VAL-E4-12) | 200 |
+| `/documento/{id}/possui-boleto` | GET | — | `bool` | 200 |
+| `/parcela/paginado` | GET | `[FromQuery] FiltroParcelaDto` (idEntidade?, idSituacao?, idPortador?, vencimentoDe/Ate?, boleto?, page, limit) | `PagedResult<DocumentoParcelaListaDto>` | 200 |
+| `/parcela/{id}` | GET | — | `DocumentoParcelaDto` (com movimentos) | 200 / 404 |
+| `/parcela/{id}/movimentos` | GET | — | `DocumentoMovtoDto[]` | 200 |
+| `/parcela/{id}/liquidacoes` | GET | — | `int[]` (ids das liquidações) | 200 |
 
-## Operações
+## Operações — `api/financeiro/documento` (1 handler = 1 transação)
 
 | Rota | Verbo | Request | Response | Códigos | Handler |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `/api/financeiro/documento` | POST | `IncluirDocumentoDto` (cabeçalho + itens financeiros + rateio; parcelas geradas pela `IdCondicaoPagamento` ou informadas) | `DocumentoCompletoDto` | 201 / 400 | `IncluirDocumentoHandler` |
-| `/api/financeiro/documento/{idFilial}/{id}` | PUT | `AlterarDocumentoDto` (campos permitidos conforme situação/origem) | `DocumentoDto` | 200 / 400 / 404 | `AlterarDocumentoHandler` |
-| `/api/financeiro/documento/{idFilial}/{id}/cancelar` | POST | `CancelarDocumentoDto` (motivo) | `DocumentoDto` | 200 / 400 (tem liquidação / período fechado) | `CancelarDocumentoHandler` |
-| `/api/financeiro/parcela/{idFilial}/{id}/manutencao` | PUT | `ManutencaoParcelaDto` (vencimento, valor, portador, forma cobrança, dados bancários) | `DocumentoParcelaDto` | 200 / 400 | `ManutencaoParcelaHandler` |
-| `/api/financeiro/parcela/{idFilial}/{id}/aprovar` | POST | `AprovarParcelaDto` | `DocumentoParcelaDto` | 200 / 400 | `AprovarParcelaHandler` (E14/RN-05-015) |
+| `/documento` | POST | `GravarDocumentoDto` (`documento`: `DocumentoEdicaoDto`; `parcelas`: `Nenhum` \| `GerarPelaCondicao` \| `RecalcularValores`) | `DocumentoCompletoDto` (`Location` → `/{id}/completo`) | 201 / 400 | `IncluirDocumentoHandler` (OP-E4-01) |
+| `/documento/{id}` | PUT | `GravarDocumentoDto` (o `documento.idDocumento` tem de ser o da rota) | `DocumentoCompletoDto` | 200 / 400 / 404 | `AlterarDocumentoHandler` (OP-E4-01) |
+| `/documento/{id}` | DELETE | — | — | 204 / 400 / 404 | `ExcluirDocumentoHandler` (OP-E4-02) |
+| `/documento/{id}/cancelar` | POST | `CancelarDocumentoDto` (parcelas[], motivo, dataMovimento) | `DoctoCanceladoDto` | 200 / 400 / 404 | `CancelarDocumentoHandler` (OP-E4-10) |
+| `/documento/{id}/manutencao` | PUT | `ManutencaoDocumentoDto` (numeroDocumento, numeroCedente, historico, parcelas[]?, itensFinanceiros[]?, alterarRateio) | `DocumentoCompletoDto` | 200 / 400 / 404 | `ManutencaoDocumentoHandler` (OP-E4-12/22) |
 
-## Regras-chave (Matriz RTV/ROT — a extrair no `analysis` de E4)
+- Na alteração, o que a tela não edita (liquidado, cancelado, revertido, auditoria de inclusão, liberação, origem;
+  na parcela, aprovação e boleto) vem do documento gravado (E4-T07a1).
+- Manutenção: `parcelas` = só as editadas; `itensFinanceiros` null = não mexer, lista = lista final; `alterarRateio`
+  ligado é recusado até o rateio do MOD-02 (E4-T07c).
+- Comissão e rateio (MOD-02, não migrados) recusam só quando a regra se aplica (portas pendentes — E4-T05b/T07).
 
-- `Valor` > 0; `DataEmissao` ≤ data do sistema; `IdEntidade`, `IdOperacao`,
-  `IdCondicaoPagamento` obrigatórios; `ValidarOperacao` (tipo da operação × `PagarReceber`).
-- Soma das parcelas = `Valor` do documento (com tolerância de arredondamento do legado).
-- Alteração/cancelamento bloqueados se `ValorLiquidado > 0` ou período do movimento fechado.
-- `ProcessoOrigem`/`IdOrigem` preservados; documento de origem externa tem regras de
-  edição restritas (`validarProcessoOrigem`).
-- Cálculo de juros/multa/desconto por `DoctoItemFinanceiro` → golden tests (`CALC-xx`).
+## Edição — `api/financeiro/documento/edicao/*` (valores padrão da `FDocumento`, E4-T07a2; não grava)
+
+Todas `POST`, resposta `DocumentoEdicaoDto` (200) ou 400.
+
+| Rota | Request | Legado |
+| :--- | :--- | :--- |
+| `edicao/acao-padrao` | `DocumentoEdicaoDto` | `SetDefaultAcao` (parâmetro `AcaoPadraoDoctoFinanceiro`) — OP-E4-14 |
+| `edicao/pagar-receber` | `EdicaoPagarReceberDto` (documento, pagarReceber) | `PagarReceber.set` — OP-E1-07 |
+| `edicao/entidade` | `EdicaoIdDto` (documento, id) | `IdEntidade.set` (condição, itens e comissionado padrão) — OP-E4-07/08 |
+| `edicao/operacao` | `EdicaoIdDto` | `IdOperacao.set` (histórico, tipo de documento, cobrança, tributos; no cartão, item da taxa) — OP-E1-07, OP-E4-05/09 |
+| `edicao/condicao-pagamento` | `EdicaoIdDto` | `IdCondicaoPagamento.set` (gera as parcelas) — OP-E1-08, OP-E4-06 |
+| `edicao/valor` | `EdicaoValorDto` (documento, valor) | `Valor.set` (base dos tributos e parcelas) — OP-E4-15 |
+| `edicao/tributo/adicionar` | `EdicaoIdDto` (id = tributo) | `DocumentoTributoLista.Add` — OP-E4-04/15 |
+| `edicao/tributo/remover` | `EdicaoIdDto` (id = tributo) | remoção do tributo — OP-E4-04 |
+| `edicao/tributo/percentual` | `EdicaoTributoDto` (documento, idTributo, valor) | `DocumentoTributo.Percentual.set` — OP-E4-04 |
+| `edicao/tributo/valor` | `EdicaoTributoDto` | `DocumentoTributo.Valor.set` — OP-E4-04 |
+| `edicao/taxa-cartao` | `EdicaoIdDto` (id = item financeiro alterado) | `AposAlterarValorItemFinanceiro` — OP-E4-15 |
+| `edicao/valor-convertido` | `DocumentoEdicaoDto` → `ValorConvertidoDto` | `CalcularValorConvertido` — OP-E1-09 |
+
+Mensagens da API sem texto no legado: "O documento do corpo ({0}) não é o da rota ({1}).", "O tributo {0} não está no
+documento.", "O item financeiro {0} não está no documento.".
+
+## Fora do E4
+
+- Aprovação da parcela e boleto/remessa (RN-05-015/016) → **E14**.
+- Remoção do documento por outro processo (`RemoverDocumento`, OP-E4-11) → **E7**.
+- Movimento da parcela (liquidação, OP-E4-23) → épicos de liquidação.
