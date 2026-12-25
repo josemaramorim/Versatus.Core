@@ -32,7 +32,9 @@ public sealed record DocumentoListaDto(
     decimal Valor,
     decimal? ValorParcelado,
     decimal? ValorLiquidado,
-    decimal? ValorCancelado);
+    decimal? ValorCancelado,
+    string? NomeEntidade = null,
+    string? DescricaoOperacao = null);
 
 /// <summary>Cabeçalho do documento (FINDOCUMENTO, 32 colunas).</summary>
 public sealed record DocumentoDto(

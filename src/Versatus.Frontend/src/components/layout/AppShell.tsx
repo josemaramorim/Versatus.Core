@@ -13,6 +13,7 @@ import { FEntidade } from '../../pages/AcessoGlobal/FEntidade';
 import { FParametro } from '../../pages/AcessoGlobal/FParametro';
 import { FCondicaoPagamento } from '../../pages/AcessoGlobal/FCondicaoPagamento';
 import { FCaixaBanco } from '../../pages/Financeiro/FCaixaBanco';
+import { FDocumento } from '../../pages/Financeiro/FDocumento';
 import { DashboardScreen } from './DashboardScreen';
 
 /** Mapa de rota → componente correspondente */
@@ -22,6 +23,8 @@ const PAGINA_MAP: Record<string, React.ComponentType> = {
   '/acesso-global/condicao-pagamento': FCondicaoPagamento,
   // Rotina 29 (GLOROTINA, RotaWeb NULL) → prefixo do módulo + 'caixabanco' (MenuService.FormatRota).
   '/financeiro/caixabanco': FCaixaBanco,
+  // Rotina 44 (GLOROTINA, RotaWeb NULL) → '/financeiro/documento'. As rotinas 325/326 não têm tela própria (DÚVIDA-FD2).
+  '/financeiro/documento': FDocumento,
 };
 
 /** Título reserva da aba — só quando a rota não está no menu (R8/R10 da spec de breadcrumb). */
@@ -30,6 +33,7 @@ const ROTA_TITULO_MAP: Record<string, string> = {
   '/acesso-global/parametro': 'Parâmetros',
   '/acesso-global/condicao-pagamento': 'Condições de Pagamento',
   '/financeiro/caixabanco': 'Caixa / Banco',
+  '/financeiro/documento': 'Documento financeiro',
 };
 
 /** Componente memoizado para congelar renderizações de abas inativas */

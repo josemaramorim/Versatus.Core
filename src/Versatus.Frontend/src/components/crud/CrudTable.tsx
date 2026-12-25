@@ -20,7 +20,8 @@ export interface ICrudTableProps<T> {
   sortConfig: ISortConfig;
   handleSort: (column: string) => void;
   onEditarClick: (record: T) => void;
-  onDeletarClick: (record: T) => void;
+  /** Ausente = tela só de consulta: sem o botão Excluir. */
+  onDeletarClick?: (record: T) => void;
 }
 
 export function CrudTable<T>({
@@ -87,7 +88,7 @@ export function CrudTable<T>({
                 })}
                 <TableCell align="center" sx={{ py: 1 }}>
                   <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1 }}>
-                    <Tooltip title="Editar registro">
+                    <Tooltip title={onDeletarClick ? 'Editar registro' : 'Abrir registro'}>
                       <IconButton 
                         color="primary" 
                         size="small" 
@@ -97,6 +98,7 @@ export function CrudTable<T>({
                         <Edit size={16} />
                       </IconButton>
                     </Tooltip>
+                    {onDeletarClick && (
                     <Tooltip title="Excluir registro">
                       <IconButton 
                         color="error" 
@@ -107,6 +109,7 @@ export function CrudTable<T>({
                         <Trash2 size={16} />
                       </IconButton>
                     </Tooltip>
+                    )}
                   </Box>
                 </TableCell>
               </TableRow>

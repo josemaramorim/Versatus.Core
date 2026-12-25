@@ -39,6 +39,7 @@ export const BaseCadastro: React.FC<BaseCadastroProps> = ({
   onDesfazer,
   onExcluir,
   onSair,
+  somenteLeitura = false,
   children
 }) => {
   const { abas, idAbaParaFechar, fecharAba, cancelarFechamento, marcarDirty, marcarModo } = useTabs();
@@ -68,7 +69,7 @@ export const BaseCadastro: React.FC<BaseCadastroProps> = ({
   const subtituloBreadcrumb = state === 'insert'
     ? 'Novo'
     : state === 'edit'
-    ? 'Editar'
+    ? (somenteLeitura ? 'Consultar' : 'Editar')
     : null;
 
   const handleSairClick = () => {
@@ -176,7 +177,18 @@ export const BaseCadastro: React.FC<BaseCadastroProps> = ({
           )}
 
           {/* Modo FORM: botões Salvar, Desfazer, Cancelar */}
-          {viewMode === 'form' && (
+          {viewMode === 'form' && somenteLeitura && onSair && (
+            <Button
+              variant="outlined"
+              color="inherit"
+              onClick={onSair}
+              sx={{ borderColor: 'divider' }}
+            >
+              Fechar
+            </Button>
+          )}
+
+          {viewMode === 'form' && !somenteLeitura && (
             <>
               <Button
                 variant="contained"

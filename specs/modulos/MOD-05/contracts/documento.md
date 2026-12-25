@@ -15,7 +15,7 @@
 
 | Rota | Verbo | Request | Response | Códigos |
 | :--- | :--- | :--- | :--- | :--- |
-| `/documento/paginado` | GET | `[FromQuery] FiltroDocumentoDto` (idEntidade?, pagarReceber?, idSituacao?, idOperacao?, numeroDocumento?, emissaoDe/Ate?, page, limit) | `PagedResult<DocumentoListaDto>` | 200 |
+| `/documento/paginado` | GET | `[FromQuery] FiltroDocumentoDto` (idEntidade?, pagarReceber?, idSituacao?, idOperacao?, numeroDocumento?, emissaoDe/Ate?, vencimentoDe/Ate?, page, limit) | `PagedResult<DocumentoListaDto>` — desde a E4-T09a1 com `nomeEntidade` (GLOENTIDADE.NOME) e `descricaoOperacao` (GLOOPERACAO.DESCRICAO), lidos só para os ids da página (DÚVIDA-FD1) | 200 |
 | `/documento/{id}` | GET | — | `DocumentoDto` (cabeçalho) | 200 / 404 |
 | `/documento/{id}/completo` | GET | — | `DocumentoCompletoDto` (parcelas com movimentos, tributos, itens, comissionados, cartão) | 200 / 404 |
 | `/documento/{id}/parcela/{numeroParcela}` | GET | — | `DocumentoParcelaDto` | 200 / 404 |

@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using Versatus.Framework.Context;
 using Versatus.GestaoFinanceira.Domain.Documentos;
+using Versatus.GestaoFinanceira.Domain.DTOs;
+using Versatus.GestaoFinanceira.Domain.Repositories;
 using Versatus.GestaoFinanceira.Domain.Services;
 using Versatus.GestaoFinanceira.Infrastructure;
 using Versatus.GestaoFinanceira.Infrastructure.Repositories;
@@ -28,6 +30,9 @@ internal sealed class CenarioE4 : IDisposable
     public GestaoFinanceiraReadDbContext ReadContext { get; }
     public Mock<IContextoExecucao> Contexto { get; } = new();
 
+    /// <summary>Nomes da grade (E4-T09a1): por padrão, nenhum nome encontrado.</summary>
+    public Mock<ILookupFinanceiroConsulta> Nomes { get; } = new();
+
     public CenarioE4()
     {
         _opcoesEscrita = new DbContextOptionsBuilder<GestaoFinanceiraDbContext>()
@@ -39,9 +44,13 @@ internal sealed class CenarioE4 : IDisposable
             .UseInMemoryDatabase(_banco, _raiz)
             .Options);
         Contexto.SetupGet(x => x.IdFilial).Returns(Filial);
+        Nomes.Setup(x => x.ObterNomesEntidadesAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<ItemLookupDto>());
+        Nomes.Setup(x => x.ObterDescricoesOperacoesAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<ItemLookupDto>());
     }
 
-    public DocumentoService Service() => new(new DocumentoRepository(Context, ReadContext), Contexto.Object);
+    public DocumentoService Service() => new(new DocumentoRepository(Context, ReadContext), Contexto.Object, Nomes.Object);
 
     public async Task SemearAsync(params object[] entidades)
     {

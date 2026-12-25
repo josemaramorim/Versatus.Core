@@ -147,8 +147,17 @@ export function useCrudListState<T>(
       if (id) {
         let data: any = null;
 
+        // 1b. Detalhe em rota própria (ex.: `/{id}/completo` do documento financeiro)
+        const urlDetalhe = config.getDetalheUrl(id);
+        if (urlDetalhe) {
+          const resDetalhe = await fetch(urlDetalhe, { headers: getApiHeaders() });
+          if (resDetalhe.ok) {
+            data = await resDetalhe.json();
+          }
+        }
+
         // 2. Tentar buscar detalhes completos via /completo/{id} apenas se o controller suportar
-        if (config.hasCompletoEndpoint) {
+        if (!data && config.hasCompletoEndpoint) {
           try {
             const resCompleto = await fetch(`${config.getApiEndpoint()}/completo/${id}`, {
               headers: getApiHeaders()

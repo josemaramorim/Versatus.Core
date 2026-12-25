@@ -68,4 +68,16 @@ public sealed class LookupDocumentoBancoRealTests : IDisposable
         (await _consulta.ListarComissionadosAsync(Filial, null)).Should().NotBeNull();
         (await _consulta.ListarBandeirasCartaoAsync(null)).Should().NotBeNull();
     }
+
+    [Fact]
+    public async Task NomesDaGrade_SoOsIdsPedidos()
+    {
+        var entidades = await _consulta.ObterNomesEntidadesAsync([2, 999_999]);
+        var operacoes = await _consulta.ObterDescricoesOperacoesAsync([9, 999_999]);
+
+        entidades.Should().ContainSingle().Which.Id.Should().Be(2);
+        entidades[0].Descricao.Should().NotBeNullOrWhiteSpace();
+        operacoes.Should().ContainSingle().Which.Id.Should().Be(9);
+        operacoes[0].Descricao.Should().NotBeNullOrWhiteSpace();
+    }
 }

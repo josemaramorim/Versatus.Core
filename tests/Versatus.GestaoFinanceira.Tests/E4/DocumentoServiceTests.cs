@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Moq;
 using Versatus.GestaoFinanceira.Domain.DTOs;
 using Versatus.SharedKernel.Enums;
 using static Versatus.GestaoFinanceira.Tests.E4.CenarioE4;
@@ -34,6 +35,38 @@ public class DocumentoServiceTests
 
         pagina.Total.Should().Be(2, "o documento da filial 20 não entra");
         pagina.Items.Should().ContainSingle().Which.IdDocumento.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task OP_E4_27_ListarPaginado_TrazNomeDaEntidadeEDescricaoDaOperacao()
+    {
+        using var c = await CenarioComDoisDocumentosAsync();
+        c.Nomes.Setup(x => x.ObterNomesEntidadesAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new ItemLookupDto(99, "Cliente 99")]);
+        c.Nomes.Setup(x => x.ObterDescricoesOperacoesAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new ItemLookupDto(4, "Venda")]);
+
+        var pagina = await c.Service().ListarPaginadoAsync(new FiltroDocumentoDto(Page: 1, Limit: 1));
+
+        var linha = pagina.Items.Should().ContainSingle().Subject;
+        linha.IdDocumento.Should().Be(1);
+        linha.NomeEntidade.Should().Be("Cliente 99");
+        linha.DescricaoOperacao.Should().Be("Venda");
+        c.Nomes.Verify(x => x.ObterNomesEntidadesAsync(
+            It.Is<IReadOnlyCollection<int>>(ids => ids.SequenceEqual(new[] { 99 })), It.IsAny<CancellationToken>()), Times.Once,
+            "só os ids da página");
+    }
+
+    [Fact]
+    public async Task OP_E4_27_ListarPaginado_PaginaVazia_NaoConsultaNomes()
+    {
+        using var c = await CenarioComDoisDocumentosAsync();
+
+        var pagina = await c.Service().ListarPaginadoAsync(new FiltroDocumentoDto(Page: 5, Limit: 10));
+
+        pagina.Items.Should().BeEmpty();
+        pagina.Total.Should().Be(2);
+        c.Nomes.Verify(x => x.ObterNomesEntidadesAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
