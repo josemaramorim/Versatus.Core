@@ -48,6 +48,8 @@ internal sealed class CenarioE4 : IDisposable
             .ReturnsAsync(Array.Empty<ItemLookupDto>());
         Nomes.Setup(x => x.ObterDescricoesOperacoesAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Array.Empty<ItemLookupDto>());
+        Nomes.Setup(x => x.ObterSiglasTiposDocumentoAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<ItemLookupDto>());
     }
 
     public DocumentoService Service() => new(new DocumentoRepository(Context, ReadContext), Contexto.Object, Nomes.Object);

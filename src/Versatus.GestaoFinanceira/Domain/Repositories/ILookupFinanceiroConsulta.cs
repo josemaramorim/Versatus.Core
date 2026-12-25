@@ -58,4 +58,7 @@ public interface ILookupFinanceiroConsulta
     Task<IReadOnlyList<ItemLookupDto>> ObterNomesEntidadesAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<ItemLookupDto>> ObterDescricoesOperacoesAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default);
+
+    /// <summary>GLOTIPODOCUMENTO.SIGLADOCUMENTO — coluna "Tipo" da pesquisa de parcelas (E4-T09b, DÚVIDA-FC1).</summary>
+    Task<IReadOnlyList<ItemLookupDto>> ObterSiglasTiposDocumentoAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default);
 }

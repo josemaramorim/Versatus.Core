@@ -35,6 +35,7 @@ import type { CadastroModalMode } from '../../../types/cadastro';
 import { LookupField } from '../FCaixaBanco/LookupField';
 import type { IItemLookup } from '../FCaixaBanco/LookupField';
 import { LOOKUP, useFormasCobranca } from './descricoes';
+import { buscarEntidades, porId } from './buscas';
 import {
   MSG_BOLETO,
   editar,
@@ -61,34 +62,6 @@ import { DocumentoCadastroConfig } from './DocumentoCadastroConfig';
 type Erros = Record<string, string>;
 
 const chave = (path: (string | number)[]) => path.join('.');
-
-/** Busca por id (o LookupField resolve a descrição do valor carregado buscando o próprio id). */
-const porId = async (rota: string, texto: string, campoId: string, campoDescricao: string): Promise<IItemLookup[]> => {
-  if (!/^\d+$/.test(texto.trim())) return [];
-  const r = await fetch(buildApiEndpoint(`${rota}/${texto.trim()}`), { headers: getApiHeaders() });
-  if (!r.ok) return [];
-  const item = await r.json();
-  return item?.[campoId] ? [{ id: item[campoId], descricao: item[campoDescricao] ?? `#${item[campoId]}` }] : [];
-};
-
-/** Busca de entidade conforme a ação (UI-D03): cliente, fornecedor ou instituição financeira. */
-const buscarEntidades = (pagarReceber: number) => async (texto: string): Promise<IItemLookup[]> => {
-  if (pagarReceber === PAGAR_RECEBER.MovimentoCartao) {
-    const r = await fetch(buildApiEndpoint(`/api/financeiro/lookups/instituicoes-financeiras?texto=${encodeURIComponent(texto)}`), {
-      headers: getApiHeaders(),
-    });
-    return r.ok ? r.json() : [];
-  }
-  const papel = pagarReceber === PAGAR_RECEBER.Pagar ? 'isfornecedor' : 'iscliente';
-  const params = new URLSearchParams({ page: '1', limit: '20', search: texto, role: papel });
-  const [r, exato] = await Promise.all([
-    fetch(buildApiEndpoint(`/api/Entidade/paginado?${params.toString()}`), { headers: getApiHeaders() }),
-    porId('/api/Entidade', texto, 'idEntidade', 'nome'),
-  ]);
-  const dados = r.ok ? await r.json() : null;
-  const lista: IItemLookup[] = (dados?.items ?? []).map((e: any) => ({ id: e.idEntidade, descricao: e.nome }));
-  return [...exato, ...lista.filter((e) => !exato.some((x) => x.id === e.id))];
-};
 
 const buscarCondicoes = async (texto: string): Promise<IItemLookup[]> => {
   const params = new URLSearchParams({ page: '1', limit: '20', search: texto });

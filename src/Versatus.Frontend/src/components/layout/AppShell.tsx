@@ -14,6 +14,7 @@ import { FParametro } from '../../pages/AcessoGlobal/FParametro';
 import { FCondicaoPagamento } from '../../pages/AcessoGlobal/FCondicaoPagamento';
 import { FCaixaBanco } from '../../pages/Financeiro/FCaixaBanco';
 import { FDocumento } from '../../pages/Financeiro/FDocumento';
+import { FConsultaParcelaFinanceiro } from '../../pages/Financeiro/FConsultaParcelaFinanceiro';
 import { DashboardScreen } from './DashboardScreen';
 
 /** Mapa de rota → componente correspondente */
@@ -25,6 +26,8 @@ const PAGINA_MAP: Record<string, React.ComponentType> = {
   '/financeiro/caixabanco': FCaixaBanco,
   // Rotina 44 (GLOROTINA, RotaWeb NULL) → '/financeiro/documento'. As rotinas 325/326 não têm tela própria (DÚVIDA-FD2).
   '/financeiro/documento': FDocumento,
+  // Rotina 413 (GLOROTINA, RotaWeb NULL) → '/financeiro/consultaparcelafinanceiro' (E4-T09b).
+  '/financeiro/consultaparcelafinanceiro': FConsultaParcelaFinanceiro,
 };
 
 /** Título reserva da aba — só quando a rota não está no menu (R8/R10 da spec de breadcrumb). */
@@ -34,6 +37,7 @@ const ROTA_TITULO_MAP: Record<string, string> = {
   '/acesso-global/condicao-pagamento': 'Condições de Pagamento',
   '/financeiro/caixabanco': 'Caixa / Banco',
   '/financeiro/documento': 'Documento financeiro',
+  '/financeiro/consultaparcelafinanceiro': 'Pesquisa parcela doc. financeiro',
 };
 
 /** Componente memoizado para congelar renderizações de abas inativas */
