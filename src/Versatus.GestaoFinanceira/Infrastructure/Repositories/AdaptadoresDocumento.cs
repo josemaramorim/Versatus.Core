@@ -410,6 +410,7 @@ public class RateioDocumentoPendente(GestaoFinanceiraReadDbContext readContext, 
     public const string MensagemRateioGravado = "O documento tem rateio gravado: regravar o rateio depende do rateio do MOD-02, ainda não migrado.";
     public const string MensagemExclusao = "O documento tem rateio gravado: excluir o rateio depende do rateio do MOD-02, ainda não migrado.";
     public const string MensagemCancelamento = "O documento tem rateio gravado: cancelar o rateio depende do rateio do MOD-02, ainda não migrado.";
+    public const string MensagemManutencao = "Regravar o rateio do documento na manutenção depende do rateio do MOD-02, ainda não migrado.";
 
     public async Task<ValidationResult> ValidarGravacaoAsync(Documento documento, Documento? persistido, CancellationToken cancellationToken = default)
     {
@@ -436,6 +437,13 @@ public class RateioDocumentoPendente(GestaoFinanceiraReadDbContext readContext, 
 
     public Task<ValidationResult> ValidarCancelamentoAsync(Documento persistido, CancellationToken cancellationToken = default)
         => RecusarSeTemRateioAsync(persistido, MensagemCancelamento, cancellationToken);
+
+    /// <summary>Só é chamada quando a manutenção traz rateio: até o MOD-02, sempre recusa.</summary>
+    public Task<ValidationResult> ValidarManutencaoAsync(Documento persistido, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(persistido);
+        return Task.FromResult(ValidationResult.Fail(new ValidationError("Rateio", MensagemManutencao)));
+    }
 
     /// <summary>Rateio gravado das parcelas do documento (FINMOVIMENTORATEIO, processo DocumentoParcela = 133).</summary>
     private async Task<ValidationResult> RecusarSeTemRateioAsync(Documento persistido, string mensagem, CancellationToken cancellationToken)
@@ -496,4 +504,16 @@ public class ComissaoGravacaoPendente : IComissaoGravacaoPorta
             ? ValidationResult.Fail(new ValidationError("Comissionados", Mensagem))
             : ValidationResult.Ok());
     }
+}
+
+/// <summary>
+/// FDocumentoManutencao.PersitirDocumentoParcela:194-204 — IDocumentoParcelaImage.Remove da imagem da parcela
+/// (a PK garante no máximo uma linha). Usa o contexto de escrita, dentro da transação do handler.
+/// </summary>
+public class ImagemBoletoParcelaSql(GestaoFinanceiraDbContext context) : IImagemBoletoParcelaPorta
+{
+    public async Task ExcluirAsync(int idDocumentoParcela, int idFilial, CancellationToken cancellationToken = default)
+        => await context.Database.ExecuteSqlAsync(
+            $"DELETE FROM FINDOCUMENTOPARCELAIMAGEM WHERE IDFINDOCUMENTOPARCELA = {idDocumentoParcela} AND IDGLOFILIAL = {idFilial}",
+            cancellationToken);
 }

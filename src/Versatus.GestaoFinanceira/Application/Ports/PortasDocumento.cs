@@ -191,6 +191,23 @@ public interface IRateioDocumentoPorta
     /// invertida). Decisão do usuário (2026-12-24, E4-T07b): recusa quando o documento tem rateio gravado.
     /// </summary>
     Task<ValidationResult> ValidarCancelamentoAsync(Documento persistido, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Manutenção (DocumentoManutencao.PersitirRateioDocumento:450-463 — valida, limpa, aplica a regra, exclui o
+    /// rateio das parcelas e grava). Decisão do usuário (2026-12-24, E4-T07c): recusa quando o rateio é enviado.
+    /// </summary>
+    Task<ValidationResult> ValidarManutencaoAsync(Documento persistido, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// Imagem do código de barras do boleto da parcela (FINDOCUMENTOPARCELAIMAGEM, PK IDFINDOCUMENTOPARCELA +
+/// IDGLOFILIAL). A entidade é do E14; a manutenção só precisa apagar a imagem quando o boleto é desmarcado
+/// (FDocumentoManutencao.PersitirDocumentoParcela:194-204).
+/// </summary>
+public interface IImagemBoletoParcelaPorta
+{
+    /// <summary>Exclui a imagem da parcela, se houver; na transação do chamador.</summary>
+    Task ExcluirAsync(int idDocumentoParcela, int idFilial, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

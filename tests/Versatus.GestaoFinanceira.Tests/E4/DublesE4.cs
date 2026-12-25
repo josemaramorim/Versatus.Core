@@ -80,6 +80,8 @@ internal sealed class PortaGravacaoFalsa(string? recusa = null) : IRateioDocumen
 
     public Task<ValidationResult> ValidarCancelamentoAsync(Documento persistido, CancellationToken cancellationToken = default) => Resposta();
 
+    public Task<ValidationResult> ValidarManutencaoAsync(Documento persistido, CancellationToken cancellationToken = default) => Resposta();
+
     private Task<ValidationResult> Resposta()
         => Task.FromResult(recusa is null ? ValidationResult.Ok() : ValidationResult.Fail(new ValidationError("Documento", recusa)));
 }
