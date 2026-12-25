@@ -18,10 +18,13 @@ export interface ILookupFieldProps {
   disabled?: boolean;
   error?: boolean;
   helperText?: React.ReactNode;
+  /** Busca própria, para listas fora de `/lookups` (ex.: entidades). Padrão: `{endpoint}?texto=`. */
+  buscar?: (texto: string) => Promise<IItemLookup[]>;
 }
 
-const buscar = async (endpoint: string, texto: string): Promise<IItemLookup[]> => {
-  const url = `${buildApiEndpoint(endpoint)}?texto=${encodeURIComponent(texto)}`;
+const buscarPadrao = async (endpoint: string, texto: string): Promise<IItemLookup[]> => {
+  const separador = endpoint.includes('?') ? '&' : '?';
+  const url = `${buildApiEndpoint(endpoint)}${separador}texto=${encodeURIComponent(texto)}`;
   const resposta = await fetch(url, { headers: getApiHeaders({ Accept: 'application/json' }) });
   return resposta.ok ? ((await resposta.json()) as IItemLookup[]) : [];
 };
@@ -39,7 +42,13 @@ export const LookupField: React.FC<ILookupFieldProps> = ({
   disabled,
   error,
   helperText,
+  buscar: buscarProprio,
 }) => {
+  // Ref: a busca própria costuma ser recriada a cada render; os efeitos abaixo não devem disparar por isso.
+  const buscaPropria = useRef(buscarProprio);
+  buscaPropria.current = buscarProprio;
+  const buscar = (rota: string, texto: string) =>
+    buscaPropria.current ? buscaPropria.current(texto) : buscarPadrao(rota, texto);
   const [opcoes, setOpcoes] = useState<IItemLookup[]>([]);
   const [selecionado, setSelecionado] = useState<IItemLookup | null>(null);
   const [texto, setTexto] = useState('');
@@ -80,7 +89,7 @@ export const LookupField: React.FC<ILookupFieldProps> = ({
     return () => {
       if (temporizador.current) clearTimeout(temporizador.current);
     };
-  }, [texto, endpoint, disabled]);
+  }, [texto, endpoint, disabled]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const opcoesComSelecionado = useMemo(
     () => (selecionado && !opcoes.some((o) => o.id === selecionado.id) ? [selecionado, ...opcoes] : opcoes),

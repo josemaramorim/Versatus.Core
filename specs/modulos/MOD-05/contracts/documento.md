@@ -59,10 +59,15 @@ Todas `POST`, resposta `DocumentoEdicaoDto` (200) ou 400.
 | `edicao/tributo/percentual` | `EdicaoTributoDto` (documento, idTributo, valor) | `DocumentoTributo.Percentual.set` — OP-E4-04 |
 | `edicao/tributo/valor` | `EdicaoTributoDto` | `DocumentoTributo.Valor.set` — OP-E4-04 |
 | `edicao/taxa-cartao` | `EdicaoIdDto` (id = item financeiro alterado) | `AposAlterarValorItemFinanceiro` — OP-E4-15 |
+| `edicao/item-financeiro/adicionar` | `EdicaoIdDto` (id = item financeiro) | `DoctoItemFinanceiro.IdItemFinanceiro.set` (cálculo, aplicar, dias e valor do cadastro); repetido → VAL-E4-19; operação → VAL-E4-14 — E4-T09a2 |
+| `edicao/item-financeiro/remover` | `EdicaoIdDto` (id = item financeiro) | remoção da linha da grade — E4-T09a2 |
 | `edicao/valor-convertido` | `DocumentoEdicaoDto` → `ValorConvertidoDto` | `CalcularValorConvertido` — OP-E1-09 |
 
 Mensagens da API sem texto no legado: "O documento do corpo ({0}) não é o da rota ({1}).", "O tributo {0} não está no
-documento.", "O item financeiro {0} não está no documento.".
+documento.", "O item financeiro {0} não está no documento.", "O item financeiro {0} não existe.".
+
+`GET tipo-documento/{id}/sequencial` → `bool` (200) ou 404 — se o tipo de documento gera o número (UI-D04 / VAL-E4-02;
+E4-T09a2). Leitura do cadastro do MOD-02 pela porta `ICadastroDocumentoConsulta`.
 
 ## Listas da tela — `api/financeiro/lookups` (E4-T09a0; só leitura, `ItemLookupDto { id, descricao }`, até 100 itens)
 

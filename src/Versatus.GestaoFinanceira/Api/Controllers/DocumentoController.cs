@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Versatus.Framework.Context;
 using Versatus.Framework.Validation;
 using Versatus.GestaoFinanceira.Application.Handlers.Documentos;
+using Versatus.GestaoFinanceira.Application.Ports;
 using Versatus.GestaoFinanceira.Application.Services;
 using Versatus.GestaoFinanceira.Domain.Documentos;
 using Versatus.GestaoFinanceira.Domain.DTOs;
@@ -159,6 +160,25 @@ public class DocumentoController(IDocumentoService service, IContextoExecucao co
     public Task<IActionResult> ValorTributo([FromBody] EdicaoTributoDto dto, [FromServices] DocumentoPersistencia p, CancellationToken ct)
         => Editar(dto.Documento, d => Tributo(d, dto.IdTributo) is { } t
             ? p.DefinirValorTributoAsync(d, t, dto.Valor, ct) : TributoAusente(dto.IdTributo));
+
+    /// <summary>
+    /// E4-T09a2 — se o tipo de documento é sequencial (GLOTIPODOCUMENTO): a tela trava o número (UI-D04,
+    /// HabilitaSequencial) e só exige o número quando não é (VAL-E4-02). Tipo inexistente → 404.
+    /// </summary>
+    [HttpGet("tipo-documento/{id:int}/sequencial")]
+    public async Task<IActionResult> TipoDocumentoSequencial(int id, [FromServices] ICadastroDocumentoConsulta cadastro, CancellationToken ct)
+        => await cadastro.ObterTipoDocumentoAsync(id, ct) is { } tipo ? Ok(tipo.Sequencial) : NotFound();
+
+    [HttpPost("edicao/item-financeiro/adicionar")]
+    public Task<IActionResult> AdicionarItemFinanceiro([FromBody] EdicaoIdDto dto, [FromServices] DocumentoPersistencia p, CancellationToken ct)
+        => Editar(dto.Documento, d => p.AdicionarItemFinanceiroAsync(d, dto.Id, ct));
+
+    [HttpPost("edicao/item-financeiro/remover")]
+    public Task<IActionResult> RemoverItemFinanceiro([FromBody] EdicaoIdDto dto, [FromServices] DocumentoPersistencia p, CancellationToken ct)
+        => Editar(dto.Documento, d => Task.FromResult(d.ItensFinanceiros.FirstOrDefault(i => i.IdItemFinanceiro == dto.Id) is { } item
+            ? p.RemoverItemFinanceiro(d, item)
+            : Result<Documento>.Fail(new ValidationError("ItensFinanceiros",
+                string.Format(CultureInfo.InvariantCulture, MsgItemAusente, dto.Id)))));
 
     /// <summary>Taxa do cartão a partir do item financeiro (Id = IdItemFinanceiro do item alterado).</summary>
     [HttpPost("edicao/taxa-cartao")]

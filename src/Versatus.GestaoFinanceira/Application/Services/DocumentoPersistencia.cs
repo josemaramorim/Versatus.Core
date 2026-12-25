@@ -89,7 +89,9 @@ public class DocumentoPersistencia(
 
     // Documento
     public const string MsgNumeroObrigatorio = "O campo 'Número do documento' é obrigatório.";                                   // VAL-E4-02
-    public const string MsgItemOperacao = "O Item Financeiro {0} não é válido para a Operação {1}";                              // VAL-E4-14
+    public const string MsgItemOperacao = "O Item Financeiro {0} não é válido para a Operação {1}";
+    // Sem texto no legado (Factory.Retornar lançava erro de infraestrutura) — mensagem da API (E4-T09a2).
+    public const string MsgItemFinanceiroInexistente = "O item financeiro {0} não existe.";                              // VAL-E4-14
     public const string MsgCartao = "Para o movimento de cartão verificar o(s) seguinte(s) erro(s):\r\n{0}";                     // VAL-E4-04..09
     public const string MsgCartaoEntidade = "A entidade deve ser do tipo 'Instituição financeira'.\r\n";                         // VAL-E4-04
     public const string MsgCartaoBandeira = "Deve ser informado a bandeira do cartão.\r\n";                                      // VAL-E4-05
@@ -1148,6 +1150,39 @@ public class DocumentoPersistencia(
         }
 
         return await TributosAlteradosAsync(documento, cancellationToken);
+    }
+
+    /// <summary>
+    /// E4-T09a2 — incluir um item financeiro na grade (gridItemFin do FDocumento): DoctoItemFinanceiro.IdItemFinanceiro.set
+    /// valida o item único (ValidarItemUnico:118-127, VAL-E4-19) e a operação (ItemFinanceiroBase.ValidarItemFinanceiro:213-228,
+    /// ItemFinanceiroOperacaoException) e copia os valores do cadastro (SetarInfoItemFinanceiro). Diferente da carga dos
+    /// itens padrão, que descarta em silêncio, a inclusão pelo usuário recusa com a mensagem.
+    /// </summary>
+    public async Task<Result<Documento>> AdicionarItemFinanceiroAsync(Documento documento, int idItemFinanceiro,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(documento);
+        if (documento.ItensFinanceiros.Any(i => i.IdItemFinanceiro == idItemFinanceiro))
+            return Result<Documento>.Fail(new ValidationError("IdItemFinanceiro", DocumentoValidador.MsgItemFinanceiroJaInformado));
+
+        var item = await cadastro.ObterItemFinanceiroAsync(idItemFinanceiro, cancellationToken);
+        if (item is null)
+            return Result<Documento>.Fail(new ValidationError("IdItemFinanceiro",
+                string.Format(PtBr, MsgItemFinanceiroInexistente, idItemFinanceiro)));
+        if (documento.IdOperacao != 0 && !await ItemAceitaOperacaoAsync(idItemFinanceiro, documento.IdOperacao, cancellationToken))
+            return Result<Documento>.Fail(new ValidationError("IdItemFinanceiro",
+                string.Format(PtBr, MsgItemOperacao, idItemFinanceiro, documento.IdOperacao)));
+
+        await CarregarItemFinanceiroAsync(documento, item, cancellationToken);
+        return Result<Documento>.Ok(documento);
+    }
+
+    /// <summary>E4-T09a2 — remover um item financeiro da grade.</summary>
+    public Result<Documento> RemoverItemFinanceiro(Documento documento, DoctoItemFinanceiro item)
+    {
+        ArgumentNullException.ThrowIfNull(documento);
+        documento.RemoverItemFinanceiro(item);
+        return Result<Documento>.Ok(documento);
     }
 
     /// <summary>OP-E4-04 — remover um tributo (ListChanged ItemDeleted → TributosAlterados).</summary>

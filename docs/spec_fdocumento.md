@@ -202,10 +202,15 @@ são só do backend: a tela mostra o `400` inline.
 - **Rateio:** aba oculta até o MOD-02 (UI-D11). **Classe do tributo:** oculta (`UsaClasse`).
 - **Ação padrão:** Receber até o nível Perfil de parâmetro existir.
 - **Cliente negativado** (`FinanceiroUtil.ShowMensagemClienteNegativado` após cancelar): fora do E4 — registrar.
+- **DÚVIDA-FD3 — limpar o boleto (UI-D08):** depois da confirmação, o legado chama `Parcelas.LimparDadosBoleto()`
+  (nosso número, linha digitável e remessa apagados). A alteração do sistema novo (E4-T07a1) preserva os dados de
+  boleto do documento gravado, então hoje a confirmação aparece mas o boleto **não** é limpo. A decidir: limpar no
+  backend quando valor/condição/parcelas mudam num documento com boleto, ou manter. — **ABERTA.**
 
 ## 9. Divisão proposta da E4-T09a
 
 | Tarefa | Branch | Commit |
 |---|---|---|
 | `E4-T09a1` — Parte 1 (consulta) | `feat/mod-05-e4-frontend-documento` | `feat(mod-05): tela do documento financeiro — consulta (E4-T09a1)` |
-| `E4-T09a2` — Parte 2 (edição + ações) | `feat/mod-05-e4-frontend-documento-edicao` | `feat(mod-05): tela do documento financeiro — edição e ações (E4-T09a2)` |
+| `E4-T09a2` — Parte 2 (edição) | `feat/mod-05-e4-frontend-documento-edicao` | `feat(mod-05): tela do documento financeiro — edição (E4-T09a2)` |
+| `E4-T09a3` — Parte 3 (Cancelar e Manutenção) | `feat/mod-05-e4-frontend-documento-acoes` | `feat(mod-05): tela do documento financeiro — cancelamento e manutenção (E4-T09a3)` |
