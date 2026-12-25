@@ -1,4 +1,6 @@
-// Tela Documento financeiro (FDocumento) — spec: docs/spec_fdocumento.md (E4-T09a1, consulta).
+import type { IDocumentoEdicao } from './edicao';
+
+// Tela Documento financeiro (FDocumento) — spec: docs/spec_fdocumento.md (E4-T09a1 consulta, E4-T09a2 edição).
 // Enums pelo valor inteiro do banco (GLOTIPOENUMERADO) — spec §3.1. No JSON trafegam como número.
 
 /** PagarReceberTipo (idPai 171). */
@@ -122,6 +124,8 @@ export interface IDocumentoForm {
   itensFinanceiros: IDoctoItemFinanceiro[];
   comissionados: IDocumentoComissionado[];
   cartao: IDocumentoCartao | null;
+  /** Estado da edição (`DocumentoEdicaoDto`), enviado em POST/PUT (E4-T09a2). */
+  edicao: IDocumentoEdicao | null;
 }
 
 export const defaultValues: IDocumentoForm = {
@@ -157,4 +161,5 @@ export const defaultValues: IDocumentoForm = {
   itensFinanceiros: [],
   comissionados: [],
   cartao: null,
+  edicao: null,
 };

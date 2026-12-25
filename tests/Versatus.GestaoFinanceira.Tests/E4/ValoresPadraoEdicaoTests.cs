@@ -442,6 +442,70 @@ public class ValoresPadraoEdicaoTests : IDisposable
         (await Persistencia().PortadorPadraoAsync(Novo(tipo: tipo))).Should().Be(esperado);
     }
 
+    // ---- Incluir / remover item financeiro na grade (E4-T09a2) --------------------------------------
+
+    [Fact]
+    public async Task ItemFinanceiro_Adicionar_CopiaOCadastroDoItem()
+    {
+        _cadastro.ItensPadrao.Add(new ItemFinanceiroInfo(40, "Juros", CalculoItemFinanceiro.PercentualSomar,
+            (ItemFinanceiroAplicar)248, (ItemFinanceiroAplicacao)251, 5, 2m, true));
+        var documento = Novo();
+
+        var r = await Persistencia().AdicionarItemFinanceiroAsync(documento, 40);
+
+        r.IsSuccess.Should().BeTrue(Erros(r));
+        var item = documento.ItensFinanceiros.Should().ContainSingle().Subject;
+        item.IdCalculo.Should().Be(CalculoItemFinanceiro.PercentualSomar);
+        item.Dias.Should().Be(5);
+        item.Valor.Should().Be(2m);
+        item.AplicarComissao.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task VAL_E4_19_ItemFinanceiro_Adicionar_Repetido_Recusa()
+    {
+        _cadastro.ItensPadrao.Add(new ItemFinanceiroInfo(40, "Juros", CalculoItemFinanceiro.PercentualSomar,
+            (ItemFinanceiroAplicar)248, (ItemFinanceiroAplicacao)251, 0, 1m, false));
+        var documento = Novo();
+        await Persistencia().AdicionarItemFinanceiroAsync(documento, 40);
+
+        var r = await Persistencia().AdicionarItemFinanceiroAsync(documento, 40);
+
+        Erros(r).Should().Be("Este item financeiro já foi informado.");
+        documento.ItensFinanceiros.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task VAL_E4_14_ItemFinanceiro_Adicionar_NaoAceitaAOperacao_Recusa()
+    {
+        _cadastro.ItensPadrao.Add(new ItemFinanceiroInfo(40, "Juros", CalculoItemFinanceiro.PercentualSomar,
+            (ItemFinanceiroAplicar)248, (ItemFinanceiroAplicacao)251, 0, 1m, false));
+        _cadastro.OperacoesDoItem[40] = [OperacaoPagar];
+        var documento = Novo();
+
+        var r = await Persistencia().AdicionarItemFinanceiroAsync(documento, 40);
+
+        Erros(r).Should().Be($"O Item Financeiro 40 não é válido para a Operação {OperacaoReceber}");
+        documento.ItensFinanceiros.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ItemFinanceiro_Adicionar_Inexistente_Recusa()
+        => Erros(await Persistencia().AdicionarItemFinanceiroAsync(Novo(), 404)).Should().Be("O item financeiro 404 não existe.");
+
+    [Fact]
+    public async Task ItemFinanceiro_Remover_TiraDaGrade()
+    {
+        _cadastro.ItensPadrao.Add(new ItemFinanceiroInfo(40, "Juros", CalculoItemFinanceiro.PercentualSomar,
+            (ItemFinanceiroAplicar)248, (ItemFinanceiroAplicacao)251, 0, 1m, false));
+        var documento = Novo();
+        await Persistencia().AdicionarItemFinanceiroAsync(documento, 40);
+
+        Persistencia().RemoverItemFinanceiro(documento, documento.ItensFinanceiros[0]).IsSuccess.Should().BeTrue();
+
+        documento.ItensFinanceiros.Should().BeEmpty();
+    }
+
     // ---- Apoio ------------------------------------------------------------------------------------
 
     private DocumentoPersistencia Persistencia() => new(

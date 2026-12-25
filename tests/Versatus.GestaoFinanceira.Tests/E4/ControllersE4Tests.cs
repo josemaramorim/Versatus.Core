@@ -289,6 +289,25 @@ public class ControllersE4Tests : IDisposable
             .Should().Be("O item financeiro 7 não está no documento.");
 
     [Fact]
+    public async Task TipoDocumentoSequencial_DevolveOIndicador_OuNotFound()
+    {
+        _cadastro.TiposDocumento[31] = new(31, "Sequencial", true, DisponibilidadeTipoDocumento.Ambos);
+
+        ((OkObjectResult)await Controller().TipoDocumentoSequencial(31, _cadastro, default)).Value.Should().Be(true);
+        (await Controller().TipoDocumentoSequencial(404, _cadastro, default)).Should().BeOfType<NotFoundResult>();
+    }
+
+    [Fact]
+    public async Task Edicao_ItemFinanceiro_RemoverAusente_Retorna400()
+        => Mensagem(await Controller().RemoverItemFinanceiro(new EdicaoIdDto(Novo(), 7), Persistencia(), default))
+            .Should().Be("O item financeiro 7 não está no documento.");
+
+    [Fact]
+    public async Task Edicao_ItemFinanceiro_AdicionarInexistente_Retorna400()
+        => Mensagem(await Controller().AdicionarItemFinanceiro(new EdicaoIdDto(Novo(), 404), Persistencia(), default))
+            .Should().Be("O item financeiro 404 não existe.");
+
+    [Fact]
     public async Task Edicao_ValorConvertido_Retorna200()
         => Corpo<ValorConvertidoDto>(await Controller().ValorConvertido(Novo(), Persistencia(), default)).ValorConvertido.Should().Be(300m);
 

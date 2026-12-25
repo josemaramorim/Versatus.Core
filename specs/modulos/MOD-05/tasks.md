@@ -377,10 +377,26 @@
 - **Decisões (2026-12-25):** os componentes de cadastro compartilhados ganham o modo só leitura (`BaseCadastroConfig.somenteLeitura()`, sem Novo/Excluir/Salvar) e a rota de detalhe própria (`getDetalheUrl`), ambos com padrão que mantém as telas existentes; as descrições dos códigos no formulário vêm das listas já existentes (`lookups/*?texto={id}`, `GET /api/Entidade/{id}`, `GET /api/CondicaoPagamento/{id}`, `formas-cobranca`); os filtros de entidade e operação aceitam só o código. O schema das regras da §6 entra na T09a2, com a edição.
 - **Branch:** `feat/mod-05-e4-frontend-documento` · **Commit:** `feat(mod-05): tela do documento financeiro — consulta (E4-T09a1)` · **Depende de:** E4-T09a0
 
-### E4-T09a2 · Tela do documento — edição e ações · tipo: frontend
-- **Objetivo:** Novo / Alterar / Excluir, os valores padrão ao trocar ação, operação, entidade, tipo, condição, valor, tributos e taxa (`POST /documento/edicao/*`), e os diálogos Cancelar e Manutenção. `schema.test.ts` 1 teste por linha da spec §6; `required` nos obrigatórios.
-- **Cobre:** `VAL-xx#E4` visuais (spec §6), C3–C8, UI-D01..D08. **Pronto quando:** `npm run build` + `npm test` verdes.
-- **Branch:** `feat/mod-05-e4-frontend-documento-edicao` · **Commit:** `feat(mod-05): tela do documento financeiro — edição e ações (E4-T09a2)` · **Depende de:** E4-T09a1
+### E4-T09a2 · Tela do documento — edição · tipo: frontend
+- **Objetivo:** Novo / Alterar / Excluir e os valores padrão ao trocar ação, operação, entidade, tipo, emissão, condição, valor, tributos, itens financeiros e taxa (`POST /documento/edicao/*`). `schema.test.ts` 1 teste por linha da spec §6; `required` nos obrigatórios.
+- **Cobre:** `VAL-xx#E4` visuais (spec §6: VAL-E4-02, 03, 05..07, 17..20, 22, 23, 27, 30, 31), C3–C6, C8, UI-D01..D10. **Pronto quando:** `npm run build` + `npm test` verdes.
+- **Branch:** `feat/mod-05-e4-frontend-documento-edicao` · **Commit:** `feat(mod-05): tela do documento financeiro — edição (E4-T09a2)` · **Depende de:** E4-T09a1
+- **Divisão (decisão do usuário, 2026-12-25):** a T09a2 ficou só com a edição; os diálogos Cancelar e Manutenção foram para a nova **E4-T09a3**.
+- **Decisões (2026-12-25):**
+  - **Incluir item financeiro (decisão do usuário):** novas rotas `POST edicao/item-financeiro/adicionar` e `/remover`. A inclusão copia cálculo, onde aplicar, dias e valor do cadastro do item (`CarregarItemFinanceiro`); item repetido ou que não aceita a operação → 400 com a mensagem do legado (VAL-E4-19 / `ItemFinanceiroOperacaoException`), em vez de descartar sem aviso. Item inexistente → *"O item financeiro {0} não existe."* (texto meu; a grade do legado só oferecia itens existentes).
+  - **Tipo sequencial (UI-D04 / VAL-E4-02):** nova rota `GET /documento/tipo-documento/{id}/sequencial`; a tela trava o número e não o exige.
+  - **Validação na tela:** as regras de §6 dependem do tipo sequencial, então o formulário valida com `documentoSchema(sequencial)` antes de gravar; o `getValidationSchema` do config continua `z.any()`.
+  - **Documento bloqueado (UI-D06):** abre na consulta (somente leitura) com o motivo; o Salvar não faz nada. Textos do motivo são meus (no legado os campos só ficavam desabilitados).
+  - **Gravação:** `POST`/`PUT` com `GravarDocumentoDto { documento, parcelas: Nenhum }` — as parcelas já vêm prontas da tela (geradas por `edicao/condicao-pagamento`).
+  - **Emissão:** trocar a emissão com condição informada refaz as parcelas por `edicao/condicao-pagamento` (os vencimentos partem da emissão).
+  - **Consulta em arquivo próprio:** `DocumentoConsulta` saiu do `index.tsx` para `DocumentoConsulta.tsx`, para não haver import circular com o formulário.
+  - **`LookupField` (compartilhado com Caixa/Banco):** ganhou a prop opcional `buscar` (entidade e condição usam rotas paginadas do MOD-02, fora de `/lookups`); sem ela, o comportamento é o de antes.
+  - **DÚVIDA-FD3 (boleto):** depois da confirmação de UI-D08 o legado chama `Parcelas.LimparDadosBoleto()`; a alteração nova preserva os dados de boleto do documento gravado (E4-T07a1), então o boleto **não** é limpo. Registrado na spec §8 — a decidir.
+
+### E4-T09a3 · Tela do documento — Cancelar e Manutenção · tipo: frontend
+- **Objetivo:** ações no documento aberto: diálogo **Cancelar parcelas** (`POST /documento/{id}/cancelar`, motivo e data) e diálogo **Manutenção** (`PUT /documento/{id}/manutencao`: número, cedente, histórico, cobrança das parcelas, itens financeiros), com o schema do cancelamento e 1 teste por regra.
+- **Cobre:** spec §5.5 (Cancelar, Manutenção), §6 (regras do cancelamento), C7. **Pronto quando:** `npm run build` + `npm test` verdes.
+- **Branch:** `feat/mod-05-e4-frontend-documento-acoes` · **Commit:** `feat(mod-05): tela do documento financeiro — cancelamento e manutenção (E4-T09a3)` · **Depende de:** E4-T09a2
 
 ### E4-T09b · Consulta de parcelas · tipo: frontend
 - **Objetivo:** `docs/spec_fconsultaparcelafinanceiro.md` (aprovação antes do código) e `src/pages/Financeiro/FConsultaParcelaFinanceiro/`: filtros do legado (ação, situação, seleção por data de emissão) e as colunas que a API já devolve (filial, id/parcela, tipo, situação, vencimento, valor, pendente, entidade, complemento) + Detalhar (abre o documento). **Pendência E11 (decisão do usuário):** *Atr.*, *Item fin.* e *Total* vêm do `SelecaoDocumento` (E11) — não são calculados no frontend.

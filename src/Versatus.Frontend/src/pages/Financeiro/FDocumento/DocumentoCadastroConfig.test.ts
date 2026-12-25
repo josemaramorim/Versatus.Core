@@ -7,10 +7,20 @@ import { PAGAR_RECEBER, SITUACAO_DOCUMENTO } from './types';
 
 const config = new DocumentoCadastroConfig();
 
-describe('DocumentoCadastroConfig — consulta (E4-T09a1)', () => {
-  it('é só consulta: sem Novo/Excluir e detalhe em /{id}/completo', () => {
-    expect(config.somenteLeitura()).toBe(true);
+describe('DocumentoCadastroConfig — consulta (E4-T09a1) e edição (E4-T09a2)', () => {
+  it('tem Novo/Excluir e o detalhe vem de /{id}/completo', () => {
+    expect(config.somenteLeitura()).toBe(false);
     expect(config.getDetalheUrl(7)).toMatch(/\/api\/financeiro\/documento\/7\/completo$/);
+  });
+
+  it('gravação envia GravarDocumentoDto com o estado da edição e sem ajuste de parcelas', () => {
+    const doc = config.mapBackendToForm({ documento: { idDocumento: 3, idOrigem: 3 }, parcelas: [] });
+    expect(doc.edicao?.idDocumento).toBe(3);
+    expect(config.mapFormToBackend(doc)).toEqual({ documento: doc.edicao, parcelas: 0 });
+  });
+
+  it('linha da grade não traz estado de edição (só o completo)', () => {
+    expect(config.mapBackendToForm({ idDocumento: 1 }).edicao).toBeNull();
   });
 
   it('id do registro vem da linha da grade e do completo', () => {

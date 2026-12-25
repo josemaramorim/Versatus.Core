@@ -1,6 +1,7 @@
 import { Chip } from '@mui/material';
 import { z } from 'zod';
 import type { ZodTypeAny } from 'zod';
+import { paraEdicao } from './edicao';
 import type { IColunaConfig, IFiltroConfig } from '../../../types/cadastro';
 import { BaseCadastroConfig } from '../../../types/cadastro';
 import { buildApiEndpoint } from '../../../config/api';
@@ -9,7 +10,8 @@ import type { IDocumentoForm } from './types';
 import { formatarData, formatarMoeda } from './formatacao';
 
 // Contrato: specs/modulos/MOD-05/contracts/documento.md — spec: docs/spec_fdocumento.md §4/§5.1.
-// E4-T09a1 (Parte 1): só consulta. Novo/Alterar/Excluir e o schema das regras de §6 vêm na E4-T09a2.
+// E4-T09a1: lista e consulta. E4-T09a2: Novo/Alterar/Excluir; as regras de §6 ficam em schema.ts e são
+// validadas no próprio formulário (DocumentoEdicaoForm), que conhece o tipo de documento sequencial.
 
 export const ROTULO_PAGAR_RECEBER: Record<number, string> = {
   [PAGAR_RECEBER.Pagar]: 'A Pagar',
@@ -50,13 +52,9 @@ export class DocumentoCadastroConfig extends BaseCadastroConfig<IDocumentoForm> 
     return defaultValues;
   }
 
-  /** Parte 1 não grava; as regras de §6 entram com a edição (E4-T09a2). */
+  /** As regras de §6 dependem do tipo sequencial: o formulário valida com `documentoSchema` antes do onSave. */
   getValidationSchema(): ZodTypeAny {
     return z.any();
-  }
-
-  override somenteLeitura(): boolean {
-    return true;
   }
 
   override getRecordId(record: any): any {
@@ -124,7 +122,14 @@ export class DocumentoCadastroConfig extends BaseCadastroConfig<IDocumentoForm> 
       itensFinanceiros: backend.itensFinanceiros ?? [],
       comissionados: backend.comissionados ?? [],
       cartao: backend.cartao ?? null,
+      // Só o completo (com `documento`) carrega o estado de edição; a linha da grade não tem as abas.
+      edicao: backend.documento ? paraEdicao(backend) : null,
     };
+  }
+
+  /** `GravarDocumentoDto`: o documento em edição, sem ajuste de parcelas (a tela já mandou as parcelas). */
+  override mapFormToBackend(form: IDocumentoForm): any {
+    return { documento: form.edicao, parcelas: 0 };
   }
 
   getColunas(): IColunaConfig<IDocumentoForm>[] {
