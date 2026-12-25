@@ -52,4 +52,10 @@ public interface ILookupFinanceiroConsulta
 
     /// <summary>GLOBANDEIRACARTAO — FDocumento.lookupEditBandeiraCartao (aba Movimento cartão).</summary>
     Task<IReadOnlyList<ItemLookupDto>> ListarBandeirasCartaoAsync(string? texto, CancellationToken cancellationToken = default);
+
+    // ---- Nomes da grade de documentos (E4-T09a1, DÚVIDA-FD1) -------------------------------------------
+
+    Task<IReadOnlyList<ItemLookupDto>> ObterNomesEntidadesAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<ItemLookupDto>> ObterDescricoesOperacoesAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default);
 }

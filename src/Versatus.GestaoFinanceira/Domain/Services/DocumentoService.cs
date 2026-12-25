@@ -10,7 +10,8 @@ namespace Versatus.GestaoFinanceira.Domain.Services;
 // Origem: DocumentoParcela.cs (Retornar × 3, RetornarListaMovtoParcela, RetornarLiquidacao) e
 // DocumentoParcelaLista.cs (ParcelaMovto, ParcelaBoleto, RetornaDocumentoParcela).
 // Cobre: OP-E4-27 · RN-05-001 (matriz-rot.md#E4-parcela). E4-T05a.
-public class DocumentoService(IDocumentoRepository repository, IContextoExecucao contexto) : IDocumentoService
+public class DocumentoService(IDocumentoRepository repository, IContextoExecucao contexto, ILookupFinanceiroConsulta nomes)
+    : IDocumentoService
 {
     public async Task<PagedResult<DocumentoListaDto>> ListarPaginadoAsync(FiltroDocumentoDto filtro, CancellationToken cancellationToken = default)
     {
@@ -18,9 +19,20 @@ public class DocumentoService(IDocumentoRepository repository, IContextoExecucao
 
         // Artigo VII.5 — materializa antes de paginar (SQL Server 2008).
         var todos = await repository.ListarAsync(contexto.IdFilial, filtro, cancellationToken);
-        return Paginar(todos, filtro.Page, filtro.Limit, d => new DocumentoListaDto(
+        var pagina = Paginar(todos, filtro.Page, filtro.Limit, d => d);
+        if (pagina.Items.Count == 0)
+            return new PagedResult<DocumentoListaDto>([], pagina.Total);
+
+        // E4-T09a1 (DÚVIDA-FD1): nome da entidade e descrição da operação, só para os ids da página.
+        var entidades = (await nomes.ObterNomesEntidadesAsync([.. pagina.Items.Select(d => d.IdEntidade).Distinct()], cancellationToken))
+            .ToDictionary(x => x.Id, x => x.Descricao);
+        var operacoes = (await nomes.ObterDescricoesOperacoesAsync([.. pagina.Items.Select(d => d.IdOperacao).Distinct()], cancellationToken))
+            .ToDictionary(x => x.Id, x => x.Descricao);
+
+        return new PagedResult<DocumentoListaDto>([.. pagina.Items.Select(d => new DocumentoListaDto(
             d.IdDocumento, d.IdFilial, d.NumeroDocumento, d.IdEntidade, d.PagarReceber, d.IdSituacao, d.IdOperacao,
-            d.DataEmissao, d.Valor, d.ValorParcelado, d.ValorLiquidado, d.ValorCancelado));
+            d.DataEmissao, d.Valor, d.ValorParcelado, d.ValorLiquidado, d.ValorCancelado,
+            entidades.GetValueOrDefault(d.IdEntidade), operacoes.GetValueOrDefault(d.IdOperacao)))], pagina.Total);
     }
 
     public async Task<DocumentoDto?> ObterPorIdAsync(int idDocumento, int idFilial, CancellationToken cancellationToken = default)

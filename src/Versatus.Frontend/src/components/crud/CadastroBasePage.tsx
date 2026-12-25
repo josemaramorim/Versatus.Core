@@ -150,6 +150,7 @@ export function CadastroBasePage<T>({
           }
         }}
         onSair={onModalClose}
+        somenteLeitura={config.somenteLeitura()}
       >
         {renderForm(modalMode, selectedRecord, handleSaveWrapper)}
       </BaseCadastro>
@@ -198,6 +199,7 @@ export function CadastroBasePage<T>({
             </Badge>
           )}
 
+          {!config.somenteLeitura() && (
           <Button
             variant="contained"
             color="primary"
@@ -206,6 +208,7 @@ export function CadastroBasePage<T>({
           >
             Novo
           </Button>
+          )}
         </Stack>
       </Box>
 
@@ -308,7 +311,7 @@ export function CadastroBasePage<T>({
           sortConfig={sortConfig}
           handleSort={handleSort}
           onEditarClick={onEditarClick}
-          onDeletarClick={onDeletarClick}
+          onDeletarClick={config.somenteLeitura() ? undefined : onDeletarClick}
         />
         
         {/* Barra de Paginação da Grid */}

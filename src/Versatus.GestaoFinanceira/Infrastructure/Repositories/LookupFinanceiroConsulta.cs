@@ -187,6 +187,33 @@ public class LookupFinanceiroConsulta(GestaoFinanceiraReadDbContext readContext)
             """), cancellationToken);
     }
 
+    // ---- Nomes da grade de documentos (E4-T09a1, DÚVIDA-FD1 aprovada em 2026-12-25): só os ids da página.
+
+    public Task<IReadOnlyList<ItemLookupDto>> ObterNomesEntidadesAsync(IReadOnlyCollection<int> ids,
+        CancellationToken cancellationToken = default)
+    {
+        var lista = Lista(ids);
+        return ListarAsync(readContext.Database.SqlQuery<ItemLookupDto>($"""
+            SELECT E.IDGLOENTIDADE AS Id, E.NOME AS Descricao
+            FROM GLOENTIDADE E
+            WHERE CHARINDEX(',' + CAST(E.IDGLOENTIDADE AS varchar(12)) + ',', {lista}) > 0
+            """), cancellationToken);
+    }
+
+    public Task<IReadOnlyList<ItemLookupDto>> ObterDescricoesOperacoesAsync(IReadOnlyCollection<int> ids,
+        CancellationToken cancellationToken = default)
+    {
+        var lista = Lista(ids);
+        return ListarAsync(readContext.Database.SqlQuery<ItemLookupDto>($"""
+            SELECT O.IDGLOOPERACAO AS Id, O.DESCRICAO AS Descricao
+            FROM GLOOPERACAO O
+            WHERE CHARINDEX(',' + CAST(O.IDGLOOPERACAO AS varchar(12)) + ',', {lista}) > 0
+            """), cancellationToken);
+    }
+
+    // Lista ",1,2," — o SQL Server 2008 não tem STRING_SPLIT; o valor vai como parâmetro.
+    private static string Lista(IReadOnlyCollection<int> ids) => "," + string.Join(",", ids) + ",";
+
     private static string Termo(string? texto) => texto?.Trim() ?? string.Empty;
 
     private static async Task<IReadOnlyList<ItemLookupDto>> ListarAsync(IQueryable<ItemLookupDto> consulta, CancellationToken cancellationToken)

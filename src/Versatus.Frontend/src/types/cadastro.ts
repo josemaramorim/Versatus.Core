@@ -15,6 +15,8 @@ export interface BaseCadastroProps {
   onDesfazer: () => void;
   onExcluir?: () => void;
   onSair?: () => void;
+  /** Formulário só de consulta: sem Salvar/Desfazer (ex.: FDocumento, E4-T09a1). */
+  somenteLeitura?: boolean;
   children: React.ReactNode;
 }
 
@@ -93,5 +95,15 @@ export abstract class BaseCadastroConfig<T> {
   // Gancho opcional para processamento antes de salvar
   beforeSave(record: T): T {
     return record;
+  }
+
+  /** Tela só de consulta: sem Novo, sem Excluir, formulário sem Salvar. Padrão: false. */
+  somenteLeitura(): boolean {
+    return false;
+  }
+
+  /** URL do detalhe ao abrir um registro, quando difere de `/completo/{id}` e `/{id}`. Padrão: null. */
+  getDetalheUrl(_id: any): string | null {
+    return null;
   }
 }
