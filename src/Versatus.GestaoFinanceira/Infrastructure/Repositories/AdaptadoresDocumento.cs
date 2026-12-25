@@ -408,6 +408,8 @@ public class RateioDocumentoPendente(GestaoFinanceiraReadDbContext readContext, 
 {
     public const string MensagemRegra = "A operação {0} tem regra de rateio: gerar o rateio do documento depende do rateio do MOD-02, ainda não migrado.";
     public const string MensagemRateioGravado = "O documento tem rateio gravado: regravar o rateio depende do rateio do MOD-02, ainda não migrado.";
+    public const string MensagemExclusao = "O documento tem rateio gravado: excluir o rateio depende do rateio do MOD-02, ainda não migrado.";
+    public const string MensagemCancelamento = "O documento tem rateio gravado: cancelar o rateio depende do rateio do MOD-02, ainda não migrado.";
 
     public async Task<ValidationResult> ValidarGravacaoAsync(Documento documento, Documento? persistido, CancellationToken cancellationToken = default)
     {
@@ -426,6 +428,20 @@ public class RateioDocumentoPendente(GestaoFinanceiraReadDbContext readContext, 
                 : ValidationResult.Ok();
         }
 
+        return await RecusarSeTemRateioAsync(persistido, MensagemRateioGravado, cancellationToken);
+    }
+
+    public Task<ValidationResult> ValidarExclusaoAsync(Documento persistido, CancellationToken cancellationToken = default)
+        => RecusarSeTemRateioAsync(persistido, MensagemExclusao, cancellationToken);
+
+    public Task<ValidationResult> ValidarCancelamentoAsync(Documento persistido, CancellationToken cancellationToken = default)
+        => RecusarSeTemRateioAsync(persistido, MensagemCancelamento, cancellationToken);
+
+    /// <summary>Rateio gravado das parcelas do documento (FINMOVIMENTORATEIO, processo DocumentoParcela = 133).</summary>
+    private async Task<ValidationResult> RecusarSeTemRateioAsync(Documento persistido, string mensagem, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(persistido);
+        var filial = contexto.IdFilial;
         var idDocumento = persistido.IdDocumento;
         var rateios = await readContext.Database.SqlQuery<int>($"""
             SELECT COUNT(*) AS Value FROM FINMOVIMENTORATEIO R
@@ -433,7 +449,7 @@ public class RateioDocumentoPendente(GestaoFinanceiraReadDbContext readContext, 
             WHERE R.IDPROCESSOORIGEM = 133 AND P.IDFINDOCUMENTO = {idDocumento} AND P.IDGLOFILIAL = {filial}
             """).ToListAsync(cancellationToken);
         return rateios.FirstOrDefault() > 0
-            ? ValidationResult.Fail(new ValidationError("Rateio", MensagemRateioGravado))
+            ? ValidationResult.Fail(new ValidationError("Rateio", mensagem))
             : ValidationResult.Ok();
     }
 }
@@ -446,6 +462,26 @@ public class RateioDocumentoPendente(GestaoFinanceiraReadDbContext readContext, 
 public class ComissaoGravacaoPendente : IComissaoGravacaoPorta
 {
     public const string Mensagem = "O documento tem comissionado: gerar a comissão depende da comissão do MOD-02, ainda não migrada.";
+    public const string MensagemExclusao = "O documento tem comissionado: excluir a comissão depende da comissão do MOD-02, ainda não migrada.";
+    public const string MensagemCancelamento = "O documento tem comissionado: cancelar a comissão depende da comissão do MOD-02, ainda não migrada.";
+
+    /// <summary>ExecutarExcluir:447-451 — SetComissao(Excluir) só no documento a receber.</summary>
+    public Task<ValidationResult> ValidarExclusaoAsync(Documento persistido, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(persistido);
+        return Task.FromResult(persistido.PagarReceber == PagarReceberTipo.Receber && persistido.Comissionados.Count > 0
+            ? ValidationResult.Fail(new ValidationError("Comissionados", MensagemExclusao))
+            : ValidationResult.Ok());
+    }
+
+    /// <summary>AtualizarComissaoCancelada:2764 — não roda no documento a pagar.</summary>
+    public Task<ValidationResult> ValidarCancelamentoAsync(Documento persistido, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(persistido);
+        return Task.FromResult(persistido.PagarReceber != PagarReceberTipo.Pagar && persistido.Comissionados.Count > 0
+            ? ValidationResult.Fail(new ValidationError("Comissionados", MensagemCancelamento))
+            : ValidationResult.Ok());
+    }
 
     public Task<ValidationResult> ValidarGravacaoAsync(Documento documento, Documento? persistido, CancellationToken cancellationToken = default)
     {

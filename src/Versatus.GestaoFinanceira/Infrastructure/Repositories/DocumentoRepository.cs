@@ -91,6 +91,92 @@ public class DocumentoRepository(GestaoFinanceiraDbContext context, GestaoFinanc
         await Context.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task ExcluirAsync(Documento persistido, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(persistido);
+
+        var tracker = Context.ChangeTracker;
+        var detectar = tracker.AutoDetectChangesEnabled;
+        tracker.AutoDetectChangesEnabled = false;
+        try
+        {
+            tracker.Clear();
+
+            // Nenhum outro filho referencia a parcela (FKs do banco de dev): parcelas primeiro, uma por comando.
+            foreach (var parcela in persistido.Parcelas)
+            {
+                Marcar(parcela, EntityState.Deleted);
+                await Context.SaveChangesAsync(cancellationToken);
+                tracker.Clear();
+            }
+
+            foreach (var tributo in persistido.Tributos)
+                Marcar(tributo, EntityState.Deleted);
+            foreach (var item in persistido.ItensFinanceiros)
+                Marcar(item, EntityState.Deleted);
+            foreach (var comissionado in persistido.Comissionados)   // OP-E4-13 (comissão: porta pendente)
+                Marcar(comissionado, EntityState.Deleted);
+            if (persistido.Cartao is { } cartao)
+                Marcar(cartao, EntityState.Deleted);
+            await Context.SaveChangesAsync(cancellationToken);
+            tracker.Clear();
+
+            Marcar(persistido, EntityState.Deleted);
+            await Context.SaveChangesAsync(cancellationToken);
+        }
+        finally
+        {
+            tracker.Clear();
+            tracker.AutoDetectChangesEnabled = detectar;
+        }
+    }
+
+    public async Task GravarCancelamentoAsync(Documento documento, IReadOnlyList<DocumentoParcela> parcelasCanceladas, DoctoCancelado cancelamento,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(documento);
+        ArgumentNullException.ThrowIfNull(parcelasCanceladas);
+        ArgumentNullException.ThrowIfNull(cancelamento);
+
+        var tracker = Context.ChangeTracker;
+        var detectar = tracker.AutoDetectChangesEnabled;
+        tracker.AutoDetectChangesEnabled = false;
+        try
+        {
+            tracker.Clear();
+
+            foreach (var parcela in parcelasCanceladas)
+            {
+                var entrada = Context.Entry(parcela);
+                entrada.State = EntityState.Unchanged;
+                entrada.Property(p => p.ValorCancelado).IsModified = true;
+                entrada.Property(p => p.IdSituacao).IsModified = true;
+                await Context.SaveChangesAsync(cancellationToken);   // 1 parcela por comando (OP-E4-28)
+                tracker.Clear();
+            }
+
+            var doc = Context.Entry(documento);
+            doc.State = EntityState.Unchanged;
+            doc.Property(d => d.ValorCancelado).IsModified = true;
+            doc.Property(d => d.IdSituacao).IsModified = true;
+            await Context.SaveChangesAsync(cancellationToken);
+            tracker.Clear();
+
+            Marcar(cancelamento, EntityState.Added);
+            foreach (var parcela in cancelamento.Parcelas)
+                Marcar(parcela, EntityState.Added);
+            await Context.SaveChangesAsync(cancellationToken);
+        }
+        finally
+        {
+            tracker.Clear();
+            tracker.AutoDetectChangesEnabled = detectar;
+        }
+    }
+
+    public Task<bool> PossuiCancelamentoAsync(int idDocumento, int idFilial, CancellationToken cancellationToken = default)
+        => ReadContext.DoctosCancelados.AnyAsync(c => c.IdFilial == idFilial && c.IdDocumento == idDocumento, cancellationToken);
+
     private void Marcar(object entidade, EntityState estado) => Context.Entry(entidade).State = estado;
 
     public async Task<IReadOnlyList<Documento>> ListarAsync(int idFilial, FiltroDocumentoDto filtro, CancellationToken cancellationToken = default)

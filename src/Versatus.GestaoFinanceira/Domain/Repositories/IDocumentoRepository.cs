@@ -24,6 +24,23 @@ public interface IDocumentoRepository : IRepositorio<Documento>
     /// </summary>
     Task GravarAsync(Documento documento, Documento? persistido, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// OP-E4-02 — base.ExecutarExcluir (listas + FINDOCUMENTO): cada parcela num comando próprio (a trigger
+    /// TRGFINDOCUMENTOPARCELA também trata o DELETE), depois os demais filhos e o documento.
+    /// </summary>
+    Task ExcluirAsync(Documento persistido, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// OP-E4-10 — PersistirCancelamentoDocumento: DocumentoParcelaManutencao (uma parcela por comando) e
+    /// DocumentoManutencao gravam só ValorCancelado e IdSituacao (as demais colunas mapeadas voltam com o valor
+    /// carregado); depois FINDOCTOCANCELADO e FINDOCTOCANCELADOPARCELA.
+    /// </summary>
+    Task GravarCancelamentoAsync(Documento documento, IReadOnlyList<DocumentoParcela> parcelasCanceladas, DoctoCancelado cancelamento,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Há FINDOCTOCANCELADO do documento (a FK recusaria a exclusão — decisão do usuário 2026-12-24).</summary>
+    Task<bool> PossuiCancelamentoAsync(int idDocumento, int idFilial, CancellationToken cancellationToken = default);
+
     /// <summary>Materializa a consulta filtrada (Artigo VII.5 — o chamador pagina em memória).</summary>
     Task<IReadOnlyList<Documento>> ListarAsync(int idFilial, FiltroDocumentoDto filtro, CancellationToken cancellationToken = default);
 
