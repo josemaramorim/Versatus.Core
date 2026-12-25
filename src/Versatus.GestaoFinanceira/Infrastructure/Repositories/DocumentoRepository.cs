@@ -179,6 +179,98 @@ public class DocumentoRepository(GestaoFinanceiraDbContext context, GestaoFinanc
 
     private void Marcar(object entidade, EntityState estado) => Context.Entry(entidade).State = estado;
 
+    public async Task AtualizarDocumentoManutencaoAsync(Documento documento, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(documento);
+        await AtualizarColunasAsync(documento, entrada =>
+        {
+            entrada.Property(d => d.NumeroDocumento).IsModified = true;
+            entrada.Property(d => d.NumeroCedente).IsModified = true;
+            entrada.Property(d => d.Historico).IsModified = true;
+        }, cancellationToken);
+    }
+
+    public async Task AtualizarParcelaManutencaoAsync(DocumentoParcela parcela, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(parcela);
+        await AtualizarColunasAsync(parcela, entrada =>
+        {
+            entrada.Property(p => p.Boleto).IsModified = true;
+            entrada.Property(p => p.Remessa).IsModified = true;
+            entrada.Property(p => p.IdPortador).IsModified = true;
+            entrada.Property(p => p.IdFormaCobrancaParcela).IsModified = true;
+            entrada.Property(p => p.IdBanco).IsModified = true;
+            entrada.Property(p => p.NumeroAgencia).IsModified = true;
+            entrada.Property(p => p.DigitoAgencia).IsModified = true;
+            entrada.Property(p => p.ContaCorrente).IsModified = true;
+            entrada.Property(p => p.DigitoConta).IsModified = true;
+            entrada.Property(p => p.Favorecido).IsModified = true;
+            entrada.Property(p => p.TipoConta).IsModified = true;
+            entrada.Property(p => p.CpfCnpjFavorecido).IsModified = true;
+            entrada.Property(p => p.Complemento).IsModified = true;
+            entrada.Property(p => p.AVista).IsModified = true;
+            entrada.Property(p => p.NomeArquivoRemessa).IsModified = true;
+            entrada.Property(p => p.DataArquivoRemessa).IsModified = true;
+            entrada.Property(p => p.HoraArquivoRemessa).IsModified = true;
+            entrada.Property(p => p.IdCaixaBancoParcela).IsModified = true;
+            entrada.Property(p => p.NossoNumero).IsModified = true;
+            entrada.Property(p => p.NossoNumeroDigito).IsModified = true;
+            entrada.Property(p => p.NossoNumeroSequencial).IsModified = true;
+            entrada.Property(p => p.CodigoBarras).IsModified = true;
+        }, cancellationToken);
+    }
+
+    public async Task GravarItensFinanceirosManutencaoAsync(IReadOnlyList<DoctoItemFinanceiro> gravar, IReadOnlyCollection<int> idsGravados,
+        IReadOnlyList<DoctoItemFinanceiro> excluir, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(gravar);
+        ArgumentNullException.ThrowIfNull(idsGravados);
+        ArgumentNullException.ThrowIfNull(excluir);
+
+        var tracker = Context.ChangeTracker;
+        var detectar = tracker.AutoDetectChangesEnabled;
+        tracker.AutoDetectChangesEnabled = false;
+        try
+        {
+            tracker.Clear();
+            foreach (var item in gravar)   // na ordem da lista, como o laço da tela
+                Marcar(item, idsGravados.Contains(item.IdDoctoItemFinanceiro) ? EntityState.Modified : EntityState.Added);
+            foreach (var item in excluir)
+                Marcar(item, EntityState.Deleted);
+            await Context.SaveChangesAsync(cancellationToken);
+        }
+        finally
+        {
+            tracker.Clear();
+            tracker.AutoDetectChangesEnabled = detectar;
+        }
+    }
+
+    /// <summary>
+    /// Escrita parcial (DocumentoManutencao / DocumentoParcelaManutencao): a entidade entra como Unchanged e só as
+    /// colunas marcadas vão no UPDATE, num comando próprio (a trigger da parcela trata uma linha por comando).
+    /// </summary>
+    private async Task AtualizarColunasAsync<T>(T entidade, Action<Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<T>> marcar,
+        CancellationToken cancellationToken) where T : class
+    {
+        var tracker = Context.ChangeTracker;
+        var detectar = tracker.AutoDetectChangesEnabled;
+        tracker.AutoDetectChangesEnabled = false;
+        try
+        {
+            tracker.Clear();
+            var entrada = Context.Entry(entidade);
+            entrada.State = EntityState.Unchanged;
+            marcar(entrada);
+            await Context.SaveChangesAsync(cancellationToken);
+        }
+        finally
+        {
+            tracker.Clear();
+            tracker.AutoDetectChangesEnabled = detectar;
+        }
+    }
+
     public async Task<IReadOnlyList<Documento>> ListarAsync(int idFilial, FiltroDocumentoDto filtro, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(filtro);

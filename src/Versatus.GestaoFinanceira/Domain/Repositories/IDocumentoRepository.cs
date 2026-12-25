@@ -38,6 +38,25 @@ public interface IDocumentoRepository : IRepositorio<Documento>
     Task GravarCancelamentoAsync(Documento documento, IReadOnlyList<DocumentoParcela> parcelasCanceladas, DoctoCancelado cancelamento,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// OP-E4-12 — DocumentoManutencao.Persist: grava só NUMERODOCUMENTO, NUMEROCEDENTE e HISTORICO (as demais colunas
+    /// mapeadas do legado voltam com o valor carregado). Sem auditoria, como no legado.
+    /// </summary>
+    Task AtualizarDocumentoManutencaoAsync(Documento documento, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// OP-E4-22 — DocumentoParcelaManutencao.Persist depois do Assimilar: grava só as colunas de cobrança, boleto e
+    /// remessa da parcela, num comando próprio (trigger TRGFINDOCUMENTOPARCELA).
+    /// </summary>
+    Task AtualizarParcelaManutencaoAsync(DocumentoParcela parcela, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// FDocumentoManutencao.PersistirDocumentoItemFinanceiro:207-246 — grava os itens da lista (alterados se o id
+    /// está em <paramref name="idsGravados"/>, incluídos se não) e exclui os que saíram da lista.
+    /// </summary>
+    Task GravarItensFinanceirosManutencaoAsync(IReadOnlyList<DoctoItemFinanceiro> gravar, IReadOnlyCollection<int> idsGravados,
+        IReadOnlyList<DoctoItemFinanceiro> excluir, CancellationToken cancellationToken = default);
+
     /// <summary>Há FINDOCTOCANCELADO do documento (a FK recusaria a exclusão — decisão do usuário 2026-12-24).</summary>
     Task<bool> PossuiCancelamentoAsync(int idDocumento, int idFilial, CancellationToken cancellationToken = default);
 
