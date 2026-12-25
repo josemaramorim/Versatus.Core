@@ -892,12 +892,20 @@ public class DocumentoPersistencia(
     /// OP-E4-14 — Documento.SetDefaultAcao: parâmetro AcaoPadraoDoctoFinanceiro (ValorEnumerado); sem valor, Receber.
     /// ParametroValor.GetEnumerator compara o texto gravado com os NOMES do enum, sem diferenciar maiúsculas; o que
     /// não casa vale 0 (o banco de dev guarda o rótulo "A Receber", que não casa → Receber).
+    /// <para>
+    /// O parâmetro é do nível Perfil (GLOPARAMETRO.IDTIPOPARAMETRO = 161), que o ParametroRepository ainda não suporta
+    /// (adiado em 2026-10-21; o contexto não tem o perfil). Decisão do usuário (2026-12-25, E4-T08a): até o nível
+    /// Perfil existir, não lê o parâmetro e aplica Receber — o padrão do legado sem valor. Pendência registrada.
+    /// </para>
     /// </summary>
-    public async Task<Result<Documento>> AplicarAcaoPadraoAsync(Documento documento, CancellationToken cancellationToken = default)
+    public Task<Result<Documento>> AplicarAcaoPadraoAsync(Documento documento, CancellationToken cancellationToken = default)
+        => DefinirPagarReceberAsync(documento, AcaoPadrao(valorParametro: null), cancellationToken);
+
+    /// <summary>A ação pelo valor do parâmetro (quando o nível Perfil existir): pelo nome do enum; senão Receber.</summary>
+    public static PagarReceberTipo AcaoPadrao(string? valorParametro)
     {
-        var valor = await parametroRepository.GetParametroValorAsync(ParametroAcaoPadrao, contexto.IdEmpresa, contexto.IdFilial, cancellationToken);
-        var padrao = ValorEnumerado<PagarReceberTipo>(valor);
-        return await DefinirPagarReceberAsync(documento, padrao != 0 ? padrao : PagarReceberTipo.Receber, cancellationToken);
+        var padrao = ValorEnumerado<PagarReceberTipo>(valorParametro);
+        return padrao != 0 ? padrao : PagarReceberTipo.Receber;
     }
 
     /// <summary>ParametroValor.GetEnumerator — pelo nome do membro (sem diferenciar maiúsculas); senão 0.</summary>

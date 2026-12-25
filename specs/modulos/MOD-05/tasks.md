@@ -342,13 +342,23 @@
 - **Branch:** `feat/mod-05-e4-handlers-manutencao` · **Commit:** `feat(mod-05): manutenção do documento e da parcela (E4-T07c)` · **Depende de:** E4-T07a1
 
 ### E4-T08 · Controllers E4 · tipo: contract
-- **Cobre:** `contracts/documento.md`. **Branch:** `feat/mod-05-e4-controllers` · **Commit:** `feat(mod-05): controllers E4 (E4-T08)` · **Depende de:** E4-T07a1, E4-T07a2, E4-T07b, E4-T07c
+- **Escopo original:** `contracts/documento.md` + controllers + validação no SQL Server real. **Dividida em T08a/T08b** (decisão do usuário 2026-12-25): contrato e controllers de um lado; testes BancoReal com rollback do outro.
+
+### E4-T08a · Contrato e controllers do documento e da parcela · tipo: contract
+- **Objetivo:** reescrever o `contracts/documento.md` pelo implementado e expor as consultas, as operações (incluir, alterar, excluir, cancelar, manutenção) e a edição (valores padrão, sem gravar).
+- **Cobre:** `contracts/documento.md`. **Branch:** `feat/mod-05-e4-controllers` · **Commit:** `feat(mod-05): controllers E4 (E4-T08a)` · **Depende de:** E4-T07a1, E4-T07a2, E4-T07b, E4-T07c
+- **Implementado (2026-12-25):** `DocumentoController` (consultas, operações e `edicao/*`) e `ParcelaController` (consultas); `Domain/DTOs/DocumentoEdicaoDtos.cs` (DTOs de entrada/edição + `DocumentoEdicaoMapper` DTO ↔ entidade). Testes: `E4/ControllersE4Tests.cs` (29). API em Development: consultas GET contra o banco de dev.
+- **Decisões (2026-12-25):** (1) **contrato reescrito** pelo implementado (decisão do usuário): empresa e filial do usuário logado, como no E2 (o rascunho tinha `{idFilial}` na rota); a aprovação da parcela sai para o E14; a manutenção é do documento (`PUT /documento/{id}/manutencao`), como a `FDocumentoManutencao`. (2) **edição** (decisão do usuário): um `POST /documento/edicao/{ação}` por valor padrão, que devolve o documento editado sem gravar. (3) Documento inexistente nas operações → 404 (mensagem `Documento não encontrado.`); o id do corpo do PUT tem de ser o da rota. (4) Texto nulo no DTO vira vazio na entidade (`NumeroDocumento`, `Historico`, `NumeroCedente` não são anuláveis no domínio). Mensagens novas da API: corpo × rota, tributo ausente, item ausente. (5) **ação padrão × nível Perfil** (achado ao subir a API; decisão do usuário): `AcaoPadraoDoctoFinanceiro` é parâmetro do nível Perfil (`IDTIPOPARAMETRO = 161`), que o `ParametroRepository` recusa (`NotSupportedException`, adiado em 2026-10-21) — os testes da T07a2 usavam o repositório simulado. Até o nível Perfil existir, `AplicarAcaoPadraoAsync` não lê o parâmetro e aplica Receber (o padrão do legado sem valor; no banco de dev o resultado é o mesmo, o rótulo "A Receber" não casa com o enum). É o único parâmetro de Perfil que o MOD-05 usa (conferido no banco de dev). Pendência: ler o parâmetro quando o MOD-02 suportar o nível Perfil.
+
+### E4-T08b · Validação no SQL Server real (BancoReal, com rollback) · tipo: operation
+- **Objetivo:** testes de integração marcados `BancoReal` (o CI pula) rodando os handlers contra o banco de dev dentro de uma transação sempre desfeita: trigger `TRGFINDOCUMENTOPARCELA` (estatística do cliente conta cada parcela — um comando por parcela), rollback em falha, `DELETE` da imagem do boleto, UPDATE parcial e FKs de outros módulos na exclusão.
+- **Cobre:** pendências de SQL real das E4-T07a1..T07c. **Branch:** `feat/mod-05-e4-banco-real` · **Commit:** `test(mod-05): validação do documento no SQL Server real (E4-T08b)` · **Depende de:** E4-T08a
 
 ### E4-T09 · Frontend Documento/Parcela (Padrão C + consulta) · tipo: frontend
 - **Objetivo:** `docs/spec_fdocumento.md` (Padrão C — inclusão/alteração/cancelamento são operações) e `docs/spec_fconsultaparcelafinanceiro.md` (consulta), depois `src/pages/Financeiro/FDocumento/` + `FConsultaParcelaFinanceiro/` + `schema.test.ts`. Segue os templates `spec_fcaixabanco.md` (A) / `spec_fliquidacaodocumento.md` (C). `required` nos obrigatórios.
 - **Cobre:** `VAL-xx#E4` visuais.
 - **Pronto quando:** `npm run build` + `npm test` verdes.
-- **Branch:** `feat/mod-05-e4-frontend` · **Commit:** `feat(mod-05): telas de Documento/Parcela React (E4-T09)` · **Depende de:** E4-T08
+- **Branch:** `feat/mod-05-e4-frontend` · **Commit:** `feat(mod-05): telas de Documento/Parcela React (E4-T09)` · **Depende de:** E4-T08a
 
 ### E4-T10 · Migration E4 · tipo: migration
 - **Atenção (E4-T03):** a `BaselineE4` vazia já foi feita na E4-T03. Esta tarefa só gera migration se as T04..T09 mudarem o modelo; se não mudarem, basta confirmar que `HasPendingModelChanges` continua falso e registrar a tarefa como concluída sem commit de código.

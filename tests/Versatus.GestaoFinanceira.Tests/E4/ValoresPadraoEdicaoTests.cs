@@ -54,15 +54,21 @@ public class ValoresPadraoEdicaoTests : IDisposable
     [InlineData("A Receber", PagarReceberTipo.Receber)]   // rótulo gravado no banco de dev: não casa com o nome → Receber
     [InlineData("pagar", PagarReceberTipo.Pagar)]        // nome do membro, sem diferenciar maiúsculas
     [InlineData(null, PagarReceberTipo.Receber)]
-    public async Task OP_E4_14_AcaoPadrao_PeloNomeDoEnum(string? valor, PagarReceberTipo esperado)
+    public void OP_E4_14_AcaoPadrao_PeloNomeDoEnum(string? valor, PagarReceberTipo esperado)
+        => DocumentoPersistencia.AcaoPadrao(valor).Should().Be(esperado);
+
+    [Fact]
+    public async Task OP_E4_14_AcaoPadrao_NivelPerfilSemSuporte_AplicaReceberSemLerOParametro()
     {
-        Parametro(DocumentoPersistencia.ParametroAcaoPadrao, valor);
+        Parametro(DocumentoPersistencia.ParametroAcaoPadrao, "Pagar");
         var documento = new Documento();
 
         var r = await Persistencia().AplicarAcaoPadraoAsync(documento);
 
         r.IsSuccess.Should().BeTrue(Erros(r));
-        documento.PagarReceber.Should().Be(esperado);
+        documento.PagarReceber.Should().Be(PagarReceberTipo.Receber);
+        _parametros.Verify(p => p.GetParametroValorAsync(DocumentoPersistencia.ParametroAcaoPadrao, It.IsAny<int>(), It.IsAny<int>(),
+            It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Theory]
