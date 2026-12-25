@@ -104,7 +104,11 @@ public sealed record FiltroParcelaDto(
     DateTime? VencimentoAte = null,
     bool? Boleto = null,
     int Page = 1,
-    int Limit = 10);
+    int Limit = 10,
+    PagarReceberTipo? PagarReceber = null,
+    DateTime? EmissaoDe = null,
+    DateTime? EmissaoAte = null,
+    string? NumeroDocumento = null);
 
 /// <summary>Linha da grade de parcelas (com os dados do documento).</summary>
 public sealed record DocumentoParcelaListaDto(
@@ -121,7 +125,12 @@ public sealed record DocumentoParcelaListaDto(
     decimal Valor,
     decimal? ValorLiquidado,
     decimal? ValorCancelado,
-    bool Boleto);
+    bool Boleto,
+    // E4-T09b (DÚVIDA-FC1): colunas da FConsultaParcelaFinanceiro. Sigla e nome só para os ids da página.
+    string? Complemento = null,
+    decimal ValorPendente = 0m,
+    string? SiglaTipoDocumento = null,
+    string? NomeEntidade = null);
 
 /// <summary>Parcela (FINDOCUMENTOPARCELA, 54 colunas mapeadas).</summary>
 public sealed record DocumentoParcelaDto(

@@ -211,6 +211,17 @@ public class LookupFinanceiroConsulta(GestaoFinanceiraReadDbContext readContext)
             """), cancellationToken);
     }
 
+    public Task<IReadOnlyList<ItemLookupDto>> ObterSiglasTiposDocumentoAsync(IReadOnlyCollection<int> ids,
+        CancellationToken cancellationToken = default)
+    {
+        var lista = Lista(ids);
+        return ListarAsync(readContext.Database.SqlQuery<ItemLookupDto>($"""
+            SELECT T.IDGLOTIPODOCUMENTO AS Id, T.SIGLADOCUMENTO AS Descricao
+            FROM GLOTIPODOCUMENTO T
+            WHERE CHARINDEX(',' + CAST(T.IDGLOTIPODOCUMENTO AS varchar(12)) + ',', {lista}) > 0
+            """), cancellationToken);
+    }
+
     // Lista ",1,2," — o SQL Server 2008 não tem STRING_SPLIT; o valor vai como parâmetro.
     private static string Lista(IReadOnlyCollection<int> ids) => "," + string.Join(",", ids) + ",";
 

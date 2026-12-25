@@ -21,7 +21,7 @@
 | `/documento/{id}/parcela/{numeroParcela}` | GET | — | `DocumentoParcelaDto` | 200 / 404 |
 | `/documento/{id}/possui-movimento` | GET | — | `bool` (VAL-E4-12) | 200 |
 | `/documento/{id}/possui-boleto` | GET | — | `bool` | 200 |
-| `/parcela/paginado` | GET | `[FromQuery] FiltroParcelaDto` (idEntidade?, idSituacao?, idPortador?, vencimentoDe/Ate?, boleto?, page, limit) | `PagedResult<DocumentoParcelaListaDto>` | 200 |
+| `/parcela/paginado` | GET | `[FromQuery] FiltroParcelaDto` (idEntidade?, idSituacao?, idPortador?, vencimentoDe/Ate?, boleto?, page, limit, pagarReceber?, emissaoDe/Ate?, numeroDocumento? — E4-T09b) | `PagedResult<DocumentoParcelaListaDto>` (+ complemento, valorPendente, siglaTipoDocumento, nomeEntidade — E4-T09b) | 200 |
 | `/parcela/{id}` | GET | — | `DocumentoParcelaDto` (com movimentos) | 200 / 404 |
 | `/parcela/{id}/movimentos` | GET | — | `DocumentoMovtoDto[]` | 200 |
 | `/parcela/{id}/liquidacoes` | GET | — | `int[]` (ids das liquidações) | 200 |

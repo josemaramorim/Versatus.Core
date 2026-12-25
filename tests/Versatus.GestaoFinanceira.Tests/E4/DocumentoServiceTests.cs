@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Moq;
+using Versatus.GestaoFinanceira.Application.Bases;
 using Versatus.GestaoFinanceira.Domain.DTOs;
 using Versatus.SharedKernel.Enums;
 using static Versatus.GestaoFinanceira.Tests.E4.CenarioE4;
@@ -122,6 +123,58 @@ public class DocumentoServiceTests
         (await service.ListarParcelasPaginadoAsync(new FiltroParcelaDto(IdEntidade: 99))).Total.Should().Be(2);
         (await service.ListarParcelasPaginadoAsync(new FiltroParcelaDto(Boleto: true))).Items.Single().IdDocumentoParcela.Should().Be(1);
         (await service.ListarParcelasPaginadoAsync(new FiltroParcelaDto(IdSituacao: SituacaoDocumento.Aberto))).Total.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task E4_T09b_ListarParcelas_FiltrosDaPesquisa_AcaoEmissaoENumero()
+    {
+        using var c = await CenarioComDoisDocumentosAsync();
+        var service = c.Service();
+
+        (await service.ListarParcelasPaginadoAsync(new FiltroParcelaDto(PagarReceber: PagarReceberTipo.Pagar)))
+            .Items.Single().IdDocumentoParcela.Should().Be(3);
+        (await service.ListarParcelasPaginadoAsync(new FiltroParcelaDto(EmissaoDe: new DateTime(2026, 11, 1), EmissaoAte: new DateTime(2026, 11, 1))))
+            .Items.Single().IdDocumentoParcela.Should().Be(3, "emissão inclusiva nos dois extremos");
+        (await service.ListarParcelasPaginadoAsync(new FiltroParcelaDto(NumeroDocumento: " NF ", Limit: 50)))
+            .Items.Select(p => p.IdDocumentoParcela).Should().Equal(1, 2);
+    }
+
+    [Fact]
+    public async Task E4_T09b_ListarParcelas_TrazComplementoPendenteSiglaENome()
+    {
+        using var c = new CenarioE4();
+        var doc = Documento(1, valor: 100m, entidade: 99, numero: "NF-1");
+        var parcela = Parcela(1, 1, 1, 100m, new DateTime(2027, 1, 10));
+        parcela.Complemento = "Obs";
+        parcela.ValorLiquidado = 30m;
+        parcela.ValorCancelado = 10.005m;
+        doc.AdicionarParcela(parcela);
+        await c.SemearAsync(doc);
+        c.Nomes.Setup(x => x.ObterSiglasTiposDocumentoAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new ItemLookupDto(3, "DUP")]);
+        c.Nomes.Setup(x => x.ObterNomesEntidadesAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new ItemLookupDto(99, "Cliente 99")]);
+
+        var linha = (await c.Service().ListarParcelasPaginadoAsync(new FiltroParcelaDto())).Items.Single();
+
+        linha.Complemento.Should().Be("Obs");
+        linha.ValorPendente.Should().Be(CalculoDocumentoFinanceiro.ValorPendente(100m, 30m, 10.005m, 0m), "CALC-E4-13 no servidor");
+        linha.SiglaTipoDocumento.Should().Be("DUP");
+        linha.NomeEntidade.Should().Be("Cliente 99");
+        c.Nomes.Verify(x => x.ObterSiglasTiposDocumentoAsync(
+            It.Is<IReadOnlyCollection<int>>(ids => ids.SequenceEqual(new[] { 3 })), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task E4_T09b_ListarParcelas_PaginaVazia_NaoConsultaNomes()
+    {
+        using var c = await CenarioComDoisDocumentosAsync();
+
+        var pagina = await c.Service().ListarParcelasPaginadoAsync(new FiltroParcelaDto(IdEntidade: 12345));
+
+        pagina.Items.Should().BeEmpty();
+        c.Nomes.Verify(x => x.ObterSiglasTiposDocumentoAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()), Times.Never);
+        c.Nomes.Verify(x => x.ObterNomesEntidadesAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

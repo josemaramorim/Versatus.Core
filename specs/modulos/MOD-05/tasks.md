@@ -405,6 +405,12 @@
 
 ### E4-T09b · Consulta de parcelas · tipo: frontend
 - **Objetivo:** `docs/spec_fconsultaparcelafinanceiro.md` (aprovação antes do código) e `src/pages/Financeiro/FConsultaParcelaFinanceiro/`: filtros do legado (ação, situação, seleção por data de emissão) e as colunas que a API já devolve (filial, id/parcela, tipo, situação, vencimento, valor, pendente, entidade, complemento) + Detalhar (abre o documento). **Pendência E11 (decisão do usuário):** *Atr.*, *Item fin.* e *Total* vêm do `SelecaoDocumento` (E11) — não são calculados no frontend.
+- **Decisões da execução (2026-12-25, spec v1.0 aprovada):**
+  - **Backend (DÚVIDA-FC1):** o texto da tarefa dizia que a API já devolvia tipo, entidade e complemento — não devolvia. `FiltroParcelaDto` ganhou `pagarReceber`, `emissaoDe/Ate` (dia inteiro) e `numeroDocumento` (contém); `DocumentoParcelaListaDto` ganhou `complemento`, `valorPendente` (CALC-E4-13 no servidor), `siglaTipoDocumento` e `nomeEntidade`, lidos só para os ids da página (nova `ObterSiglasTiposDocumentoAsync`). Página vazia não consulta nomes. 3 testes de serviço + 1 BancoReal.
+  - **Busca rápida e conversão (FC2/FC3):** só o número do documento; Id/nosso número/código de barras/autorização, forma de cobrança e a conversão pelo índice ficam para o E11, com *Atr.*, *Item fin.* e *Total*.
+  - **Detalhar (FC4):** diálogo só leitura com a `DocumentoConsulta` (E4-T09a1), por botão ou duplo clique.
+  - **Rota:** rotina 413 (`RotaWeb` NULL) → `/financeiro/consultaparcelafinanceiro` pelo `MenuService.FormatRota`; registrada no `AppShell`.
+  - **Refator mínimo:** `porId`/`buscarEntidades` saíram do `DocumentoEdicaoForm.tsx` para `FDocumento/buscas.ts`, para a pesquisa reusar a busca de entidade por ação.
 - **Pronto quando:** `npm run build` + `npm test` verdes.
 - **Branch:** `feat/mod-05-e4-frontend-consulta` · **Commit:** `feat(mod-05): consulta de parcelas React (E4-T09b)` · **Depende de:** E4-T09a
 

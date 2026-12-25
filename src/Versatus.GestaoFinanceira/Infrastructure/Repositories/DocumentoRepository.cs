@@ -323,7 +323,7 @@ public class DocumentoRepository(GestaoFinanceiraDbContext context, GestaoFinanc
         var consulta = from p in ReadContext.DocumentoParcelas
                        join d in ReadContext.Documentos on new { p.IdDocumento, p.IdFilial } equals new { d.IdDocumento, d.IdFilial }
                        where p.IdFilial == idFilial
-                       select new { p, d.NumeroDocumento, d.IdEntidade, d.PagarReceber };
+                       select new { p, d.NumeroDocumento, d.IdEntidade, d.PagarReceber, d.IdTipoDocumento, d.DataEmissao };
 
         if (filtro.IdEntidade is { } entidade)
             consulta = consulta.Where(x => x.IdEntidade == entidade);
@@ -337,12 +337,24 @@ public class DocumentoRepository(GestaoFinanceiraDbContext context, GestaoFinanc
             consulta = consulta.Where(x => x.p.DataVencimento < ate.Date.AddDays(1));
         if (filtro.Boleto is { } boleto)
             consulta = consulta.Where(x => x.p.Boleto == boleto);
+        // E4-T09b — SelecaoDocumento.AdicionarFiltros: ação, emissão (PropriedadeDataFiltro) e número do documento.
+        if (filtro.PagarReceber is { } pagarReceber)
+            consulta = consulta.Where(x => x.PagarReceber == pagarReceber);
+        if (filtro.EmissaoDe is { } emissaoDe)
+            consulta = consulta.Where(x => x.DataEmissao >= emissaoDe.Date);
+        if (filtro.EmissaoAte is { } emissaoAte)
+            consulta = consulta.Where(x => x.DataEmissao < emissaoAte.Date.AddDays(1));
+        if (!string.IsNullOrWhiteSpace(filtro.NumeroDocumento))
+        {
+            var numero = filtro.NumeroDocumento.Trim();
+            consulta = consulta.Where(x => x.NumeroDocumento != null && x.NumeroDocumento.Contains(numero));
+        }
 
         var linhas = await consulta
             .OrderBy(x => x.p.DataVencimento).ThenBy(x => x.p.IdDocumento).ThenBy(x => x.p.NumeroParcela)
             .ToListAsync(cancellationToken);
 
-        return [.. linhas.Select(x => new ParcelaComDocumento(x.p, x.NumeroDocumento, x.IdEntidade, x.PagarReceber))];
+        return [.. linhas.Select(x => new ParcelaComDocumento(x.p, x.NumeroDocumento, x.IdEntidade, x.PagarReceber, x.IdTipoDocumento))];
     }
 
     public Task<DocumentoParcela?> ObterParcelaAsync(int idFilial, int idDocumentoParcela, CancellationToken cancellationToken = default)

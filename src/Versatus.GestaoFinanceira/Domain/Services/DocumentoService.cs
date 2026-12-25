@@ -1,4 +1,5 @@
 using Versatus.Framework.Context;
+using Versatus.GestaoFinanceira.Application.Bases;
 using Versatus.Framework.Pagination;
 using Versatus.GestaoFinanceira.Domain.Documentos;
 using Versatus.GestaoFinanceira.Domain.DTOs;
@@ -53,10 +54,25 @@ public class DocumentoService(IDocumentoRepository repository, IContextoExecucao
         ArgumentNullException.ThrowIfNull(filtro);
 
         var todas = await repository.ListarParcelasAsync(contexto.IdFilial, filtro, cancellationToken);
-        return Paginar(todas, filtro.Page, filtro.Limit, x => new DocumentoParcelaListaDto(
+        var pagina = Paginar(todas, filtro.Page, filtro.Limit, x => x);
+        if (pagina.Items.Count == 0)
+            return new PagedResult<DocumentoParcelaListaDto>([], pagina.Total);
+
+        // E4-T09b (DÚVIDA-FC1): sigla do tipo e nome da entidade, só para os ids da página.
+        var siglas = (await nomes.ObterSiglasTiposDocumentoAsync([.. pagina.Items.Select(x => x.IdTipoDocumento).Distinct()], cancellationToken))
+            .ToDictionary(x => x.Id, x => x.Descricao);
+        var entidades = (await nomes.ObterNomesEntidadesAsync([.. pagina.Items.Select(x => x.IdEntidade).Distinct()], cancellationToken))
+            .ToDictionary(x => x.Id, x => x.Descricao);
+
+        return new PagedResult<DocumentoParcelaListaDto>([.. pagina.Items.Select(x => new DocumentoParcelaListaDto(
             x.Parcela.IdDocumentoParcela, x.Parcela.IdFilial, x.Parcela.IdDocumento, x.NumeroDocumento, x.IdEntidade, x.PagarReceber,
             x.Parcela.NumeroParcela, x.Parcela.IdSituacao, x.Parcela.IdPortador, x.Parcela.DataVencimento, x.Parcela.Valor,
-            x.Parcela.ValorLiquidado, x.Parcela.ValorCancelado, x.Parcela.Boleto));
+            x.Parcela.ValorLiquidado, x.Parcela.ValorCancelado, x.Parcela.Boleto,
+            x.Parcela.Complemento,
+            // CALC-E4-13 — DocumentoParcela.ValorPendente (sem conversão de índice: DÚVIDA-FC3, pendência E11).
+            CalculoDocumentoFinanceiro.ValorPendente(x.Parcela.Valor, x.Parcela.ValorLiquidado ?? 0m, x.Parcela.ValorCancelado ?? 0m,
+                x.Parcela.ValorRevertido ?? 0m),
+            siglas.GetValueOrDefault(x.IdTipoDocumento), entidades.GetValueOrDefault(x.IdEntidade)))], pagina.Total);
     }
 
     public async Task<DocumentoParcelaDto?> ObterParcelaAsync(int idFilial, int idDocumentoParcela, CancellationToken cancellationToken = default)

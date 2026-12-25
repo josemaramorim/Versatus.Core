@@ -100,4 +100,4 @@ public interface IDocumentoRepository : IRepositorio<Documento>
 
 /// <summary>Parcela com os dados do documento usados na grade.</summary>
 public sealed record ParcelaComDocumento(DocumentoParcela Parcela, string? NumeroDocumento, int IdEntidade,
-    SharedKernel.Enums.PagarReceberTipo PagarReceber);
+    SharedKernel.Enums.PagarReceberTipo PagarReceber, int IdTipoDocumento = 0);

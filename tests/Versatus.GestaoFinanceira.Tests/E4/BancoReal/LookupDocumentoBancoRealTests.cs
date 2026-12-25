@@ -80,4 +80,12 @@ public sealed class LookupDocumentoBancoRealTests : IDisposable
         operacoes.Should().ContainSingle().Which.Id.Should().Be(9);
         operacoes[0].Descricao.Should().NotBeNullOrWhiteSpace();
     }
+
+    [Fact]
+    public async Task SiglasDosTiposDeDocumento_SoOsIdsPedidos()
+    {
+        var siglas = await _consulta.ObterSiglasTiposDocumentoAsync([9, 999_999]);
+
+        siglas.Should().ContainSingle().Which.Id.Should().Be(9);
+    }
 }
