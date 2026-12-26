@@ -217,3 +217,11 @@ movimentos (OP-E5-13 · CALC-E5-08).
   `EditarCaixaBancoDominioPeriodo`) e `FRecalculoSaldoFinanceiro`.
 - **E6:** `VAL-E1-08..10` (`OperacaoDocumentoBase`, liquidação) continuam com o E6; o E5 só entrega o serviço
   de formas que a liquidação consome.
+- **Distribuição de formas (fora do MOD-05):** a cópia de uma forma já distribuída (`Assimilar(IDistFormaPagto)` e os
+  construtores `FormaMovInfo*(IDistFormaPagto)`, que vêm da distribuição de formas da venda/OS do faturamento) fica para o
+  módulo que migrar a distribuição (decisão do usuário, 2026-12-26). A E5-T04c1 faz só a montagem pelo cadastro; os modelos
+  já têm os campos que a cópia preenche (parcelas, bandeira, autorização, instituição, cheques, conta do PIX).
+- **Caminhos que lançam exceção no legado (E5-T04c1):** sem a linha da forma na filial (`FormaPagamentoFilial` nulo), a
+  montagem do cartão, do PIX e do depósito com `ReceberDadosFilial` lança `NullReferenceException`; o Info do cheque sem
+  banco também lança. O novo segue sem o dado (instituição nula, conta 0, descrição do banco vazia). No banco de dev só os
+  cartões têm `RECEBERDADOSFILIAL = 1`, e os dois têm a linha na filial 1.
