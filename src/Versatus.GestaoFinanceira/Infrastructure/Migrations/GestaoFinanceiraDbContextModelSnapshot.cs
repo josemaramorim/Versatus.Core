@@ -1825,6 +1825,305 @@ namespace Versatus.GestaoFinanceira.Infrastructure.Migrations
                     b.ToView("VWRESUMODOMINIOPERIODOFORMAPAGTO", (string)null);
                 });
 
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.ItensFinanceiros.ItemFinanceiro", b =>
+                {
+                    b.Property<int>("IdItemFinanceiro")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINITEMFINANCEIRO");
+
+                    b.Property<short?>("AplicarComissao")
+                        .HasColumnType("smallint")
+                        .HasColumnName("APLICARCOMISSAO");
+
+                    b.Property<short>("Ativo")
+                        .HasColumnType("smallint")
+                        .HasColumnName("ATIVO");
+
+                    b.Property<short>("Composto")
+                        .HasColumnType("smallint")
+                        .HasColumnName("COMPOSTO");
+
+                    b.Property<short>("ConsideraDiasCalculo")
+                        .HasColumnType("smallint")
+                        .HasColumnName("CONSIDERADIASCALCULO");
+
+                    b.Property<DateTime?>("DataAlteracao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("DATAALTERACAO");
+
+                    b.Property<DateTime?>("DataInclusao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("DATAINCLUSAO");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("DESCRICAO");
+
+                    b.Property<int?>("Dias")
+                        .HasColumnType("int")
+                        .HasColumnName("DIAS");
+
+                    b.Property<DateTime?>("HoraAlteracao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("HORAALTERACAO");
+
+                    b.Property<DateTime?>("HoraInclusao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("HORAINCLUSAO");
+
+                    b.Property<int>("IdAplicacao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDAPLICACAO");
+
+                    b.Property<int>("IdAplicar")
+                        .HasColumnType("int")
+                        .HasColumnName("IDAPLICAR");
+
+                    b.Property<int>("IdCalculo")
+                        .HasColumnType("int")
+                        .HasColumnName("IDCALCULO");
+
+                    b.Property<int?>("IdIndiceEconomico")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOINDICEECONOMICO");
+
+                    b.Property<int>("IdNatureza")
+                        .HasColumnType("int")
+                        .HasColumnName("IDNATUREZA");
+
+                    b.Property<int?>("IdOperacao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOOPERACAO");
+
+                    b.Property<int?>("IdUsuarioAlteracao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOUSUARIOALTERACAO");
+
+                    b.Property<int?>("IdUsuarioInclusao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOUSUARIOINCLUSAO");
+
+                    b.Property<short>("Padrao")
+                        .HasColumnType("smallint")
+                        .HasColumnName("PADRAO");
+
+                    b.Property<decimal?>("ValorColuna")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VALOR");
+
+                    b.HasKey("IdItemFinanceiro");
+
+                    b.ToTable("FINITEMFINANCEIRO", (string)null);
+                });
+
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.ItensFinanceiros.ItemFinanceiroOperacao", b =>
+                {
+                    b.Property<int>("IdOperacao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOOPERACAO");
+
+                    b.Property<int>("IdFilial")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOFILIAL");
+
+                    b.Property<int>("IdItemFinanceiro")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINITEMFINANCEIRO");
+
+                    b.Property<DateTime?>("DataAlteracao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("DATAALTERACAO");
+
+                    b.Property<DateTime?>("DataInclusao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("DATAINCLUSAO");
+
+                    b.Property<DateTime?>("HoraAlteracao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("HORAALTERACAO");
+
+                    b.Property<DateTime?>("HoraInclusao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("HORAINCLUSAO");
+
+                    b.Property<int?>("IdClasse")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINCLASSE");
+
+                    b.Property<int?>("IdHistoricoPadrao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOHISTORICOPADRAO");
+
+                    b.Property<int?>("IdUsuarioAlteracao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOUSUARIOALTERACAO");
+
+                    b.Property<int?>("IdUsuarioInclusao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOUSUARIOINCLUSAO");
+
+                    b.HasKey("IdOperacao", "IdFilial", "IdItemFinanceiro");
+
+                    b.HasIndex("IdItemFinanceiro");
+
+                    b.HasIndex("IdOperacao", "IdFilial", "IdItemFinanceiro", "IdClasse")
+                        .IsUnique()
+                        .HasDatabaseName("IDX_FINITEMFINANCEIROOPERACAO1")
+                        .HasFilter("[IDFINCLASSE] IS NOT NULL");
+
+                    b.ToTable("FINITEMFINANCEIROOPERACAO", (string)null);
+                });
+
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Movimentos.MovimentoFinanceiro", b =>
+                {
+                    b.Property<int>("IdMovimentoFinanceiro")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINMOVIMENTO");
+
+                    b.Property<int>("IdFilial")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOFILIAL");
+
+                    b.Property<short>("Conciliado")
+                        .HasColumnType("smallint")
+                        .HasColumnName("CONCILIADO");
+
+                    b.Property<DateTime?>("DataConciliacao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("DATACONCILIACAO");
+
+                    b.Property<DateTime?>("DataDesconciliacao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("DATADESCONCILIACAO");
+
+                    b.Property<DateTime?>("DataEfetivacaoConciliacao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("DATAEFETIVACAOCONCILIACAO");
+
+                    b.Property<DateTime?>("DataInclusao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("DATAINCLUSAO");
+
+                    b.Property<DateTime>("DataMovimento")
+                        .HasColumnType("datetime")
+                        .HasColumnName("DATAMOVIMENTO");
+
+                    b.Property<string>("Documento")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("DOCUMENTO");
+
+                    b.Property<short>("ExtratoAutomatico")
+                        .HasColumnType("smallint")
+                        .HasColumnName("EXTRATOAUTOMATICO");
+
+                    b.Property<string>("Historico")
+                        .IsUnicode(false)
+                        .HasColumnType("text")
+                        .HasColumnName("HISTORICO");
+
+                    b.Property<DateTime?>("HoraDesconciliacao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("HORADESCONCILIACAO");
+
+                    b.Property<DateTime?>("HoraEfetivacaoConciliacao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("HORAEFETIVACAOCONCILIACAO");
+
+                    b.Property<DateTime?>("HoraInclusao")
+                        .HasColumnType("datetime")
+                        .HasColumnName("HORAINCLUSAO");
+
+                    b.Property<int>("IdCaixaBanco")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINCAIXABANCO");
+
+                    b.Property<int?>("IdDominioPeriodo")
+                        .HasColumnType("int")
+                        .HasColumnName("IDFINDOMINIOPERIODO");
+
+                    b.Property<int?>("IdEntidade")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOENTIDADE");
+
+                    b.Property<int>("IdNatureza")
+                        .HasColumnType("int")
+                        .HasColumnName("IDNATUREZA");
+
+                    b.Property<int?>("IdNaturezaEntidade")
+                        .HasColumnType("int")
+                        .HasColumnName("IDNATUREZAMOVTOENTIDADE");
+
+                    b.Property<int>("IdOperacao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOOPERACAO");
+
+                    b.Property<int?>("IdOrigem")
+                        .HasColumnType("int")
+                        .HasColumnName("IDORIGEM");
+
+                    b.Property<int?>("IdOrigemTransacao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDORIGEMTRANSACAO");
+
+                    b.Property<int?>("IdProcessoOrigem")
+                        .HasColumnType("int")
+                        .HasColumnName("IDPROCESSOORIGEM");
+
+                    b.Property<int?>("IdProcessoOrigemTransacao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDPROCESSOORIGEMTRANSACAO");
+
+                    b.Property<int>("IdSituacao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDSITUACAO");
+
+                    b.Property<int?>("IdUsuarioDesconciliacao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOUSUARIODESCONCILIACAO");
+
+                    b.Property<int?>("IdUsuarioEfetivacaoConciliacao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOUSUARIOEFETIVACAOCONCILIACAO");
+
+                    b.Property<int?>("IdUsuarioInclusao")
+                        .HasColumnType("int")
+                        .HasColumnName("IDGLOUSUARIOINCLUSAO");
+
+                    b.Property<short>("LancaMovtoEntidade")
+                        .HasColumnType("smallint")
+                        .HasColumnName("LANCAMOVTOENTIDADE");
+
+                    b.Property<int?>("TipoEntidade")
+                        .HasColumnType("int")
+                        .HasColumnName("IDTIPOENTIDADE");
+
+                    b.Property<decimal>("Valor")
+                        .HasPrecision(23, 8)
+                        .HasColumnType("decimal(23,8)")
+                        .HasColumnName("VALOR");
+
+                    b.HasKey("IdMovimentoFinanceiro", "IdFilial");
+
+                    b.HasIndex("IdFilial", "IdProcessoOrigem", "IdOrigem", "IdMovimentoFinanceiro")
+                        .HasDatabaseName("IDX_FINMOVIMENTO02");
+
+                    b.HasIndex("IdFilial", "DataMovimento", "IdCaixaBanco", "IdEntidade", "IdMovimentoFinanceiro")
+                        .HasDatabaseName("IDX_FINMOVIMENTO01");
+
+                    b.ToTable("FINMOVIMENTO", null, t =>
+                        {
+                            t.HasTrigger("TRGFINMOVIMENTOSALDOCAIXABANCO");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
             modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Bancos.CaixaBancoUsuario", b =>
                 {
                     b.HasOne("Versatus.GestaoFinanceira.Domain.Bancos.CaixaBanco", null)
@@ -2032,6 +2331,15 @@ namespace Versatus.GestaoFinanceira.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.ItensFinanceiros.ItemFinanceiroOperacao", b =>
+                {
+                    b.HasOne("Versatus.GestaoFinanceira.Domain.ItensFinanceiros.ItemFinanceiro", null)
+                        .WithMany("Operacoes")
+                        .HasForeignKey("IdItemFinanceiro")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Bancos.CaixaBanco", b =>
                 {
                     b.Navigation("Usuarios");
@@ -2075,6 +2383,11 @@ namespace Versatus.GestaoFinanceira.Infrastructure.Migrations
             modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.Dominio.DominioPeriodo", b =>
                 {
                     b.Navigation("Fechamentos");
+                });
+
+            modelBuilder.Entity("Versatus.GestaoFinanceira.Domain.ItensFinanceiros.ItemFinanceiro", b =>
+                {
+                    b.Navigation("Operacoes");
                 });
 #pragma warning restore 612, 618
         }
