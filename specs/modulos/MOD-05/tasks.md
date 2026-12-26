@@ -448,6 +448,7 @@
 - **Cria:** `analysis/E5-item-rateio.md`, `matriz-rtv.md#E5-item-rateio`, `matriz-rot.md#E5-item-rateio`, `golden/CALC-E5-rateio.md`.
 - **Cobre:** RN-05-004, RN-05-005, RN-05-020.
 - **Branch:** `feat/mod-05-e5-analise-item-rateio` · **Commit:** `docs(mod-05): análise de item financeiro e rateio (E5-T01b)` · **Depende de:** E5-T01a
+- **Concluída (2026-12-25):** `VAL-E5-51..62`, `OP-E5-25..38`, `CALC-E5-12..23`; Q10–Q16 e DÚVIDA-E5-6..9 em `analysis/E5-item-rateio.md`. `VAL-E1-11` ganha o `[Fact]` na E5-T04; a aplicação do item (OP-E5-28..31, CALC-E5-12..18) é consumida pelo E6; rateio (OP-E5-32..35, 38) = porta pendente (D2); motor do saldo do rateio a decidir no gate (DÚVIDA-E5-8). Sem veredito (gate ao fim da T01c).
 
 ### E5-T01c · Análise das operações das telas do caixa/banco · tipo: analysis
 - **Objetivo:** `legacy-operation-audit` das telas `FTransferenciaContas` (8 ações, 2 movimentos numa transação), `FConciliacaoBancaria` (conciliação em lote + data de bloqueio `"conciliação"`), `FMovimentoCaixaBanco` (lançamento manual, confirmação de `ValidarValorMovto`) e `FRecalculoSaldoFinanceiro`. Separa as regras do servidor (`VAL`/`OP`) do que é só de tela (E5-T09). Ao final, `/analyze MOD-05 --epico E5`.

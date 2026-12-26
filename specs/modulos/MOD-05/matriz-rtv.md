@@ -328,3 +328,31 @@ preservados (Q1–Q9) e DÚVIDA-E5-1..5: `analysis/E5-movimento.md`. Consumidas 
 > **VAL-xx#E5-movimento = 50** (2 consumidas do E3, 1 = VAL-E4-42). Cobertura planejada: **E5-T04** — 1 `[Fact]` por
 > `VAL-E5-01..50` (VAL-E5-20 com a porta pendente; VAL-E5-29 com um callback de teste; VAL-E5-47/49 depois da decisão
 > das DÚVIDA-E5-1/2). Sem veredito: o gate `/analyze MOD-05 --epico E5` roda ao fim da **E5-T01c**.
+
+## `#E5-item-rateio` — Item financeiro, aplicação do item e rateio do movimento (E5-T01b)
+
+**Classes auditadas:** `ItemFinanceiro` (529) · `ItemFinanceiroOperacao` (428) + `Lista` (58) · `aplicacaoitemfin` (434)
++ `lista` (346) · `aplicacaoitemfingeral` (290) + `lista` (214) · `AplicacaoItemFinReversao` (144) ·
+`ContraPartidaRateioDoctoFinanceiro` (296) · `ManutencaoRateioFinanceiro` (408) · `MovtoFinanceiroRateio` (384) ·
+`SaldoRateioHelper` (1041) · tela `FItemFinanceiro` (avisos). Detalhes, mapa das colunas, comportamentos preservados
+(Q10–Q16) e DÚVIDA-E5-6..9: `analysis/E5-item-rateio.md`. Consumidas sem duplicar: `VAL-E1-11` (item × operação) e
+`VAL-E1-12` (faixa da base) — o `[Fact]` de `VAL-E1-11` fica na **E5-T04**.
+
+| ID | Origem legada | Camada / Classe | Regra / Condição | Mensagem legada | Destino backend | Destino frontend | Cobre |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **VAL-E5-51** | `ItemFinanceiro.cs:Validate` (90) | Domínio | Depois de `base.Validate()`: `Valor == 0` com `Padrao` marcado. | *"Ao MARCAR a opção 'Padrão', deve ser informado valor."* | serviço do item → `Result.Fail` | `schema` (refine) | RN-05-020 |
+| **VAL-E5-52** | `ItemFinanceiro.cs:Validate` (96) | Domínio | `Valor == 0` com cálculo diferente de `Somar` e `Subtrair`. `{0}` = rótulo do cálculo. | *"Para o tipo de cálculo '{0}', deve ser informado valor."* | `Result.Fail` | `schema` (refine) | RN-05-020 |
+| **VAL-E5-53** | `ItemFinanceiro.cs:Validate` (103) | Domínio | Cálculo `Somar`/`Subtrair` com aplicação `ValorCalculado`. `{1}` = rótulo da aplicação. | *"Para o tipo de cálculo '{0}', deve ser informado o tipo aplicação DIFERENTE de ({1})."* | `Result.Fail` | `schema` (refine) | RN-05-020 |
+| **VAL-E5-54** | `ItemFinanceiro.cs:Valor.set` (313) | Domínio | Cálculo `PercentualSomar`/`PercentualSubtrair`: valor entre 0 e 100. | `ValorForaFaixa` (texto do E4: `MsgValorForaFaixa`, DÚVIDA-E5-9) | `Result.Fail` | `z.number().min(0).max(100)` condicional | RN-05-020 |
+| **VAL-E5-55** | `ItemFinanceiroOperacao.cs:Validate` (70) | Domínio / Parâmetro | Com `UsaClasse` ligado, a operação do item exige classe. | *"Deve ser informada a classe para a disponibilidade do item financeiro."* | `Result.Fail` (`IParametroRepository`) | `required` condicional | RN-05-020 |
+| **VAL-E5-56** | `ItemFinanceiroOperacao.cs:ValidarOperacaoUnica` (104) | Domínio / Lista | Operação repetida na lista do item. | *"Esta operação já foi informada."* | `Result.Fail` | `schema` (itens únicos) | RN-05-020 |
+| **VAL-E5-57** | `ItemFinanceiroOperacao.cs:IdOperacao.set` (160) | Domínio | Operação de uma linha já gravada não muda. | *"NÃO é permitido alterar operação após ter sido salvo."* | `Result.Fail` | campo só leitura na linha gravada | RN-05-020 |
+| **VAL-E5-58** | `aplicacaoitemfin.cs:ValidarItemUnico` (99) | Domínio / Lista | Item financeiro repetido na parcela da liquidação. | *"Este item financeiro já foi informado."* | serviço de aplicação (E6) → `Result.Fail` | mensagem da API | RN-05-004, RN-05-005 |
+| **VAL-E5-59** | `aplicacaoitemfin.cs:IdItemFinanceiro.set` | Domínio | Item de uma aplicação já gravada não muda. | *"NÃO é permitido alterar item financeiro após ter sido salvo."* | `Result.Fail` | campo só leitura | RN-05-004 |
+| **VAL-E5-60** | `aplicacaoitemfingeral.cs:ValidarItemUnico` | Domínio / Lista | Item financeiro repetido entre os itens gerais da liquidação. | *"Este item financeiro já foi informado."* | `Result.Fail` | mensagem da API | RN-05-004, RN-05-005 |
+| **VAL-E5-61** | `aplicacaoitemfingeral.cs:IdItemFinanceiro.set` | Domínio | Item geral já gravado não muda. | *"NÃO é permitido alterar item financeiro após ter sido salvo."* | `Result.Fail` | campo só leitura | RN-05-004 |
+| **VAL-E5-62** | `FItemFinanceiro.cs:EmitirAviso` (635) | Tela (não bloqueante) | Avisos acumulados: Somar/Subtrair sem padrão e valor 0; cálculo de soma com natureza Devedora; cálculo de subtração com natureza Credora. | *"Para o tipo de cálculo '{0}', é aconselhável informar o valor."* · *"… é aconselhável que a natureza seja CREDORA."* · *"… é aconselhável que a natureza seja DEVEDORA."* | — | aviso informativo (E5-T09) | RN-05-020 |
+
+> **VAL-xx#E5-item-rateio = 12** (VAL-E5-62 só de tela). Cobertura planejada: **E5-T04** — 1 `[Fact]` por
+> `VAL-E5-51..57` e por `VAL-E1-11`; **E6** — `VAL-E5-58..61` no serviço de aplicação; **E5-T09** — `VAL-E5-62` em
+> `schema.test.ts`. Sem veredito: o gate `/analyze MOD-05 --epico E5` roda ao fim da **E5-T01c**.

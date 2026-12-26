@@ -369,3 +369,50 @@ Fichas e casos planejados: `golden/CALC-E5-mov.md`.
 > 19..24` (serviços); **E5-T05** (`parity`) — `CALC-E5-01..11` com golden `origem=legado`; **E5-T06** — `OP-E5-01..04,
 > 07, 09..18` (integração + rollback; `OP-E5-14` com teste `BancoReal`). Sem veredito: o gate
 > `/analyze MOD-05 --epico E5` roda ao fim da **E5-T01c**.
+
+## `#E5-item-rateio` — Item financeiro, aplicação do item e rateio do movimento (E5-T01b)
+
+Detalhes, dependências (§4), comportamentos preservados (Q10–Q16) e DÚVIDA-E5-6..9: `analysis/E5-item-rateio.md`.
+Referenciadas: `OP-E1-05` (`AtualizarRateio` da liquidação — continua no **E6**, sobre a porta de rateio) e
+`CALC-E1-01..06` (`CalcularItem` da base). Rateio do MOD-02 = porta pendente (D2).
+
+### Operações / persistência orquestrada
+
+| ID | Origem legada | Tipo | Ordem de persistência / efeitos | Rollback | Destino no novo sistema | Cobre |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **OP-E5-25** | `ItemFinanceiro.cs:OnBeforeExecutarPersistir` (118) + persistência da base | Inclusão / alteração | `Validate` (base E1 → VAL-E5-51..53) → auditoria (inclusão no novo, alteração no persistido) → sequencial global `IdItemFinanceiro` no novo → `INSERT/UPDATE FINITEMFINANCEIRO` → lista `ItensOperacao` (OP-E5-27). | transação única | `ItemFinanceiroService` + handler de cadastro (E5-T04/T06) | RN-05-020 |
+| **OP-E5-26** | `ItemFinanceiro` — exclusão (base `ObjectGenerator`) | Exclusão | apaga as operações do item e o item; FKs de documentos e liquidações recusam pelo banco. | transação única | handler de exclusão; FK traduzida em mensagem | RN-05-020 |
+| **OP-E5-27** | `ItemFinanceiroOperacao.cs:OnBeforeExecutarPersistir` + `ItemFinanceiroOperacaoLista` | Filha do item | VAL-E5-55..57 → filial do ambiente → auditoria → `INSERT/UPDATE/DELETE FINITEMFINANCEIROOPERACAO` (PK item + filial + operação). `IdClasse` passa por `RetornarValorValido` (porta de classe). | a do item | coleção da entidade do item | RN-05-020 |
+| **OP-E5-28** | `aplicacaoitemfin.cs:IdItemFinanceiro.set` → `CarregarDoctoItemFinanceiro` | Carga em memória | VAL-E5-59 → VAL-E5-58 → copia `IdAplicar`, `IdAplicacao`, `Dias`, `Valor`, `AplicarComissao` do cadastro. | — | serviço de aplicação (**E6**) | RN-05-004 |
+| **OP-E5-29** | `aplicacaoitemfinlista.cs:Add` | Inclusão em memória | documento a pagar → `AplicarComissao = false` (Q16); valor calculado ≠ 0 → `ValorItem` ou `Valor`. | — | serviço de aplicação (E6) | RN-05-004, RN-05-005 |
+| **OP-E5-30** | `aplicacaoitemfinlista.cs:ReverItensAplicados` (275) | Recálculo em memória | move os itens que deixam de se aplicar (vencimento × liquidação) para `ItensNaoAplicados` e devolve os que voltam a se aplicar. | — | serviço de aplicação (E6) | RN-05-004 |
+| **OP-E5-31** | `aplicacaoitemfingerallista.cs:Add` / `InserirItemDocumentos` / `AtualizarItens` | Distribuição em memória | item geral → acrescentado a cada seleção de documento que não o tem; `AtualizarItens` reconstrói os gerais a partir das parcelas (`IdFilialOrigem` do documento). | — | serviço de aplicação (E6) | RN-05-004, RN-05-005 |
+| **OP-E5-32** | `ManutencaoRateioFinanceiro.cs:ExecutarPersistir` | Inclusão / alteração | defaults (Financeiro, Credora, Econômico) → auditoria de inclusão no novo e de alteração **sempre** → `GLOMANUTENCAORATEIO` → itens de rateio pela base `ManutencaoRateio` (MOD-02). | transação única | **porta de rateio pendente** (D2) | RN-05-004 |
+| **OP-E5-33** | `MovtoFinanceiroRateio.cs:ExecutarPersistir` (62) | Inclusão de item de rateio | `PermitePersistirRateio` (origem do movimento/cheque = origem do rateio; sem rateio → sim) → `SetHistorico` → `INSERT FINMOVIMENTORATEIO` (sequencial por filial `"MovimentoRateio"`) → saldo do rateio só para item **novo** (Q10), salvo `DesativaCalculoSaldo` (OP-E5-36). | a do chamador | porta de rateio pendente (D2) + motor de saldo | RN-05-004 |
+| **OP-E5-34** | `MovtoFinanceiroRateio.cs:ExecutarExcluir` | Exclusão de item de rateio | subtrai o saldo (OP-E5-36 com sinais invertidos) → `DELETE FINMOVIMENTORATEIO`. | a do chamador | idem | RN-05-004 |
+| **OP-E5-35** | `MovtoFinanceiroRateio.cs:Assimilar` (331) | Montagem do item | histórico, regime e natureza conforme o `DadosRateio` (movimento, documento, cancelamento de distribuição, devolução/estorno, cheques, adiantamento e acerto → natureza devedora do item; liquidação/estorno → lista de históricos; manutenção → natureza dela; reversão; contrapartida). | — | porta de rateio pendente | RN-05-004 |
+| **OP-E5-36** | `SaldoRateioHelper.cs:GetObjetoIds` (492) + motor `Saldo/*` | Saldo incremental | só situação Normal → linhas afetadas pela combinação das dimensões (tabela da análise §3.6; Q11, Q12) → `UPDATE` da linha da data (CALC-E5-19) e do saldo anterior das datas seguintes (CALC-E5-20) → linha nova a partir da anterior quando falta (CALC-E5-21) → saldo "geral" em `FINCLASSE`/`GLOCENTROCUSTO`/`GLOPROJETO`. | a do chamador | motor de saldo do E5 (DÚVIDA-E5-8) | RN-05-004 |
+| **OP-E5-37** | `SaldoRateioHelper.cs:ReiniciarSaldo` + `ExecutarRecalculoSaldoRateio` + `UpdateSaldoAnteriorRateio` (673) | Recálculo completo | `DELETE FINSALDORATEIO` da filial e zera o saldo das três tabelas → `INSERT … SELECT` por ramo de parâmetros com `UNION` (Q13; DÚVIDA-E5-6) → saldo anterior por data → saldo das três tabelas = última linha. `CommandTimeout = 4000`. | transação única | handler de recálculo (E5-T06), SQL compatível com SQL Server 2008 | RN-05-004 |
+| **OP-E5-38** | `ContraPartidaRateioDoctoFinanceiro.cs:Processar` (259) | Contrapartida (cartão) | percentual da forma (CALC-E5-23) → contrapartida do rateio da liquidação (percentual × 100, sem excluir o existente) → contrapartida das parcelas → `Documento` assimilado da forma → atualiza o rateio → grava. | a da liquidação | **E6/E7**, porta de rateio pendente | RN-05-004, RN-05-005 |
+
+### Fórmulas — golden tests de paridade (`CALC-xx#E5-item-rateio`, tarefa `E5-T05` / `legacy-calc-parity`)
+
+| ID | Origem legada | Fórmula exata | Cobre |
+| :--- | :--- | :--- | :--- |
+| **CALC-E5-12** | `aplicacaoitemfin.cs:RetornarValorBaseItemFinanceiro` (83) | `ValorParcelado` e cálculo `Somar`/`Subtrair` → `Arredondar((LiquidacaoDocumento.Valor / ValorParceladoOriginalDocumento) * 100, 2)`; senão `Arredondar(LiquidacaoDocumento.Valor, 2)`. | RN-05-004 |
+| **CALC-E5-13** | `aplicacaoitemfin.cs:CalcularItemFinanceiro` (402) | Se `RecalcularItem` e o item se aplica (vencimento × liquidação) e `ValorBase ≠ 0`: `valorItemCalculo = Arredondar(CalcularItem(ValorBase, abs(vencimento − liquidação) dias, liquidação, item), 2)` (CALC-E1-01..06). | RN-05-004 |
+| **CALC-E5-14** | `aplicacaoitemfin.cs:ValorItem` | `get = Math.Abs(valorItemCalculo)`; `set`: desconto com valor > 0 → negativo; `Valor = 0`; `valorItemAlterado = true` (Q14). | RN-05-004 |
+| **CALC-E5-15** | `aplicacaoitemfinlista.cs:RetornarTotais` (54) | data base = `DataBaseCalculo` ou data do sistema; para cada item, base (`Valor`, `abs(acréscimo)`, `abs(desconto)`) → calcula → `ValorItemCalculo > 0` soma no acréscimo, senão no desconto. | RN-05-004 |
+| **CALC-E5-16** | `aplicacaoitemfinlista.cs:TotalItensFinanceiros` (157) | `Arredondar(Σ (Credora ? ValorItem : −ValorItem), 2)`. | RN-05-004 |
+| **CALC-E5-17** | `aplicacaoitemfingeral.cs:AplicarValorItem` (61) | novo 0 → todos 0; `dif = Arredondar(novo − valor, 2)`, `somar = dif ≥ 0`, `dif = abs(dif)`; por item (não o último): `p = valorItem == 0 ? sd.Valor / Documentos.ValorTotalBruto : valorItem / valor`, `pv = Arredondar(dif * p, 2)`; `difParcela = dif − difAplicada`; usa `difParcela` se último ou `pv > difParcela`, senão `pv`; soma/subtrai; para se `pv > difParcela`; `difAplicada += pv`. | RN-05-004, RN-05-005 |
+| **CALC-E5-18** | `aplicacaoitemfingerallista.cs:TotalItensFinanceirosComissao` | `Σ` dos itens com `AplicarComissao` (desconto −, senão +). | RN-05-004 |
+| **CALC-E5-19** | `SaldoRateioHelper.cs` — valores do item | geral: `Credora ? +Valor : −Valor` em `SaldoEconomico`/`SaldoFinanceiro` (regime); normal: `+Valor` em `TotalCredito/Debito` × `Economico/Financeiro` (natureza × regime); `Subtrair` inverte. | RN-05-004 |
+| **CALC-E5-20** | `SaldoRateioHelper.cs` — saldos anteriores | datas seguintes, só linhas normais: `SaldoAnterior{Economico/Financeiro} += Credora ? +Valor : −Valor`; `Subtrair` inverte. | RN-05-004 |
+| **CALC-E5-21** | `SaldoRateioHelper.cs:InsertSaldo` | linha nova: `SaldoAnteriorEconomico/Financeiro` = `SaldoEconomico/SaldoFinanceiro` da última linha anterior (CALC-E3-04), 0 sem linha anterior. | RN-05-004 |
+| **CALC-E5-22** | `SaldoRateioHelper.cs:GetRecalculoSaldoRateio` + `UpdateSaldoAnteriorRateio` | somas `CASE WHEN IDTIPOREGIME = 185/186 AND IDNATUREZA = 30 / <> 30` de `FINMOVIMENTORATEIO` (situação 288) por data e dimensões, ramos por parâmetro unidos com `UNION`; saldo anterior = `ISNULL(SUM(crédito − débito) das datas anteriores, 0)`; saldo da tabela = `TOP 1 (anterior + crédito − débito) ORDER BY DATASALDO DESC`. | RN-05-004 |
+| **CALC-E5-23** | `ContraPartidaRateioDoctoFinanceiro.cs:Processar` | `percentual = lefo.Valor / le.ValorTotal`; rateio da liquidação = `percentual × 100`; valor da parcela = `sd.ValorParcela × percentual`. | RN-05-004 |
+
+> **OP-xx#E5-item-rateio = 14**, **CALC-xx#E5-item-rateio = 12**. Cobertura planejada: **E5-T04/T06** — `OP-E5-25..27`
+> (cadastro do item); **E5-T05** — `CALC-E5-19..22` (se o gate aprovar o motor do rateio, DÚVIDA-E5-8); **E5-T06** —
+> `OP-E5-36, 37`; **E6** — `OP-E5-28..31`, `CALC-E5-12..18`; **E6/E7** — `OP-E5-38`, `CALC-E5-23`; porta pendente —
+> `OP-E5-32..35`. Sem veredito: o gate `/analyze MOD-05 --epico E5` roda ao fim da **E5-T01c**.
