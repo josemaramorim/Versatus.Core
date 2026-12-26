@@ -461,11 +461,14 @@
 - **Objetivo:** entidades com tabela: `MovimentoFinanceiro` (`FINMOVIMENTO`, + `MovtoFinanceiroCheque` especialização), `ItemFinanceiro` (`FINITEMFINANCEIRO`, global, sem filial) e `ItemFinanceiroOperacao` (`FINITEMFINANCEIROOPERACAO`); modelos transitórios (sem tabela): `formapagamentomov`, `FormaMovInfo*` (11 + `TrocoDinheiro`). `FINMOVIMENTORATEIO` e `GLOMANUTENCAORATEIO` ficam atrás da porta de rateio pendente (D2) e não são mapeadas aqui; `AplicacaoItemFin`(+Geral) e `ContraPartidaRateioDoctoFinanceiro` são modelos do **E6/E7** (gate E5, E5-A02).
 - **Cobre:** E5-T01a..c; mapas de colunas de `analysis/E5-movimento.md §2` e `analysis/E5-item-rateio.md §2`; RN-05-003, RN-05-006.
 - **Branch:** `feat/mod-05-e5-entidades` · **Commit:** `feat(mod-05): entidades e mappings E5 (E5-T02)` · **Depende de:** E5-T01c (gate E5 ✅); rateio do MOD-02 como porta pendente
+- **Decisões do usuário (2026-12-26):** (1) os modelos transitórios das formas (`formapagamentomov`, `FormaMovInfo*`, `TrocoDinheiro`) **movidos para a E5-T04**, junto com o serviço que os preenche e valida; (2) `BaselineE5` **antecipada da E5-T08** (mesmo motivo da E4-T03: o guarda `HasPendingModelChanges`); (3) `FINITEMFINANCEIRO.VALOR` aceita NULL e a base `ItemFinanceiroBase.Valor` é `decimal`: NULL é lido como 0, sem mudar a base.
+- **Concluída (2026-12-26):** `MovimentoFinanceiro` (31 colunas, trigger `TRGFINMOVIMENTOSALDOCAIXABANCO`, `IDX_FINMOVIMENTO01/02`), `ItemFinanceiro` (21) com o filho `ItemFinanceiroOperacao` (11, `IDX_FINITEMFINANCEIROOPERACAO1` único) e a `BaselineE5` vazia. `MovtoFinanceiroCheque` não vira entidade: é a mesma tabela, e a diferença é de comportamento (E5-T04/T06). VALOR do item: um conversor de valor (`convertsNulls`) passou no teste em memória, mas falhou no banco real ("Data is Null"); a coluna ficou mapeada numa propriedade privada `ItemFinanceiro.ValorColuna` (`decimal?`, NULL → 0; grava o `Valor`), e o modelo fica com a mesma nulidade do banco. Testes: `E5/MigrationBaselineE5Tests` (10) e `E5/BancoReal/ItemFinanceiroBancoRealTests` (2, com rollback).
 
 ### E5-T03 · DbSets E5 + mapeamento · tipo: dbcontext
 - **Cobre:** E5-T02. **Branch:** `feat/mod-05-e5-dbcontext` · **Commit:** `feat(mod-05): DbSets e mapeamento E5 (E5-T03)` · **Depende de:** E5-T02
 
 ### E5-T04 · `ItemFinanceiro` CRUD + serviços de forma (RTV) · tipo: service
+- **Cria também (vindo da E5-T02, decisão do usuário 2026-12-26):** os modelos transitórios das formas — `FormaPagamentoMov`, as 11 `FormaMovInfo*` e `TrocoDinheiro` (`analysis/E5-movimento.md §3.4`).
 - **Cobre:** `VAL-E5-01..57` e as de servidor de `#E5-telas` (`VAL-E5-63..66, 68..88, 90, 91, 95..100`); `VAL-E1-11` (`[Fact]` no validador do item); `VAL-E4-42` (validação das parcelas na forma de pagamento — `ParcelaBaseLista.GetValidacaoFormaPagamento`); `OP-E5-05, 06, 08, 19..27, 42` (serviços e consultas); decidir `DÚVIDA-E5-1/2` (troco) e `DÚVIDA-E5-11` (textos das travas). **Branch:** `feat/mod-05-e5-servicos` · **Commit:** `feat(mod-05): serviços E5 + RTV (E5-T04)` · **Depende de:** E5-T03
 
 ### E5-T05 · Cálculo/validação de saldo (paridade) · tipo: parity
@@ -484,6 +487,7 @@
 
 ### E5-T08 · Migration E5 · tipo: migration
 - **Branch:** `feat/mod-05-e5-migration` · **Commit:** `setup(mod-05): migration E5 (E5-T08)` · **Depende de:** E5-T03
+- **Nota (2026-12-26):** a `BaselineE5` foi antecipada para a E5-T02. Aqui só entra migration se as T03..T07 mudarem o modelo; senão a tarefa fecha só com o registro, como a E4-T10.
 
 ### E5-T09 · Telas do caixa/banco · tipo: frontend
 - **Objetivo:** `spec-generator` + `migrate-crud` das telas analisadas na E5-T01c (lançamento manual, transferência entre contas, conciliação bancária, recálculo do saldo): sugestões de conta e operação por ação, rótulos, travas de campo e confirmações que o legado faz só na tela. Pode ser dividida ao escrever as specs, como a E4-T09.
