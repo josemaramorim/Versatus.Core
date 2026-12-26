@@ -91,6 +91,22 @@ public class MovimentoFinanceiroService(
     /// <summary>Sem texto no legado (MovimentoFinanceiroUpdate atualiza pelo id) — mensagem nova.</summary>
     public const string MsgNaoEncontrado = "Movimento financeiro não encontrado.";
 
+    // Travas do lançamento manual (FMovimentoCaixaBanco.BinderEnableChanging 1548-1595): sem texto no legado (os campos
+    // só ficavam bloqueados) — mensagens novas, decisão do usuário (DÚVIDA-E5-11).
+    public const string MsgAlteracaoBloqueada =
+        "Este movimento não pode ser alterado: origem diferente de caixa/banco ou transferência entre filiais.";                // VAL-E5-95
+    public const string MsgAlteracaoSomenteCampos = "Somente histórico, documento e entidade podem ser alterados neste movimento."; // VAL-E5-95
+    public const string MsgAlteracaoEntidadeMovtoEntidade =
+        "A entidade não pode ser alterada em movimento que lança movimento de entidade.";                                       // VAL-E5-95
+    public const string MsgCaixaBancoNaoEditavel = "O caixa/banco não pode ser alterado no período atual.";                      // VAL-E5-96
+    public const string MsgNaturezaDiferenteOperacao = "A natureza do movimento não pode ser diferente da natureza da operação."; // VAL-E5-97
+
+    /// <summary>
+    /// Parâmetro do nível Perfil (GLOPARAMETRO.IDTIPOPARAMETRO = 161), que o ParametroRepository ainda não suporta: como o
+    /// AcaoPadraoDoctoFinanceiro (E4-T08a), não é lido e vale o padrão do legado sem valor (desligado). Pendência registrada.
+    /// </summary>
+    public const string ParametroPermiteAlterarNaturezaMovtoCaixaBanco = "PermiteAlterarNaturezaMovtoCaixaBanco";
+
     private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
 
     /// <summary>DocumentoFinanceiroBase.HistoricoPropriedades do movimento (MovimentoFinanceiro.cs:2070-2073).</summary>
@@ -596,6 +612,73 @@ public class MovimentoFinanceiroService(
         movimento.Documento = documento;
         await repository.SaveChangesAsync(cancellationToken);
         return ValidationResult.Ok();
+    }
+
+    // ---- Travas do lançamento manual (VAL-E5-95..97) -------------------------------------------------
+
+    /// <summary>
+    /// Inclusão (BinderEnableChanging 1578-1586). VAL-E5-96: o caixa/banco só pode ser outro que o do período logado se
+    /// Dominio.EditarCaixaBancoDominioPeriodo(true) (OP-E2-14) permitir. VAL-E5-97: a natureza só pode diferir da natureza da
+    /// operação com PermiteAlterarNaturezaMovtoCaixaBanco (nível Perfil: vale desligado, ver o parâmetro).
+    /// </summary>
+    public async Task<ValidationResult> ValidarTravasInclusaoAsync(MovimentoFinanceiro movimento, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(movimento);
+
+        if (movimento.IdCaixaBanco != 0 && !await periodosAbertos.PodeEditarCaixaBancoAsync(true, cancellationToken)
+            && movimento.IdCaixaBanco != await periodosAbertos.RetornarIdCaixaBancoAsync(cancellationToken))
+            return Falha(nameof(MovimentoFinanceiro.IdCaixaBanco), MsgCaixaBancoNaoEditavel);                       // VAL-E5-96
+
+        if (movimento.IdOperacao == 0)
+            return ValidationResult.Ok();
+
+        var operacao = await cadastro.ObterOperacaoAsync(movimento.IdOperacao, cancellationToken);
+        if (operacao?.IdNatureza is { } naturezaOperacao && movimento.IdNatureza != naturezaOperacao && !PermiteAlterarNatureza)
+            return Falha(nameof(MovimentoFinanceiro.IdNatureza), MsgNaturezaDiferenteOperacao);                     // VAL-E5-97
+
+        return ValidationResult.Ok();
+    }
+
+    /// <summary>PermiteAlterarNaturezaMovtoCaixaBanco: nível Perfil ainda sem suporte — o padrão do legado sem valor.</summary>
+    private static bool PermiteAlterarNatureza => false;
+
+    /// <summary>
+    /// Alteração (BinderEnableChanging 1563-1577) — VAL-E5-95. Origem diferente de CaixaBanco ou transação entre filiais:
+    /// nenhum campo muda. Nos demais, só Historico, Documento e IdEntidade (esta só sem LancaMovtoEntidade); o rateio também
+    /// fica bloqueado. Situação, conciliação, domínio e auditoria são do servidor e não são comparados.
+    /// </summary>
+    public static ValidationResult ValidarTravasAlteracao(MovimentoFinanceiro gravado, MovimentoFinanceiro alterado, bool rateioInformado = false)
+    {
+        ArgumentNullException.ThrowIfNull(gravado);
+        ArgumentNullException.ThrowIfNull(alterado);
+
+        var bloqueado = gravado.IdProcessoOrigem != ProcessoOrigem.CaixaBanco
+            || gravado.IdProcessoOrigemTransacao == ProcessoOrigem.TransacaoFilial;
+
+        var outrosCampos = alterado.IdCaixaBanco != gravado.IdCaixaBanco
+            || alterado.IdOperacao != gravado.IdOperacao
+            || alterado.DataMovimento != gravado.DataMovimento
+            || alterado.IdNatureza != gravado.IdNatureza
+            || alterado.Valor != gravado.Valor
+            || alterado.LancaMovtoEntidade != gravado.LancaMovtoEntidade
+            || alterado.IdNaturezaEntidade != gravado.IdNaturezaEntidade
+            || alterado.TipoEntidade != gravado.TipoEntidade
+            || rateioInformado;
+        var historicoOuDocumento = !string.Equals(alterado.Historico, gravado.Historico, StringComparison.Ordinal)
+            || !string.Equals(alterado.Documento, gravado.Documento, StringComparison.Ordinal);
+        var entidade = alterado.IdEntidade != gravado.IdEntidade;
+
+        if (bloqueado)
+            return outrosCampos || historicoOuDocumento || entidade
+                ? Falha(nameof(MovimentoFinanceiro.IdProcessoOrigem), MsgAlteracaoBloqueada)
+                : ValidationResult.Ok();
+
+        if (outrosCampos)
+            return Falha(nameof(MovimentoFinanceiro.IdMovimentoFinanceiro), MsgAlteracaoSomenteCampos);
+
+        return entidade && gravado.LancaMovtoEntidade
+            ? Falha(nameof(MovimentoFinanceiro.IdEntidade), MsgAlteracaoEntidadeMovtoEntidade)
+            : ValidationResult.Ok();
     }
 
     // ---- Apoio --------------------------------------------------------------------------------------
