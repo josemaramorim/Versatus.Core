@@ -425,20 +425,40 @@
 
 ## Épico E5 — Movimento e Formas de Pagamento
 
-> **Pré-requisito externo (CLR-01):** MOD-02 deve ter migrado `RateioMovto`,
-> `RateioMovtoItem`, `ManutencaoRateio` (+ tabelas `FinRateio`/`FinClasse`) antes de
-> E5-T03. Rastrear como dependência bloqueante no board do projeto.
+> **Rateio do MOD-02 (CLR-01) — decisão 2026-12-25:** o MOD-02 ainda não migrou `RateioMovto`,
+> `RateioMovtoItem` e `ManutencaoRateio`. As regras de rateio do E5 são analisadas normalmente e, na
+> implementação, seguem a política do E4: **porta pendente** que só recusa quando a regra se aplica (operação
+> com regra de rateio ou rateio informado), até o MOD-02 migrar. Deixa de ser pré-requisito bloqueante.
+>
+> **Divisão da análise (decisão 2026-12-25):** a E5-T01 virou T01a/T01b/T01c, como no E4. O gate
+> `/analyze MOD-05 --epico E5` roda só ao fim da **E5-T01c**. O saldo do caixa/banco (`SaldoCaixaHelper`, na pasta
+> `acesso.global` do legado, mas só com tabelas do financeiro) fica no MOD-05, dentro do E5. As regras que as telas
+> impõem a uma operação (transferência, conciliação em lote, lançamento manual, recálculo) viram regras do
+> servidor; o que é só de tela vai para a E5-T09.
 
-### E5-T01 · Análise de `MovimentoFinanceiro.cs` (2136) · tipo: analysis
-- **Objetivo:** `legacy-*-audit` cobrindo `ExecutarPersistir/Excluir`, `ValidarRateio`, `ValidarControleSaldo`, `ValidarValorMovto`, `PersistirConciliacao`. + análise das 11 `FormaMovInfo*` e `formapagamentomov`.
-- **Cria:** `analysis/E5-movimento.md`, `matriz-rtv.md#E5`, `matriz-rot.md#E5`, `golden/CALC-E5-*.md`.
-- **Cobre:** RN-05-003, RN-05-004, RN-05-005.
-- **Branch:** `feat/mod-05-e5-analise` · **Commit:** `docs(mod-05): análise de MovimentoFinanceiro e formas (E5-T01)` · **Depende de:** E4-T10
+### E5-T01a · Análise do movimento, das formas e do saldo · tipo: analysis
+- **Objetivo:** `legacy-*-audit` + `legacy-calc-parity` de `MovimentoFinanceiro` (2136), `MovimentoFinanceiroUpdate`, `MovtoFinanceiroChequeEmitido`, `formapagamentomov` (+`lista`), as 11 `FormaMovInfo*` + base, `TrocoDinheiro` e o motor de saldo (`Saldo/SaldoManager`, `SaldoTransacao`, `SaldoItem`, `SaldoHelperBase`, `Helpers/SaldoCaixaHelper`).
+- **Cria:** `analysis/E5-movimento.md`, `matriz-rtv.md#E5-movimento`, `matriz-rot.md#E5-movimento`, `golden/CALC-E5-mov.md`.
+- **Cobre:** RN-05-002, RN-05-003, RN-05-004, RN-05-005; `VAL-E4-42` (vira `VAL-E5-50`).
+- **Branch:** `feat/mod-05-e5-analise-movimento` · **Commit:** `docs(mod-05): análise de MovimentoFinanceiro e formas (E5-T01a)` · **Depende de:** E4-T10
+- **Concluída (2026-12-25):** `VAL-E5-01..50`, `OP-E5-01..24`, `CALC-E5-01..11`; decisões D1–D4, Q1–Q9 e DÚVIDA-E5-1..5 em `analysis/E5-movimento.md`. Sem veredito (gate ao fim da T01c).
+
+### E5-T01b · Análise do item financeiro, da aplicação e do rateio · tipo: analysis
+- **Objetivo:** `legacy-*-audit` + `legacy-calc-parity` de `ItemFinanceiro` (+`Base`), `ItemFinanceiroOperacao` (+`Lista`), `aplicacaoitemfin` (+`Geral`, `Lista`, `GeralLista`), `AplicacaoItemFinReversao`, `ContraPartidaRateioDoctoFinanceiro`, `ManutencaoRateioFinanceiro`, `MovtoFinanceiroRateio` e `Saldo/Helpers/SaldoRateioHelper`; fecha a `VAL-E1-11` e a `OP-E1-05` atribuídas ao E5.
+- **Cria:** `analysis/E5-item-rateio.md`, `matriz-rtv.md#E5-item-rateio`, `matriz-rot.md#E5-item-rateio`, `golden/CALC-E5-rateio.md`.
+- **Cobre:** RN-05-004, RN-05-005, RN-05-020.
+- **Branch:** `feat/mod-05-e5-analise-item-rateio` · **Commit:** `docs(mod-05): análise de item financeiro e rateio (E5-T01b)` · **Depende de:** E5-T01a
+
+### E5-T01c · Análise das operações das telas do caixa/banco · tipo: analysis
+- **Objetivo:** `legacy-operation-audit` das telas `FTransferenciaContas` (8 ações, 2 movimentos numa transação), `FConciliacaoBancaria` (conciliação em lote + data de bloqueio `"conciliação"`), `FMovimentoCaixaBanco` (lançamento manual, confirmação de `ValidarValorMovto`) e `FRecalculoSaldoFinanceiro`. Separa as regras do servidor (`VAL`/`OP`) do que é só de tela (E5-T09). Ao final, `/analyze MOD-05 --epico E5`.
+- **Cria:** `analysis/E5-telas.md`, `matriz-rtv.md#E5-telas`, `matriz-rot.md#E5-telas`; veredito do E5 no `analyze-report.md`.
+- **Cobre:** RN-05-002, RN-05-003, RN-05-005.
+- **Branch:** `feat/mod-05-e5-analise-telas` · **Commit:** `docs(mod-05): análise das telas do caixa/banco + gate E5 (E5-T01c)` · **Depende de:** E5-T01b
 
 ### E5-T02 · Entidades + mappings E5 · tipo: domain
 - **Objetivo:** `MovimentoFinanceiro` (+ `MovtoFinanceiroCheque` especialização), `MovtoFinanceiroRateio` (herda base do SharedKernel/MOD-02), `formapagamentomov`, `FormaMovInfo*` (11 + `TrocoDinheiro`), `ItemFinanceiro` (global, sem filial), `ItemFinanceiroOperacao`, `AplicacaoItemFin`(+Geral), `ContraPartidaRateioDoctoFinanceiro`, `ManutencaoRateioFinanceiro`.
 - **Cobre:** E5-T01; RN-05-003, RN-05-006.
-- **Branch:** `feat/mod-05-e5-entidades` · **Commit:** `feat(mod-05): entidades e mappings E5 (E5-T02)` · **Depende de:** E5-T01 **+ MOD-02 rateio**
+- **Branch:** `feat/mod-05-e5-entidades` · **Commit:** `feat(mod-05): entidades e mappings E5 (E5-T02)` · **Depende de:** E5-T01c (gate E5 ✅); rateio do MOD-02 como porta pendente
 
 ### E5-T03 · DbSets E5 + mapeamento · tipo: dbcontext
 - **Cobre:** E5-T02. **Branch:** `feat/mod-05-e5-dbcontext` · **Commit:** `feat(mod-05): DbSets e mapeamento E5 (E5-T03)` · **Depende de:** E5-T02
@@ -447,12 +467,12 @@
 - **Cobre:** `VAL-xx#E5`; `VAL-E4-42` (validação das parcelas na forma de pagamento — `ParcelaBaseLista.GetValidacaoFormaPagamento`). **Branch:** `feat/mod-05-e5-servicos` · **Commit:** `feat(mod-05): serviços E5 + RTV (E5-T04)` · **Depende de:** E5-T03
 
 ### E5-T05 · Cálculo/validação de saldo (paridade) · tipo: parity
-- **Objetivo:** `ValidadorSaldoCaixaBanco` + `CalculadoraSaldo` (conciliado × normal) — golden exatos.
+- **Objetivo:** `ValidadorSaldoCaixaBanco` + `CalculadoraSaldo` (conciliado × normal) + motor de saldo do caixa/banco (`SaldoCaixaHelper`: itens, saldos anteriores, linha nova, acumulação, recálculo) — golden exatos.
 - **Cobre:** `CALC-xx#E5`; RN-05-005.
 - **Branch:** `feat/mod-05-e5-paridade-saldo` · **Commit:** `test(mod-05): paridade de saldo (E5-T05)` · **Depende de:** E5-T04
 
 ### E5-T06 · Handlers de movimento (ROT) · tipo: operation
-- **Objetivo:** `IncluirMovimentoHandler`, `ExcluirMovimentoHandler`, `ConciliarMovimentoHandler` — transação + rateio + saldo + período.
+- **Objetivo:** `IncluirMovimentoHandler`, `AlterarMovimentoHandler`, `ExcluirMovimentoHandler`, `ConciliarMovimentoHandler` (1 e em lote), handler de transferência entre contas (E5-T01c), `RecalcularSaldoCaixaBancoHandler` e a implementação de `IGeradorMovimentoPeriodo` (porta do E2) — transação + rateio (porta pendente) + saldo + período; trigger do movimento conferida com teste `BancoReal`.
 - **Cobre:** `OP-xx#E5`; RN-05-004, RN-05-005.
 - **Branch:** `feat/mod-05-e5-handlers` · **Commit:** `feat(mod-05): handlers de movimento + ROT (E5-T06)` · **Depende de:** E5-T05
 
@@ -461,6 +481,12 @@
 
 ### E5-T08 · Migration E5 · tipo: migration
 - **Branch:** `feat/mod-05-e5-migration` · **Commit:** `setup(mod-05): migration E5 (E5-T08)` · **Depende de:** E5-T03
+
+### E5-T09 · Telas do caixa/banco · tipo: frontend
+- **Objetivo:** `spec-generator` + `migrate-crud` das telas analisadas na E5-T01c (lançamento manual, transferência entre contas, conciliação bancária, recálculo do saldo): sugestões de conta e operação por ação, rótulos, travas de campo e confirmações que o legado faz só na tela. Pode ser dividida ao escrever as specs, como a E4-T09.
+- **Cria:** `docs/spec_f*.md` (uma por tela) + telas React + `schema.test.ts`.
+- **Cobre:** destinos de frontend de `VAL-xx#E5` / `OP-xx#E5`.
+- **Branch:** `feat/mod-05-e5-frontend` · **Commit:** `feat(mod-05): telas do caixa/banco (E5-T09)` · **Depende de:** E5-T07
 
 ---
 
