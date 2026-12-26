@@ -468,14 +468,28 @@
 - **Cobre:** E5-T02. **Branch:** `feat/mod-05-e5-dbcontext` · **Commit:** `feat(mod-05): DbSets e mapeamento E5 (E5-T03)` · **Depende de:** E5-T02
 - **Concluída (2026-12-26):** DbSets `MovimentosFinanceiros`, `ItensFinanceiros` e `ItemFinanceiroOperacoes` no contexto de escrita (o de leitura herda). `E5/MapeamentoE5Tests` (11, InMemory): tabelas e ordem física das PKs, mesmo id em filiais diferentes, enums/bools/anuláveis do movimento, agregado item → operações (inclusão e remoção do filho) e VALOR pela propriedade privada. A leitura de VALOR nulo no banco real já tem teste desde a E5-T02 (`E5/BancoReal`). Sem mudança de modelo: a `BaselineE5` continua valendo.
 
-### E5-T04 · `ItemFinanceiro` CRUD + serviços de forma (RTV) · tipo: service
+### E5-T04 · `ItemFinanceiro` CRUD + serviços de forma (RTV) · tipo: service — **dividida em T04a..T04d**
 - **Cria também (vindo da E5-T02, decisão do usuário 2026-12-26):** os modelos transitórios das formas — `FormaPagamentoMov`, as 11 `FormaMovInfo*` e `TrocoDinheiro` (`analysis/E5-movimento.md §3.4`).
 - **Cobre:** `VAL-E5-01..57` e as de servidor de `#E5-telas` (`VAL-E5-63..66, 68..88, 90, 91, 95..100`); `VAL-E1-11` (`[Fact]` no validador do item); `VAL-E4-42` (validação das parcelas na forma de pagamento — `ParcelaBaseLista.GetValidacaoFormaPagamento`); `OP-E5-05, 06, 08, 19..27, 42` (serviços e consultas); decidir `DÚVIDA-E5-1/2` (troco) e `DÚVIDA-E5-11` (textos das travas). **Branch:** `feat/mod-05-e5-servicos` · **Commit:** `feat(mod-05): serviços E5 + RTV (E5-T04)` · **Depende de:** E5-T03
+- **Divisão (decisão do usuário, 2026-12-26):** a tarefa foi dividida em quatro, cada uma com branch e PR próprios (abaixo). Decisões do usuário: **DÚVIDA-E5-1/2 (troco)** — corrigir os dois defeitos do legado (depósito recusa só com banco inválido, com a mensagem do período; erros por linha verificados com qualquer total, com as mensagens do legado), registrados como divergência intencional; **DÚVIDA-E5-11** — as travas da alteração do lançamento manual (`VAL-E5-95..97`) viram recusas com mensagens novas descritivas, registradas na `matriz-rtv.md`.
+
+### E5-T04a · Cadastro do item financeiro (RTV) · tipo: service
+- **Cobre:** `VAL-E5-51..57`, `VAL-E1-11` (`[Fact]` no validador do item), `OP-E5-25..27`; decidir `DÚVIDA-E5-9` (texto de `ValorForaFaixa`). **Branch:** `feat/mod-05-e5-item-financeiro` · **Commit:** `feat(mod-05): cadastro do item financeiro + RTV (E5-T04a)` · **Depende de:** E5-T03
+- **Concluída (2026-12-26):** `ItemFinanceiroValidador` (VAL-E5-51..57; VAL-E1-11 em `AceitaOperacao`, que o `DocumentoPersistencia` do E4 passou a usar), `ItemFinanceiroService` (OP-E5-25..27: sequencial geral `ItemFinanceiro`, auditoria, operações por filial sincronizadas), `ItemFinanceiroRepository` e o adapter só leitura `ItemFinanceiroConsulta` (tipo da classe na filial da linha, uso do item pelas 7 tabelas com FK, rótulo do enumerado). `DÚVIDA-E5-9` resolvida como proposto na análise: texto do E4 (`DocumentoValidador.MsgValorForaFaixa`). Mensagens novas (sem texto no legado): *"Classe não encontrada."* (classe inexistente na filial), *"Este item financeiro já foi utilizado e não pode ser excluído."* (OP-E5-26, antes da FK); a classe sintética usa o texto do legado *"Classe deve ser do tipo 'analítico'."* (`ValidacaoSinteticoAnalitico`). Controllers ficam na E5-T07. Testes: `E5/ItemFinanceiroServiceTests.cs` (28) e `E5/BancoReal/ItemFinanceiroConsultaBancoRealTests.cs` (3, só leitura).
+
+### E5-T04b · Serviço e consultas do movimento (RTV) · tipo: service
+- **Cobre:** `VAL-E5-01..26`, `VAL-E5-86..88, 90, 91, 95..100`, `OP-E5-05, 06, 08, 42`; `DÚVIDA-E5-11` (textos das travas, decidido). **Branch:** `feat/mod-05-e5-servico-movimento` · **Commit:** `feat(mod-05): serviço do movimento + RTV (E5-T04b)` · **Depende de:** E5-T04a
+
+### E5-T04c · Formas de pagamento e troco (RTV) · tipo: service
+- **Cria:** os modelos transitórios das formas — `FormaPagamentoMov`, as 11 `FormaMovInfo*` e `TrocoDinheiro` (vindos da E5-T02). **Cobre:** `VAL-E5-27..50`, `VAL-E4-42` (`ParcelaBaseLista.GetValidacaoFormaPagamento`), `OP-E5-19..24`; `DÚVIDA-E5-1/2` (troco, decidido). **Branch:** `feat/mod-05-e5-formas` · **Commit:** `feat(mod-05): formas de pagamento e troco + RTV (E5-T04c)` · **Depende de:** E5-T04b
+
+### E5-T04d · Validações da transferência entre contas (RTV) · tipo: service
+- **Cobre:** `VAL-E5-63..66, 68..85` (regras de servidor da `FTransferenciaContas`). **Branch:** `feat/mod-05-e5-transferencia` · **Commit:** `feat(mod-05): validações da transferência + RTV (E5-T04d)` · **Depende de:** E5-T04c
 
 ### E5-T05 · Cálculo/validação de saldo (paridade) · tipo: parity
 - **Objetivo:** `ValidadorSaldoCaixaBanco` + `CalculadoraSaldo` (conciliado × normal) + motor de saldo do caixa/banco (`SaldoCaixaHelper`: itens, saldos anteriores, linha nova, acumulação, recálculo) — golden exatos.
 - **Cobre:** `CALC-E5-01..11, 24`; `CALC-E5-12..18, 23` (golden gerados aqui, consumidos pelo E6/E7); `CALC-E5-19..22` (saldo do rateio) **adiadas** para a migração do rateio do MOD-02 — só as fichas ficam prontas (decisão do usuário, 2026-12-26, `DÚVIDA-E5-8`); confirmar `DÚVIDA-E5-3/4`; RN-05-005.
-- **Branch:** `feat/mod-05-e5-paridade-saldo` · **Commit:** `test(mod-05): paridade de saldo (E5-T05)` · **Depende de:** E5-T04
+- **Branch:** `feat/mod-05-e5-paridade-saldo` · **Commit:** `test(mod-05): paridade de saldo (E5-T05)` · **Depende de:** E5-T04d
 
 ### E5-T06 · Handlers de movimento (ROT) · tipo: operation
 - **Objetivo:** `IncluirMovimentoHandler`, `AlterarMovimentoHandler`, `ExcluirMovimentoHandler`, `ConciliarMovimentoHandler` (1 e em lote), handler de transferência entre contas (E5-T01c), `RecalcularSaldoCaixaBancoHandler` e a implementação de `IGeradorMovimentoPeriodo` (porta do E2) — transação + rateio (porta pendente) + saldo + período; trigger do movimento conferida com teste `BancoReal`.

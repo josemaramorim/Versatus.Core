@@ -28,6 +28,11 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IContaBancariaService, ContaBancariaService>();
         services.AddScoped<ICobradorService, CobradorService>();
 
+        // E5 — cadastro do item financeiro (E5-T04a)
+        services.AddScoped<IItemFinanceiroRepository, ItemFinanceiroRepository>();
+        services.AddScoped<IItemFinanceiroConsulta, ItemFinanceiroConsulta>();
+        services.AddScoped<IItemFinanceiroService, ItemFinanceiroService>();
+
         // E3 — listas de consulta da tela Caixa/Banco (E3-T07)
         services.AddScoped<ILookupFinanceiroConsulta, LookupFinanceiroConsulta>();
         services.AddScoped<ILookupFinanceiroService, LookupFinanceiroService>();
