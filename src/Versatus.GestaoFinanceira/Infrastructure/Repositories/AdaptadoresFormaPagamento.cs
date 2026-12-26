@@ -8,7 +8,8 @@ namespace Versatus.GestaoFinanceira.Infrastructure.Repositories;
 
 // Adapter SQL só leitura da porta das formas de pagamento de movimento (E5-T04c1). Tabelas do MOD-02 lidas por
 // referência: GLOFORMAPAGAMENTO, GLOFORMAPAGAMENTOFILIAL, GLOINSTITUICAOFINANCEIRAFILIAL, VWLCAIXABANCOUSUARIO,
-// GLOENTIDADESALDO, GLOBANDEIRACARTAO, GLOBANCO; e FINCONTABANCARIA (E3) para a existência da conta.
+// GLOENTIDADESALDO, GLOBANDEIRACARTAO, GLOBANCO; e FINCONTABANCARIA (E3) para a existência da conta. Validação do
+// cartão (E5-T04c2): GLOREGRACARTAO(+VIGENCIA, +VIGENCIATAXA, +VIGENCIATAXABANDEIRA) e GLOCONDICAOPAGAMENTO.
 public class FormaPagamentoCadastroConsulta(GestaoFinanceiraReadDbContext readContext, IContextoExecucao contexto) : IFormaPagamentoCadastroConsulta
 {
     private sealed record FormaLinha(int IdFormaPagamento, string? Descricao, int IdTipo, short? Ativo, short? UsaIntegracao,
@@ -103,6 +104,66 @@ public class FormaPagamentoCadastroConsulta(GestaoFinanceiraReadDbContext readCo
         => (await readContext.Database.SqlQuery<string>($"""
             SELECT DESCRICAO AS Value FROM GLOBANCO WHERE IDGLOBANCO = {idBanco}
             """).ToListAsync(cancellationToken)).FirstOrDefault();
+
+    private sealed record RegraLinha(int IdRegraCartao, string? Descricao, short UsaTaxaCartao);
+
+    private sealed record TaxaLinha(int IdRegraCartaoVigenciaTaxa, int NumeroParcela, int IdOperador, decimal Taxa, short UsaTaxaBandeira);
+
+    private sealed record CondicaoLinha(int IdCondicaoPagamento, string? Descricao, int? IdTipo, int? IdDisponibilidade, short? AlteraParcelas);
+
+    public async Task<RegraCartaoInfo?> ObterRegraCartaoAsync(int idRegraCartao, CancellationToken cancellationToken = default)
+    {
+        var l = (await readContext.Database.SqlQuery<RegraLinha>($"""
+            SELECT IDGLOREGRACARTAO AS IdRegraCartao, DESCRICAO AS Descricao, USATAXACARTAO AS UsaTaxaCartao
+            FROM GLOREGRACARTAO WHERE IDGLOREGRACARTAO = {idRegraCartao}
+            """).ToListAsync(cancellationToken)).FirstOrDefault();
+        return l is null ? null : new RegraCartaoInfo(l.IdRegraCartao, l.Descricao ?? string.Empty, l.UsaTaxaCartao != 0);
+    }
+
+    public async Task<IReadOnlyList<RegraCartaoTaxaInfo>?> ListarTaxasVigentesRegraCartaoAsync(int idRegraCartao, DateTime dataBase,
+        CancellationToken cancellationToken = default)
+    {
+        // Vigencia.RetornarVigencia compara com '{0:yyyy-MM-dd}' — a data sem hora.
+        var data = dataBase.Date;
+        var vigencia = (await readContext.Database.SqlQuery<int>($"""
+            SELECT TOP 1 IDGLOREGRACARTAOVIGENCIA AS Value FROM GLOREGRACARTAOVIGENCIA
+            WHERE IDGLOREGRACARTAO = {idRegraCartao} AND (VIGENCIAINICIO <= {data} AND (VIGENCIAFIM >= {data} OR VIGENCIAFIM IS NULL))
+            ORDER BY IDGLOREGRACARTAOVIGENCIA
+            """).ToListAsync(cancellationToken)).Cast<int?>().FirstOrDefault();
+        if (vigencia is not int idVigencia)
+            return null;
+
+        return (await readContext.Database.SqlQuery<TaxaLinha>($"""
+            SELECT IDGLOREGRACARTAOVIGENCIATAXA AS IdRegraCartaoVigenciaTaxa, NUMEROPARCELA AS NumeroParcela, IDOPERADOR AS IdOperador,
+                   TAXA AS Taxa, USATAXABANDEIRA AS UsaTaxaBandeira
+            FROM GLOREGRACARTAOVIGENCIATAXA WHERE IDGLOREGRACARTAOVIGENCIA = {idVigencia}
+            ORDER BY IDGLOREGRACARTAOVIGENCIATAXA
+            """).ToListAsync(cancellationToken))
+            .Select(t => new RegraCartaoTaxaInfo(t.IdRegraCartaoVigenciaTaxa, t.NumeroParcela, t.IdOperador, t.Taxa, t.UsaTaxaBandeira != 0))
+            .ToList();
+    }
+
+    public async Task<decimal?> ObterTaxaBandeiraAsync(int idRegraCartaoVigenciaTaxa, int idBandeiraCartao, CancellationToken cancellationToken = default)
+        => (await readContext.Database.SqlQuery<decimal>($"""
+            SELECT TAXA AS Value FROM GLOREGRACARTAOVIGENCIATAXABANDEIRA
+            WHERE IDGLOREGRACARTAOVIGENCIATAXA = {idRegraCartaoVigenciaTaxa} AND IDGLOBANDEIRACARTAO = {idBandeiraCartao}
+            ORDER BY IDGLOREGRACARTAOVIGENCIATAXABANDEIRA
+            """).ToListAsync(cancellationToken)).Cast<decimal?>().FirstOrDefault();
+
+    public async Task<CondicaoMovimentoCartaoInfo?> ObterCondicaoPagamentoAsync(int idCondicaoPagamento, CancellationToken cancellationToken = default)
+    {
+        var l = (await readContext.Database.SqlQuery<CondicaoLinha>($"""
+            SELECT IDGLOCONDICAOPAGAMENTO AS IdCondicaoPagamento, DESCRICAO AS Descricao, IDTIPOCONDICAOPAGTO AS IdTipo,
+                   IDDISPONIBILIDADE AS IdDisponibilidade, ALTERAPARCELAS AS AlteraParcelas
+            FROM GLOCONDICAOPAGAMENTO WHERE IDGLOCONDICAOPAGAMENTO = {idCondicaoPagamento}
+            """).ToListAsync(cancellationToken)).FirstOrDefault();
+        return l is null
+            ? null
+            : new CondicaoMovimentoCartaoInfo(l.IdCondicaoPagamento, l.Descricao ?? string.Empty,
+                l.IdTipo is int t ? (CondicaoPagtoTipo)t : null,
+                l.IdDisponibilidade is int d ? (Disponibilidade)d : null,
+                (l.AlteraParcelas ?? 0) != 0);
+    }
 
     private static FormaPagamentoInfo? Converter(FormaLinha? l)
         => l is null
