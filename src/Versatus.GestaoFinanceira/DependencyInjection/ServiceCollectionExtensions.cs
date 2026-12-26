@@ -36,8 +36,10 @@ public static class ServiceCollectionExtensions
         // E5 — núcleo do movimento (E5-T04b1)
         services.AddScoped<IMovimentoFinanceiroRepository, MovimentoFinanceiroRepository>();
         services.AddScoped<IMovimentoCadastroConsulta, MovimentoCadastroConsulta>();
+        services.AddScoped<IFormaPagamentoCadastroConsulta, FormaPagamentoCadastroConsulta>();   // E5-T04c1
         services.AddScoped<IRateioMovimentoPorta, RateioMovimentoPendente>(); // pendente até o rateio do MOD-02 (D2)
         services.AddScoped<MovimentoFinanceiroService>();
+        services.AddScoped<FormaPagamentoMovService>();   // E5-T04c1
         services.AddScoped<ConciliacaoBancariaService>();
 
         // E3 — listas de consulta da tela Caixa/Banco (E3-T07)
