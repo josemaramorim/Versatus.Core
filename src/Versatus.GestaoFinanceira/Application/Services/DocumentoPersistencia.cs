@@ -89,7 +89,7 @@ public class DocumentoPersistencia(
 
     // Documento
     public const string MsgNumeroObrigatorio = "O campo 'Número do documento' é obrigatório.";                                   // VAL-E4-02
-    public const string MsgItemOperacao = "O Item Financeiro {0} não é válido para a Operação {1}";
+    public const string MsgItemOperacao = ItemFinanceiroValidador.MsgItemOperacao; // VAL-E1-11
     // Sem texto no legado (Factory.Retornar lançava erro de infraestrutura) — mensagem da API (E4-T09a2).
     public const string MsgItemFinanceiroInexistente = "O item financeiro {0} não existe.";                              // VAL-E4-14
     public const string MsgCartao = "Para o movimento de cartão verificar o(s) seguinte(s) erro(s):\r\n{0}";                     // VAL-E4-04..09
@@ -1535,7 +1535,7 @@ public class DocumentoPersistencia(
     private async Task<bool> ItemAceitaOperacaoAsync(int idItemFinanceiro, int idOperacao, CancellationToken cancellationToken)
     {
         var operacoes = await cadastro.ListarOperacoesDoItemAsync(idItemFinanceiro, cancellationToken);
-        return operacoes.Count == 0 || operacoes.Contains(idOperacao);
+        return ItemFinanceiroValidador.AceitaOperacao(operacoes, idOperacao);
     }
 
     /// <summary>IsPersisted — o IdDocumento só existe depois de gravado (GeradorSequencialService).</summary>
