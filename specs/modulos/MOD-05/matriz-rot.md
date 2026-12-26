@@ -413,6 +413,34 @@ Referenciadas: `OP-E1-05` (`AtualizarRateio` da liquidação — continua no **E
 | **CALC-E5-23** | `ContraPartidaRateioDoctoFinanceiro.cs:Processar` | `percentual = lefo.Valor / le.ValorTotal`; rateio da liquidação = `percentual × 100`; valor da parcela = `sd.ValorParcela × percentual`. | RN-05-004 |
 
 > **OP-xx#E5-item-rateio = 14**, **CALC-xx#E5-item-rateio = 12**. Cobertura planejada: **E5-T04/T06** — `OP-E5-25..27`
-> (cadastro do item); **E5-T05** — `CALC-E5-19..22` (se o gate aprovar o motor do rateio, DÚVIDA-E5-8); **E5-T06** —
-> `OP-E5-36, 37`; **E6** — `OP-E5-28..31`, `CALC-E5-12..18`; **E6/E7** — `OP-E5-38`, `CALC-E5-23`; porta pendente —
+> (cadastro do item); **adiadas para a migração do rateio do MOD-02** — `CALC-E5-19..22` e
+> `OP-E5-36, 37` (decisão do usuário, 2026-12-26, DÚVIDA-E5-8); **E6** — `OP-E5-28..31`, `CALC-E5-12..18`; **E6/E7** — `OP-E5-38`, `CALC-E5-23`; porta pendente —
 > `OP-E5-32..35`. Sem veredito: o gate `/analyze MOD-05 --epico E5` roda ao fim da **E5-T01c**.
+
+## `#E5-telas` — Operações das telas do caixa/banco (E5-T01c)
+
+Detalhes, tabela das 8 ações, Q17–Q21 e DÚVIDA-E5-10..12: `analysis/E5-telas.md`. Reusam as operações do
+movimento: `OP-E5-01..04` (inclusão, alteração, exclusão, conciliação), `OP-E5-07` (destino da transferência),
+`OP-E5-13` (recálculo) e `OP-E2-14` (troca do caixa no domínio).
+
+### Operações / persistência orquestrada
+
+| ID | Origem legada | Tipo | Ordem de persistência / efeitos | Rollback | Destino no novo sistema | Cobre |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **OP-E5-39** | `FTransferenciaContas.cs:ExecutarTransferencia` + `ValidarTransferencia` + `PersistirTransferencia` (201) | Transferência (2 movimentos) | VAL-E5-63..83 e `VAL-E5-20`/`26` → origem `Devedora`, `TipoTransferencia = Origem` → destino por `OP-E5-07` → **uma transação**: grava a origem (`OP-E5-01`); só se deu certo, grava o destino (`OP-E5-01`) → commit (Q19). | qualquer falha desfaz os dois | `TransferirHandler` (E5-T06) | RN-05-003 |
+| **OP-E5-40** | `FTransferenciaContas.cs:SetCaixaDefault` (991) + `SetOperacaoDefault` (1392) + `SetOperacaoDefaultDestino` (825) + `GetParametroOperacaoAcao` (1576) | Valores padrão (sem gravar) | Contas padrão por ação (caixa do período/usuário, banco padrão, conta de investimento vinculada) — VAL-E5-84; operação da origem pelo parâmetro da ação (tabela §2.1) e a do destino pelo campo derivado da operação de origem (`IdOperacaoContaInvestimento`, `IdOperacaoBancoMovimento`, `IdOperacaoCaixaMovtoFinanceiro`, `IdOperacaoBancoMovtoCaixa`; caixa↔cofre usa a mesma; entre contas não preenche o destino — DÚVIDA-E5-10) — VAL-E5-85. | — | endpoint de valores padrão (E5-T07), como os de edição do E4 | RN-05-003 |
+| **OP-E5-41** | `FConciliacaoBancaria.cs:PersistirConciliacao` (120) | Conciliação em lote | VAL-E5-86..88, 90 → **uma transação**: para cada movimento da lista, `OP-E5-04` com a data — marcado concilia, desmarcado desconcilia (Q18) → commit. | qualquer falha desfaz o lote | `ConciliarLoteHandler` (E5-T06) | RN-05-005 |
+| **OP-E5-42** | `FConciliacaoBancaria.cs:Filtrar` (149) + `FiltrarAdicionar` (209) | Consultas | Conciliados na data: filial, conta, `Normal`, conciliado, `DataConciliacao = data`, ordem por id. A conciliar: filial, conta, `Normal`, não conciliado; opção cheque emitido (`IdProcessoOrigem = MovimentoChequeEmitido`) / pendente (≠) / ambos; documento; data de/até; valor de/até (VAL-E5-91); natureza; ordem por data e id. | — | consultas do serviço de movimento (E5-T04), paginação materializada | RN-05-005 |
+| **OP-E5-43** | `FMovimentoCaixaBanco.cs:BeforeAction` (1491) + persistência | Lançamento manual | `VAL-E5-26` (confirmação — DÚVIDA-E5-12) → VAL-E5-95..97 → `OP-E5-01` / `OP-E5-02` / `OP-E5-03`. | a do movimento | handlers do movimento (E5-T06) | RN-05-003 |
+| **OP-E5-44** | `FRecalculoSaldoFinanceiro.cs:ExecutarRecalculoFinanceiro` (41) | Recálculo pela tela | VAL-E5-98..100 → `OP-E5-13` com os filtros `Data`, `IdCaixaBanco`, `TodoCaixa`, `TodoBanco` → *"Processo concluído com sucesso."*. | a do `OP-E5-13` | `RecalcularSaldoCaixaBancoHandler` (E5-T06) | RN-05-005 |
+| **OP-E5-45** | `FMovimentoRateioFinanceiro.cs` | Cadastro da manutenção de rateio | filtro `TipoManutencao = Financeiro` → `OP-E5-32`. | — | porta de rateio pendente (D2) | RN-05-004 |
+
+### Fórmulas — golden tests de paridade (`CALC-xx#E5-telas`, tarefa `E5-T05`)
+
+| ID | Origem legada | Fórmula exata | Cobre |
+| :--- | :--- | :--- | :--- |
+| **CALC-E5-24** | `FConciliacaoBancaria.cs:UpdateTotalConciliacao` (427) + `CaixaBanco.cs:GetSaldoConciliadoAnterior` (838) | `saldoAnterior` = `SaldoConciliado` do saldo do caixa no dia anterior à conciliação (CALC-E3-02/03), 0 em erro; `qtde` = marcados; `total = Σ ValorMovtoConciliacao` dos marcados (CALC-E5-02); `novo = saldoAnterior + total`; os três arredondados a 2 casas depois da soma. | RN-05-005 |
+
+> **OP-xx#E5-telas = 7**, **CALC-xx#E5-telas = 1**. Cobertura planejada: **E5-T04** — `OP-E5-42`; **E5-T05** —
+> `CALC-E5-24`; **E5-T06** — `OP-E5-39, 41, 43, 44` (integração + rollback; `OP-E5-39` e `41` com teste `BancoReal`);
+> **E5-T07** — `OP-E5-40`; porta pendente — `OP-E5-45`.

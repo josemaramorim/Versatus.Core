@@ -455,29 +455,31 @@
 - **Cria:** `analysis/E5-telas.md`, `matriz-rtv.md#E5-telas`, `matriz-rot.md#E5-telas`; veredito do E5 no `analyze-report.md`.
 - **Cobre:** RN-05-002, RN-05-003, RN-05-005.
 - **Branch:** `feat/mod-05-e5-analise-telas` · **Commit:** `docs(mod-05): análise das telas do caixa/banco + gate E5 (E5-T01c)` · **Depende de:** E5-T01b
+- **Concluída (2026-12-26):** `VAL-E5-63..100`, `OP-E5-39..45`, `CALC-E5-24`; Q17–Q21 e DÚVIDA-E5-10..12 em `analysis/E5-telas.md`. Gate `/analyze MOD-05 --epico E5` ✅ (`analyze-report.md`, rodada E5).
 
 ### E5-T02 · Entidades + mappings E5 · tipo: domain
-- **Objetivo:** `MovimentoFinanceiro` (+ `MovtoFinanceiroCheque` especialização), `MovtoFinanceiroRateio` (herda base do SharedKernel/MOD-02), `formapagamentomov`, `FormaMovInfo*` (11 + `TrocoDinheiro`), `ItemFinanceiro` (global, sem filial), `ItemFinanceiroOperacao`, `AplicacaoItemFin`(+Geral), `ContraPartidaRateioDoctoFinanceiro`, `ManutencaoRateioFinanceiro`.
-- **Cobre:** E5-T01; RN-05-003, RN-05-006.
+- **Objetivo:** entidades com tabela: `MovimentoFinanceiro` (`FINMOVIMENTO`, + `MovtoFinanceiroCheque` especialização), `ItemFinanceiro` (`FINITEMFINANCEIRO`, global, sem filial) e `ItemFinanceiroOperacao` (`FINITEMFINANCEIROOPERACAO`); modelos transitórios (sem tabela): `formapagamentomov`, `FormaMovInfo*` (11 + `TrocoDinheiro`). `FINMOVIMENTORATEIO` e `GLOMANUTENCAORATEIO` ficam atrás da porta de rateio pendente (D2) e não são mapeadas aqui; `AplicacaoItemFin`(+Geral) e `ContraPartidaRateioDoctoFinanceiro` são modelos do **E6/E7** (gate E5, E5-A02).
+- **Cobre:** E5-T01a..c; mapas de colunas de `analysis/E5-movimento.md §2` e `analysis/E5-item-rateio.md §2`; RN-05-003, RN-05-006.
 - **Branch:** `feat/mod-05-e5-entidades` · **Commit:** `feat(mod-05): entidades e mappings E5 (E5-T02)` · **Depende de:** E5-T01c (gate E5 ✅); rateio do MOD-02 como porta pendente
 
 ### E5-T03 · DbSets E5 + mapeamento · tipo: dbcontext
 - **Cobre:** E5-T02. **Branch:** `feat/mod-05-e5-dbcontext` · **Commit:** `feat(mod-05): DbSets e mapeamento E5 (E5-T03)` · **Depende de:** E5-T02
 
 ### E5-T04 · `ItemFinanceiro` CRUD + serviços de forma (RTV) · tipo: service
-- **Cobre:** `VAL-xx#E5`; `VAL-E4-42` (validação das parcelas na forma de pagamento — `ParcelaBaseLista.GetValidacaoFormaPagamento`). **Branch:** `feat/mod-05-e5-servicos` · **Commit:** `feat(mod-05): serviços E5 + RTV (E5-T04)` · **Depende de:** E5-T03
+- **Cobre:** `VAL-E5-01..57` e as de servidor de `#E5-telas` (`VAL-E5-63..66, 68..88, 90, 91, 95..100`); `VAL-E1-11` (`[Fact]` no validador do item); `VAL-E4-42` (validação das parcelas na forma de pagamento — `ParcelaBaseLista.GetValidacaoFormaPagamento`); `OP-E5-05, 06, 08, 19..27, 42` (serviços e consultas); decidir `DÚVIDA-E5-1/2` (troco) e `DÚVIDA-E5-11` (textos das travas). **Branch:** `feat/mod-05-e5-servicos` · **Commit:** `feat(mod-05): serviços E5 + RTV (E5-T04)` · **Depende de:** E5-T03
 
 ### E5-T05 · Cálculo/validação de saldo (paridade) · tipo: parity
 - **Objetivo:** `ValidadorSaldoCaixaBanco` + `CalculadoraSaldo` (conciliado × normal) + motor de saldo do caixa/banco (`SaldoCaixaHelper`: itens, saldos anteriores, linha nova, acumulação, recálculo) — golden exatos.
-- **Cobre:** `CALC-xx#E5`; RN-05-005.
+- **Cobre:** `CALC-E5-01..11, 24`; `CALC-E5-12..18, 23` (golden gerados aqui, consumidos pelo E6/E7); `CALC-E5-19..22` (saldo do rateio) **adiadas** para a migração do rateio do MOD-02 — só as fichas ficam prontas (decisão do usuário, 2026-12-26, `DÚVIDA-E5-8`); confirmar `DÚVIDA-E5-3/4`; RN-05-005.
 - **Branch:** `feat/mod-05-e5-paridade-saldo` · **Commit:** `test(mod-05): paridade de saldo (E5-T05)` · **Depende de:** E5-T04
 
 ### E5-T06 · Handlers de movimento (ROT) · tipo: operation
 - **Objetivo:** `IncluirMovimentoHandler`, `AlterarMovimentoHandler`, `ExcluirMovimentoHandler`, `ConciliarMovimentoHandler` (1 e em lote), handler de transferência entre contas (E5-T01c), `RecalcularSaldoCaixaBancoHandler` e a implementação de `IGeradorMovimentoPeriodo` (porta do E2) — transação + rateio (porta pendente) + saldo + período; trigger do movimento conferida com teste `BancoReal`.
-- **Cobre:** `OP-xx#E5`; RN-05-004, RN-05-005.
+- **Cobre:** `OP-E5-01..04, 07, 09..18, 39, 41, 43, 44` (integração + rollback; `OP-E5-14`, `39`, `41` com `BancoReal`); `OP-E5-36, 37` (motor do saldo do rateio) **adiados** para a migração do rateio do MOD-02, onde também se decide a `DÚVIDA-E5-6` (decisão do usuário, 2026-12-26); `OP-E5-32..35, 45` como porta pendente (D2); resolver `DÚVIDA-E5-5/12`; RN-05-004, RN-05-005.
 - **Branch:** `feat/mod-05-e5-handlers` · **Commit:** `feat(mod-05): handlers de movimento + ROT (E5-T06)` · **Depende de:** E5-T05
 
 ### E5-T07 · Controllers E5 + `contracts/movimento.md` · tipo: contract
+- **Cobre:** endpoints do movimento, do item financeiro, da transferência, da conciliação em lote e do recálculo; endpoint de valores padrão da transferência (`OP-E5-40`, `VAL-E5-84, 85`).
 - **Branch:** `feat/mod-05-e5-controllers` · **Commit:** `feat(mod-05): contratos e controllers E5 (E5-T07)` · **Depende de:** E5-T06
 
 ### E5-T08 · Migration E5 · tipo: migration
@@ -486,7 +488,7 @@
 ### E5-T09 · Telas do caixa/banco · tipo: frontend
 - **Objetivo:** `spec-generator` + `migrate-crud` das telas analisadas na E5-T01c (lançamento manual, transferência entre contas, conciliação bancária, recálculo do saldo): sugestões de conta e operação por ação, rótulos, travas de campo e confirmações que o legado faz só na tela. Pode ser dividida ao escrever as specs, como a E4-T09.
 - **Cria:** `docs/spec_f*.md` (uma por tela) + telas React + `schema.test.ts`.
-- **Cobre:** destinos de frontend de `VAL-xx#E5` / `OP-xx#E5`.
+- **Cobre:** destinos de frontend de `VAL-xx#E5` / `OP-xx#E5`, em especial os só de tela: `VAL-E5-62, 67, 89, 92, 93, 94`, a confirmação do saldo (`VAL-E5-26`) e a do recálculo; Q17.
 - **Branch:** `feat/mod-05-e5-frontend` · **Commit:** `feat(mod-05): telas do caixa/banco (E5-T09)` · **Depende de:** E5-T07
 
 ---
@@ -508,11 +510,11 @@
 
 ### E6-T04 · Serviço de simulação + RTV · tipo: service
 - **Objetivo:** `LiquidacaoSimulacaoService` (`parcelas-abertas`, `simular` de `contracts/liquidacao.md`); 1 `[Fact]` por `VAL-xx#E6` (soma de formas = líquido, período aberto, forma habilitada).
-- **Cobre:** `VAL-xx#E6`; RN-05-003.
+- **Cobre:** `VAL-xx#E6`; do E5: `VAL-E5-58..61` e `OP-E5-28..31` (aplicação do item na liquidação); RN-05-003.
 - **Branch:** `feat/mod-05-e6-simulacao` · **Commit:** `feat(mod-05): simulação de liquidação + RTV (E6-T04)` · **Depende de:** E6-T03
 
 ### E6-T05 · Paridade de cálculo de liquidação · tipo: parity
-- **Cobre:** `CALC-xx#E6`; RN-05-020. **Branch:** `feat/mod-05-e6-paridade` · **Commit:** `test(mod-05): paridade de cálculo de liquidação (E6-T05)` · **Depende de:** E6-T04
+- **Cobre:** `CALC-xx#E6`; do E5: `CALC-E5-12..18` (golden da E5-T05); RN-05-020. **Branch:** `feat/mod-05-e6-paridade` · **Commit:** `test(mod-05): paridade de cálculo de liquidação (E6-T05)` · **Depende de:** E6-T04
 
 ### E6-T06 · `LiquidarParcelaHandler` (ROT) · tipo: operation
 - **Objetivo:** 1 transação; ordem de persistência de `plan.md §5`; integração com cheque recebido (E9) via porta/interface; teste integração + rollback por `OP-xx#E6`.
@@ -547,7 +549,7 @@
 
 ### E7-T04 · `EstornarLiquidacaoHandler` (ROT) + RTV + paridade · tipo: operation
 - **Objetivo:** inverso de `OP-Liquidar` — reabre parcela, ajusta saldo/período, valida domínio; testes integração + rollback + golden por `OP-xx#E7`/`VAL-xx#E7`/`CALC-xx#E7`.
-- **Cobre:** todas as `OP-xx#E7`, `VAL-xx#E7`, `CALC-xx#E7`; `OP-E4-23/24` no estorno, `OP-E4-11` + `VAL-E4-44` (remoção do documento do cartão no estorno) e a geração do documento do cartão de `OP-E4-16` (`CALC-E4-08`); RN-05-009.
+- **Cobre:** todas as `OP-xx#E7`, `VAL-xx#E7`, `CALC-xx#E7`; `OP-E4-23/24` no estorno, `OP-E4-11` + `VAL-E4-44` (remoção do documento do cartão no estorno) e a geração do documento do cartão de `OP-E4-16` (`CALC-E4-08`); do E5: `OP-E5-38` + `CALC-E5-23` (contrapartida do rateio no cartão, porta pendente); RN-05-009.
 - **Branch:** `feat/mod-05-e7-handler` · **Commit:** `feat(mod-05): EstornarLiquidacaoHandler + ROT/RTV (E7-T04)` · **Depende de:** E7-T03
 
 ### E7-T05 · Controller + `contracts/estorno.md` + migration · tipo: contract

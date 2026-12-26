@@ -315,6 +315,64 @@ gravadas. Cada uma tem proposta em `analysis/E4-*.md §6`.
 ✅ **APROVADO** — `domain`/`dbcontext`/`service`/`parity`/`operation` do épico E4 (E4-T03..E4-T10) liberados para
 entrar em `develop`, com as DÚVIDA-E4-1..9 resolvidas nas tarefas indicadas. As correções estão neste commit.
 
+## Rodada incremental E5 — `/analyze MOD-05 --epico E5` (2026-12-26)
+
+**Escopo:** `matriz-rtv.md#E5-movimento` + `#E5-item-rateio` + `#E5-telas` (100 `VAL-E5`: 50 + 12 + 38),
+`matriz-rot.md#E5-movimento` + `#E5-item-rateio` + `#E5-telas` (45 `OP-E5` + 24 `CALC-E5` + máquina de estados do
+movimento), `analysis/E5-movimento.md`, `analysis/E5-item-rateio.md`, `analysis/E5-telas.md`, `golden/CALC-E5-mov.md`,
+`golden/CALC-E5-rateio.md`. Classes: `MovimentoFinanceiro`(+Update, +ChequeEmitido), `formapagamentomov`(+lista), 11
+`FormaMovInfo*`, `TrocoDinheiro`, motor `Saldo/*` + `SaldoCaixaHelper` (E5-T01a) · `ItemFinanceiro`,
+`ItemFinanceiroOperacao`(+Lista), `AplicacaoItemFin*`, `ContraPartidaRateioDoctoFinanceiro`,
+`ManutencaoRateioFinanceiro`, `MovtoFinanceiroRateio`, `SaldoRateioHelper` (E5-T01b) · telas `FTransferenciaContas`,
+`FConciliacaoBancaria`, `FMovimentoCaixaBanco`, `FRecalculoSaldoFinanceiro`, `FMovimentoRateioFinanceiro` (E5-T01c) —
+~16.000 linhas. Escopo dividido em T01a/T01b/T01c e gate só ao fim da T01c: decisões do usuário de 2026-12-25.
+
+| Verif. | Resultado | Nota |
+| :--- | :--- | :--- |
+| **V1** Constituição (escopo E5) | ✅ PASS | PKs reais (`FINMOVIMENTO` e `FINMOVIMENTORATEIO` com filial; `FINITEMFINANCEIRO` global; `FINITEMFINANCEIROOPERACAO` de 3 colunas); sequenciais pelo `GeradorSequencialService` (movimento e rateio por filial, item global); `numeric(23,8)` → `decimal`, `smallint` → `bool`; validações com `Result`, inclusive as travas que hoje são só de tela (D3); trigger do movimento com 1 comando por linha (DÚVIDA-E5-5); SQL do recálculo compatível com SQL Server 2008; MOD-02 por porta (rateio pendente, D2). |
+| **V3** legado → matrizes | ✅ PASS | 41 `throw` nas classes de servidor do escopo — todos com linha `VAL` (conferido por script contra a `matriz-rtv.md`). Todas as mensagens das 5 telas (`Mensagem.Informar` / `Mensagem.Confirmar`) têm linha `VAL` (servidor ou só tela, D3). Métodos `Validar*`/`OnBefore*`/`Executar*`/`Persistir*`/`Calcular*`/`Aplicar*`/`Assimilar*`/`Recalcular*`/`Reiniciar*` cruzados com `OP`/`CALC`. |
+| **V4** matrizes → tasks | ✅ PASS (após correção) | Script: as 100 `VAL-E5`, 45 `OP-E5` e 24 `CALC-E5` aparecem em ≥1 tarefa (E5-T02..T09, E6-T04/T05, E7-T04). `CALC-E5-01..18, 23, 24` na tarefa `parity` **E5-T05**; `CALC-E5-19..22` adiadas com o motor do rateio (decisão do usuário). |
+| **V5** cobertura de propriedades | ✅ PASS (após correção) | Colunas mapeadas contra o banco de dev: `FINMOVIMENTO` (31, `E5-movimento.md §2`), `FINITEMFINANCEIRO`, `FINITEMFINANCEIROOPERACAO`, `FINMOVIMENTORATEIO`, `GLOMANUTENCAORATEIO` (`E5-item-rateio.md §2`); `FINSALDOCAIXABANCO`/`FINSALDORATEIO` já mapeadas no E3. Todas vazias no banco de dev, exceto o item (6) e as operações do item (18). Nenhum campo descartado. |
+
+### Achados (4 · todos MÉDIO · corrigidos nesta rodada)
+
+| # | Sev. | Verif. | Descrição | Ação (aplicada) |
+| :--- | :--- | :--- | :--- | :--- |
+| E5-A01 | MÉDIO | V4 | O `Cobre` das E5-T04..T06 era genérico (`VAL-xx#E5`, `OP-xx#E5`, `CALC-xx#E5`), e os IDs do E5 que vão para o E6/E7 (`VAL-E5-58..61`, `OP-E5-28..31, 38`, `CALC-E5-12..18, 23`) não estavam em nenhuma tarefa desses épicos. | `Cobre` com os IDs em E5-T04, T05, T06, T07 e T09; IDs do E5 acrescentados a E6-T04, E6-T05 e E7-T04. |
+| E5-A02 | MÉDIO | V4/V5 | A E5-T02 listava como entidades modelos sem tabela (`AplicacaoItemFin`, `ContraPartidaRateioDoctoFinanceiro`) e as tabelas do rateio sem dizer que ficam atrás da porta pendente. | Objetivo da E5-T02 reescrito: 3 entidades com tabela + modelos transitórios; rateio fora (D2); aplicação e contrapartida no E6/E7. |
+| E5-A03 | MÉDIO | V5 | `GLOMANUTENCAORATEIO` (tabela do MOD-02 gravada por `ManutencaoRateioFinanceiro`) não estava no `data-model.md`. | Linha acrescentada, com a PK real (`IDGLOMANUTENCAORATEIO, IDGLOFILIAL`) e a porta pendente. |
+| E5-A04 | MÉDIO | V7 | O endpoint de valores padrão da transferência (`OP-E5-40`) apontava para a E5-T08, que é a migration. | Corrigido para a E5-T07 (contract) em `matriz-rot.md` e `E5-telas.md`. |
+
+Nenhum achado **CRÍTICO** ou **ALTO**.
+
+### Decisões do usuário registradas
+
+- **2026-12-25:** D1 análise dividida em T01a/T01b/T01c, gate só ao fim · D2 rateio do MOD-02 como porta pendente ·
+  D3 regras das telas que garantem a operação vão para o servidor · D4 motor do saldo do caixa/banco no MOD-05.
+- **2026-12-26:** `DÚVIDA-E5-8` — o motor do saldo do rateio (`OP-E5-36, 37`, `CALC-E5-19..22`) fica para a migração
+  do rateio do MOD-02 · `DÚVIDA-E5-6` — o SQL inválido do recálculo do rateio é decidido nessa mesma tarefa.
+
+### Dúvidas abertas (não bloqueiam o gate)
+
+DÚVIDA-E5-1/2 troco (E5-T04) · E5-3 redução do valor sem atualizar saldo e E5-4 notação científica (golden da
+E5-T05) · E5-5 trigger do movimento e E5-12 confirmação do saldo (E5-T06) · E5-7 `AplicacaoItemFinReversao` sem
+consumidor (E8) · E5-9 texto de `ValorForaFaixa` e E5-11 textos das travas do lançamento manual (E5-T04) · E5-10
+operação padrão do destino em "entre contas" (mantida). Cada uma tem proposta em `analysis/E5-*.md`.
+
+### Dependências cross-épico registradas (não bloqueiam o gate)
+
+- **MOD-02:** rateio (`RateioMovto`, `ManutencaoRateio` — **CLR-01**) e o saldo do rateio, data de bloqueio
+  (`"movimento"`, `"conciliação"`), histórico padrão, classe sintética × analítica, movimento de entidade, parâmetros
+  (`SugerirDataAtual`, `PermiteAlterarNaturezaMovtoCaixaBanco`, `VinculaCaixaBancoUsuario`, operações da transferência).
+- **E2:** implementação de `IGeradorMovimentoPeriodo` e `EditarCaixaBancoDominioPeriodo` (`OP-E2-14`). **E3:**
+  `VAL-E3-09/10`, `CALC-E3-01..04`. **E6:** aplicação do item na liquidação e o serviço de formas. **E7:**
+  contrapartida do rateio no cartão. **E8:** reversão. **E9:** cheques.
+
+### Veredito E5
+
+✅ **APROVADO** — `domain`/`dbcontext`/`service`/`parity`/`operation`/`contract`/`frontend` do épico E5 (E5-T02..T09)
+liberados para entrar em `develop`, com as dúvidas resolvidas nas tarefas indicadas. As correções estão neste commit.
+
 ---
 
 ## Veredito

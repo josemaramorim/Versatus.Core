@@ -247,9 +247,9 @@ a porta de rateio pendente (D2).
 
 | # | Dúvida | Proposta |
 | :--- | :--- | :--- |
-| DÚVIDA-E5-6 | No recálculo, com classe + centro de custo + projeto e precedência do projeto, `sqlProjeto` é montado a partir de `sqlCentroCusto` ainda nulo, e o `SELECT` sai com colunas a menos — o SQL do `UNION` é inválido e o recálculo falha nessa configuração. | Decidir no gate: reproduzir (recusar o recálculo com mensagem nessa configuração) ou corrigir montando o ramo do projeto. |
+| DÚVIDA-E5-6 | No recálculo, com classe + centro de custo + projeto e precedência do projeto, `sqlProjeto` é montado a partir de `sqlCentroCusto` ainda nulo, e o `SELECT` sai com colunas a menos — o SQL do `UNION` é inválido e o recálculo falha nessa configuração. | **Decidido (2026-12-26):** decidir quando o recálculo do rateio for implementado, junto com a migração do rateio do MOD-02. |
 | DÚVIDA-E5-7 | `AplicacaoItemFinReversao` não tem consumidor fora da fábrica, e o texto lang1 nunca é usado. | Não migrar no E5; confirmar no E8 (reversão). |
-| DÚVIDA-E5-8 | O saldo do rateio grava colunas de `GLOCENTROCUSTO` e `GLOPROJETO` (MOD-02) e de `FINCLASSE`. `FINMOVIMENTORATEIO` só é gravada pelo rateio, que está pendente (D2). | Analisar agora; implementar o motor na E5-T05/T06 só se o gate decidir — enquanto o rateio for porta pendente, o saldo do rateio nunca é acionado. |
+| DÚVIDA-E5-8 | O saldo do rateio grava colunas de `GLOCENTROCUSTO` e `GLOPROJETO` (MOD-02) e de `FINCLASSE`. `FINMOVIMENTORATEIO` só é gravada pelo rateio, que está pendente (D2). | **Decidido (2026-12-26):** adiar. A análise e as fichas (CALC-E5-19..22) ficam prontas; o motor (OP-E5-36, 37) entra com a migração do rateio do MOD-02. |
 | DÚVIDA-E5-9 | O texto de `ValorInvalidoMensagem.ValorForaFaixa` está num recurso que não veio no snapshot (o mesmo caso da `VAL-E4-17`). | Usar o texto já adotado no E4 (`DocumentoValidador.MsgValorForaFaixa`, *"Valor fora da faixa permitida."* com o prefixo de valor inválido). |
 
 ## 7. Pendências
