@@ -1,4 +1,5 @@
 using Versatus.Framework.Repositories;
+using Versatus.GestaoFinanceira.Domain.DTOs;
 using Versatus.GestaoFinanceira.Domain.Movimentos;
 
 namespace Versatus.GestaoFinanceira.Domain.Repositories;
@@ -10,4 +11,12 @@ public interface IMovimentoFinanceiroRepository : IRepositorio<MovimentoFinancei
     Task<MovimentoFinanceiro?> ObterAsync(int idMovimentoFinanceiro, int idFilial, CancellationToken cancellationToken = default);
 
     Task<MovimentoFinanceiro?> ObterParaEdicaoAsync(int idMovimentoFinanceiro, int idFilial, CancellationToken cancellationToken = default);
+
+    /// <summary>Conciliados na data (FConciliacaoBancaria.Filtrar 169-175, OP-E5-42): situação Normal, ordem por id.</summary>
+    Task<IReadOnlyList<MovimentoFinanceiro>> ListarConciliadosAsync(int idFilial, int idCaixaBanco, DateTime dataConciliacao,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>A conciliar (FConciliacaoBancaria.FiltrarAdicionar 251-286, OP-E5-42): situação Normal, ordem por data e id.</summary>
+    Task<IReadOnlyList<MovimentoFinanceiro>> ListarAConciliarAsync(int idFilial, FiltroMovimentoAConciliarDto filtro,
+        CancellationToken cancellationToken = default);
 }
