@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Versatus.GestaoFinanceira.Domain.Bancos;
 using Versatus.GestaoFinanceira.Domain.Documentos;
 using Versatus.GestaoFinanceira.Domain.Dominio;
+using Versatus.GestaoFinanceira.Domain.ItensFinanceiros;
+using Versatus.GestaoFinanceira.Domain.Movimentos;
 
 namespace Versatus.GestaoFinanceira.Infrastructure;
 
@@ -60,6 +62,11 @@ public class GestaoFinanceiraDbContext : DbContext
     public DbSet<DocumentoComissionado> DocumentoComissionados => Set<DocumentoComissionado>();
     public DbSet<DoctoCancelado> DoctosCancelados => Set<DoctoCancelado>();
     public DbSet<DoctoCanceladoParcela> DoctoCanceladoParcelas => Set<DoctoCanceladoParcela>();
+
+    // E5 — Movimento e item financeiro (E5-T03)
+    public DbSet<MovimentoFinanceiro> MovimentosFinanceiros => Set<MovimentoFinanceiro>(); // tabela com trigger (TRGFINMOVIMENTOSALDOCAIXABANCO)
+    public DbSet<ItemFinanceiro> ItensFinanceiros => Set<ItemFinanceiro>();
+    public DbSet<ItemFinanceiroOperacao> ItemFinanceiroOperacoes => Set<ItemFinanceiroOperacao>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

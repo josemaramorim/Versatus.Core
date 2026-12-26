@@ -466,6 +466,7 @@
 
 ### E5-T03 · DbSets E5 + mapeamento · tipo: dbcontext
 - **Cobre:** E5-T02. **Branch:** `feat/mod-05-e5-dbcontext` · **Commit:** `feat(mod-05): DbSets e mapeamento E5 (E5-T03)` · **Depende de:** E5-T02
+- **Concluída (2026-12-26):** DbSets `MovimentosFinanceiros`, `ItensFinanceiros` e `ItemFinanceiroOperacoes` no contexto de escrita (o de leitura herda). `E5/MapeamentoE5Tests` (11, InMemory): tabelas e ordem física das PKs, mesmo id em filiais diferentes, enums/bools/anuláveis do movimento, agregado item → operações (inclusão e remoção do filho) e VALOR pela propriedade privada. A leitura de VALOR nulo no banco real já tem teste desde a E5-T02 (`E5/BancoReal`). Sem mudança de modelo: a `BaselineE5` continua valendo.
 
 ### E5-T04 · `ItemFinanceiro` CRUD + serviços de forma (RTV) · tipo: service
 - **Cria também (vindo da E5-T02, decisão do usuário 2026-12-26):** os modelos transitórios das formas — `FormaPagamentoMov`, as 11 `FormaMovInfo*` e `TrocoDinheiro` (`analysis/E5-movimento.md §3.4`).
