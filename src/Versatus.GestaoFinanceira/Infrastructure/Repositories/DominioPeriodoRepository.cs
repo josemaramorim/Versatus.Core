@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Versatus.GestaoFinanceira.Domain.Dominio;
 using Versatus.GestaoFinanceira.Domain.Repositories;
 using Versatus.GestaoFinanceira.Domain.Services;
+using Versatus.SharedKernel.Enums;
 
 namespace Versatus.GestaoFinanceira.Infrastructure.Repositories;
 
@@ -52,6 +53,12 @@ public class DominioPeriodoRepository(GestaoFinanceiraDbContext context, GestaoF
     public void RemoverLancto(DominioPeriodoLacto lancto) => Context.DominioPeriodoLactos.Remove(lancto);
 
     public void RemoverFormaPagto(DominioPeriodoFormaPagto forma) => Context.DominioPeriodoFormasPagto.Remove(forma);
+
+    public async Task<IReadOnlyList<DominioPeriodoFormaPagto>> ListarFormasPagtoPorOrigemAsync(int idFilial, int idDominioPeriodo, int idOrigem,
+        ProcessoOrigem processoOrigem, CancellationToken cancellationToken = default)
+        => await Context.DominioPeriodoFormasPagto
+            .Where(x => x.IdFilial == idFilial && x.IdDominioPeriodo == idDominioPeriodo && x.IdOrigem == idOrigem && x.IdProcessoOrigem == processoOrigem)
+            .ToListAsync(cancellationToken);
 
     public async Task RedefinirSaldosAsync(IReadOnlyDictionary<int, SaldoDominioRecalculado> saldos, int idFilial,
         CancellationToken cancellationToken = default)
