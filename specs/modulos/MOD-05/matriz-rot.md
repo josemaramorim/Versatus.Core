@@ -443,4 +443,4 @@ movimento: `OP-E5-01..04` (inclusão, alteração, exclusão, conciliação), `O
 
 > **OP-xx#E5-telas = 7**, **CALC-xx#E5-telas = 1**. Cobertura planejada: **E5-T04** — `OP-E5-42`; **E5-T05** —
 > `CALC-E5-24`; **E5-T06** — `OP-E5-39, 41, 43, 44` (integração + rollback; `OP-E5-39` e `41` com teste `BancoReal`);
-> **E5-T07** — `OP-E5-40`; porta pendente — `OP-E5-45`.
+> **E5-T07b** — `OP-E5-40`; porta pendente — `OP-E5-45`.

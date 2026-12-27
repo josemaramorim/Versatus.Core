@@ -541,9 +541,16 @@
 - **Branch:** `feat/mod-05-e5-conciliacao-transferencia` · **Commit:** `feat(mod-05): conciliação e transferência + ROT (E5-T06c)` · **Depende de:** E5-T06b
 - **Concluída (2026-12-27):** `MovimentoFinanceiroPersistencia.ConciliarAsync` (OP-E5-04: estado igual ao gravado não grava; desconciliar guarda a `DataConciliacaoAnterior` = data gravada e, sem ela, recusa com a mensagem da Q27; só as colunas da conciliação — `CONCILIADO`, `DATACONCILIACAO` = data ou NULL e a efetivação ou a desconciliação com data/hora/usuário — num comando por movimento; saldo conciliado no acumulador). A gravação comum (`GravarAsync`) também recusa o desconciliado sem data anterior (Q27). `ConciliarMovimentoHandler`: `ExecutarLoteAsync` (OP-E5-41: VAL-E5-86..88 e 90, movimento de outra conta recusado como não encontrado, uma transação para a lista e o saldo) e `ExecutarAsync` (um movimento, pela mesma gravação, com a conta dele) — a matriz ROT chamava a lista de `ConciliarLoteHandler`; ficou como método do mesmo handler, como diz o objetivo desta tarefa. `TransferirHandler` (OP-E5-39: VAL-E5-63..83 → origem e destino montados pelos setters da tela, caixa/banco e operação (OP-E5-05), com data, valor, documento e histórico do pedido → VAL-E5-26 → origem Devedora → destino por `AssimilarTransferenciaDestinoAsync` (OP-E5-07, Credora) → uma transação: origem e, só se gravou, destino (Q19) → saldo). Testes: 18 de unidade e 5 `BancoReal` (lote conciliado e desconciliado, falha num movimento da lista desfaz os anteriores, transferência entre caixas com o saldo dos dois, falha no destino desfaz a origem). Nenhuma FK nova de outro módulo: `IDGLOUSUARIODESCONCILIACAO`/`IDGLOUSUARIOEFETIVACAOCONCILIACAO` → `GLOUSUARIO` já é a PX-10.
 
-### E5-T07 · Controllers E5 + `contracts/movimento.md` · tipo: contract
-- **Cobre:** endpoints do movimento, do item financeiro, da transferência, da conciliação em lote e do recálculo; endpoint de valores padrão da transferência (`OP-E5-40`, `VAL-E5-84, 85`).
-- **Branch:** `feat/mod-05-e5-controllers` · **Commit:** `feat(mod-05): contratos e controllers E5 (E5-T07)` · **Depende de:** E5-T06c
+> **Divisão da E5-T07 (decisão do usuário, 2026-12-27):** movimento, item financeiro e recálculo (T07a); conciliação e transferência (T07b). A listagem dos movimentos pela view `VWLMOVIMENTOFINANCEIRO` (a da `FMovimentoCaixaBanco`, `MovimentoFinanceiroConsulta`) e os valores padrão do movimento por um POST por ação (como no E4) entram na T07a — decisões do usuário, 2026-12-27.
+
+### E5-T07a · Controllers do movimento, item financeiro e recálculo + `contracts/movimento.md` · tipo: contract
+- **Cobre:** listagem paginada (view `VWLMOVIMENTOFINANCEIRO`) e detalhe do movimento; incluir/alterar/excluir (`OP-E5-01..03, 43`, com a confirmação do saldo — DÚVIDA-E5-12); valores padrão da edição (`OP-E5-05, 06`) por `POST movimento/edicao/{ação}`, sem gravar; a atualização só do documento (`OP-E5-08`) fica sem rota — é chamada pelos processos donos; cadastro do item financeiro (`OP-E5-25..27`); recálculo do saldo (`OP-E5-44`).
+- **Branch:** `feat/mod-05-e5-controllers-movimento` · **Commit:** `feat(mod-05): controllers do movimento e item financeiro (E5-T07a)` · **Depende de:** E5-T06c
+- **Concluída (2026-12-27):** `MovimentoController` — `GET paginado` (SQL só-leitura na view `VWLMOVIMENTOFINANCEIRO`, `MovimentoFinanceiroListaConsulta`, paginação em memória; Q28: sem processo de origem o movimento não aparece, pelo `INNER JOIN` da view), `GET {id}`, `POST`/`PUT {id}`/`DELETE {id}` sobre os handlers da E5-T06b (a confirmação do saldo volta como 400 no campo `ConfirmarSaldo` — DÚVIDA-E5-12), `POST edicao/{novo|caixa-banco|operacao|natureza|natureza-entidade|lanca-movto-entidade}` sobre o `MovimentoFinanceiroService` (sem gravar) e `POST recalculo-saldo` (OP-E5-44). `ItemFinanceiroController` — CRUD sobre o serviço da E5-T04a. Contrato em `contracts/movimento.md`. Testes: 18 dos controllers do movimento (handlers reais, InMemory), 5 do controller do item e 2 `BancoReal` da listagem (colunas e filtros; Q28). Nenhuma FK nova de outro módulo.
+
+### E5-T07b · Controllers da conciliação e da transferência · tipo: contract
+- **Cobre:** consultas e gravação da conciliação (`OP-E5-41, 42`, CALC-E5-24); valores padrão da transferência (`OP-E5-40`, `VAL-E5-84, 85`) e execução (`OP-E5-39`); completa o `contracts/movimento.md`.
+- **Branch:** `feat/mod-05-e5-controllers-conciliacao` · **Commit:** `feat(mod-05): controllers da conciliação e transferência (E5-T07b)` · **Depende de:** E5-T07a
 
 ### E5-T08 · Migration E5 · tipo: migration
 - **Branch:** `feat/mod-05-e5-migration` · **Commit:** `setup(mod-05): migration E5 (E5-T08)` · **Depende de:** E5-T03
@@ -553,7 +560,7 @@
 - **Objetivo:** `spec-generator` + `migrate-crud` das telas analisadas na E5-T01c (lançamento manual, transferência entre contas, conciliação bancária, recálculo do saldo): sugestões de conta e operação por ação, rótulos, travas de campo e confirmações que o legado faz só na tela. Pode ser dividida ao escrever as specs, como a E4-T09.
 - **Cria:** `docs/spec_f*.md` (uma por tela) + telas React + `schema.test.ts`.
 - **Cobre:** destinos de frontend de `VAL-xx#E5` / `OP-xx#E5`, em especial os só de tela: `VAL-E5-62, 67, 89, 92, 93, 94`, a confirmação do saldo (`VAL-E5-26`) e a do recálculo; Q17.
-- **Branch:** `feat/mod-05-e5-frontend` · **Commit:** `feat(mod-05): telas do caixa/banco (E5-T09)` · **Depende de:** E5-T07
+- **Branch:** `feat/mod-05-e5-frontend` · **Commit:** `feat(mod-05): telas do caixa/banco (E5-T09)` · **Depende de:** E5-T07b
 
 ---
 
