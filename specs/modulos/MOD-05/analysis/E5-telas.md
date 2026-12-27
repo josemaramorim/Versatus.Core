@@ -110,6 +110,11 @@ D2) — OP-E5-45.
 | Q19 | Na transferência, o destino só é gravado se a origem deu certo; os dois ficam na mesma transação. |
 | Q20 | No recálculo, a data igual à de hoje é aceita (só a data futura é recusada), embora a mensagem diga "MENOR". |
 | Q21 | A data futura bloqueia só nas ações de caixa (entre caixas, depósito, saque, caixa↔cofre); nas de banco é aviso. |
+| Q22 | Valores padrão (E5-T04d2): no saque, as mensagens da VAL-E5-84 são por posição — sem conta na origem (banco) o texto é o do caixa 'Normal'. |
+| Q23 | No caixa↔cofre, o caixa do período ou o `ContaCaixaPadrao` é sugerido sem conferir o tipo; o lookup recusa a conta errada (aviso, campo vazio). |
+| Q24 | Com usuário vinculado ao caixa/banco, a aplicação nunca devolve direto a conta banco padrão (o filtro com id exige `PossuiContaVinculada` = falso); cai na 1ª conta corrente com investimento vinculado. Quando o filtro do usuário não acha a conta padrão, a conferência seguinte a aceita só pelo tipo. |
+| Q25 | A operação da origem só sugere a do destino na aplicação, no resgate, no saque e no depósito; nas demais ações (e sem conta no destino) a do destino fica vazia. Na entre contas, ao escolher a conta do destino, a operação do parâmetro vai também para o destino. |
+| Q26 | "A primeira conta" de `GetCaixaBancoPersistido` não tem ordem no legado; no novo, a menor conta (por id). |
 
 ## 8. Dúvidas
 

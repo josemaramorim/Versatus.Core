@@ -507,6 +507,7 @@
 
 ### E5-T04d2 · Valores padrão da transferência (ROT) · tipo: service
 - **Cobre:** `OP-E5-40`, `VAL-E5-84, 85` (contas padrão por ação, operação da origem pelo parâmetro da ação e a do destino pela operação da origem; `DÚVIDA-E5-10` mantida). **Branch:** `feat/mod-05-e5-transferencia-padrao` · **Commit:** `feat(mod-05): valores padrão da transferência + ROT (E5-T04d2)` · **Depende de:** E5-T04d1
+- **Concluída (2026-12-26):** `TransferenciaContasPadraoService` — `ExecutarAsync` (validações da execução, contas padrão VAL-E5-84 e operações padrão VAL-E5-85, com as travas do caixa do período) e as trocas de campo `AlterarContaOrigemAsync`, `AlterarContaDestinoAsync` e `AlterarOperacaoOrigemAsync`, que devolvem `EstadoTransferencia`. Cada sugestão passa pelas validações da E5-T04d1, como os lookups da tela; recusada, o campo fica vazio e a mensagem vai para `Avisos`. Porta `ITransferenciaCadastroConsulta` (VWLCAIXABANCOUSUARIO e as operações derivadas de GLOOPERACAOBANCO/GLOOPERACAOCAIXA) com adapter SQL só leitura; 11 parâmetros, todos de nível Filial/Sistema. Comportamentos preservados Q22–Q26 em `analysis/E5-telas.md` §7. A E5-T07 expõe o serviço como endpoint. Testes: 42 casos em `E5/TransferenciaContasPadraoTests` + 3 no banco de dev (só leitura).
 
 ### E5-T05 · Cálculo/validação de saldo (paridade) · tipo: parity
 - **Objetivo:** `ValidadorSaldoCaixaBanco` + `CalculadoraSaldo` (conciliado × normal) + motor de saldo do caixa/banco (`SaldoCaixaHelper`: itens, saldos anteriores, linha nova, acumulação, recálculo) — golden exatos.
