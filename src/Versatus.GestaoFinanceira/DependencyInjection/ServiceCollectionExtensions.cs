@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Versatus.GestaoFinanceira.Application.Bases;
 using Versatus.GestaoFinanceira.Application.Handlers.Documentos;
+using Versatus.GestaoFinanceira.Application.Handlers.Movimentos;
 using Versatus.GestaoFinanceira.Application.Handlers.Periodo;
 using Versatus.GestaoFinanceira.Application.Ports;
 using Versatus.GestaoFinanceira.Application.Services;
@@ -44,6 +45,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<TransferenciaContasService>();      // E5-T04d1
         services.AddScoped<ITransferenciaCadastroConsulta, TransferenciaCadastroConsulta>(); // E5-T04d2
         services.AddScoped<TransferenciaContasPadraoService>(); // E5-T04d2
+        // E5 — gravação do saldo do caixa/banco + recálculo (E5-T06a)
+        services.AddScoped<ISaldoCaixaBancoGravacao, SaldoCaixaBancoGravacao>();
+        services.AddScoped<SaldoCaixaBancoPersistencia>();
+        services.AddScoped<RecalcularSaldoCaixaBancoHandler>();
         services.AddScoped<ConciliacaoBancariaService>();
 
         // E3 — listas de consulta da tela Caixa/Banco (E3-T07)
