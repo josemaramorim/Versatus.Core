@@ -31,7 +31,7 @@ namespace Versatus.GestaoFinanceira.Tests.E5.BancoReal;
 // Tudo numa transação externa sempre desfeita no fim (a do handler vira um savepoint dela): nada fica gravado. O
 // sequencial é simulado para não consumir GLOSEQUENCIAL. O CI pula esta classe (Categoria=BancoReal).
 [Trait("Categoria", "BancoReal")]
-public sealed class MovimentoHandlersBancoRealTests : IAsyncLifetime
+public sealed partial class MovimentoHandlersBancoRealTests : IAsyncLifetime
 {
     // Cadastros reais do banco de dev (consultados só leitura antes de escrever o teste).
     private const int Filial = 1;

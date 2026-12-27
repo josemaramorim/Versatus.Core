@@ -30,7 +30,7 @@ namespace Versatus.GestaoFinanceira.Tests.E5;
 /// a gravação do saldo, os períodos e os cadastros do MOD-02 simulados. A trigger (OP-E5-14), o SQL do saldo e o
 /// rollback ficam no teste BancoReal (MovimentoHandlersBancoRealTests).
 /// </summary>
-public sealed class MovimentoHandlersTests : IDisposable
+public sealed partial class MovimentoHandlersTests : IDisposable
 {
     private const int Empresa = 1;
     private const int Filial = 10;
