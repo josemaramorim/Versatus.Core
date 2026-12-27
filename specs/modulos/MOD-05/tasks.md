@@ -804,6 +804,44 @@
 
 ---
 
+## Pendências cross-módulo (FKs e infraestrutura)
+
+> Registro permanente (decisão do usuário, 2026-12-27): toda FK, cadastro ou regra de outro módulo que o MOD-05 usa e que
+> ainda não existe no sistema novo entra aqui, conferida no legado (`projeto_tag_1906/`). Atualizar a cada tarefa que ler
+> uma tabela nova de outro módulo. Levantamento inicial: FKs reais das tabelas `FIN*` (`sys.foreign_keys` do banco de dev).
+
+### Infraestrutura
+
+| # | Pendência | Situação |
+|---|---|---|
+| PX-01 | **Sequencial fora da transação** — `GeradorSequencialService` gravava `GLOSEQUENCIALITEM` por outra conexão (`VersatusDbContext`), sem incremento atômico, e não criava sequencial novo (o INSERT omitia o id, que não é identity). No legado, `GeradorSequencial.SetSequencial` roda na transação do chamador. | **Corrigida** em `fix/sequencial-transacao` (2026-12-27): transação do contexto de escrita do módulo (`IParticipanteTransacao`), `NUMERO = NUMERO + 1` atômico, filtro empresa/filial e criação com `MAX + 1` / `IDTIPO` 230-232, como o legado. |
+
+### Cadastros referenciados por FK, sem tela no sistema novo
+
+| # | Tabela (FK de) | Tela do legado | Módulo dono | Uso no MOD-05 | Situação |
+|---|---|---|---|---|---|
+| PX-02 | `GLOTIPODOCUMENTO` (FINDOCUMENTO) | `aplicativo.acesso.global/FTipoDocumento` | MOD-02 | flag sequencial (número do documento), padrões do tipo | **sem tela**; o financeiro só lê |
+| PX-03 | `GLOOPERACAO`, `GLOOPERACAOFILIAL` (FINDOCUMENTO, FINMOVIMENTO, FINITEMFINANCEIRO, FINITEMFINANCEIROOPERACAO, …) | `aplicativo.acesso.global/FOperacao` | MOD-02 | tipo, natureza, histórico padrão, regra de rateio, movimento de entidade | **sem tela** |
+| PX-04 | `GLOFORMAPAGAMENTO` (FINDOMINIOPERIODOFORMAPAGTO, FINFORMAPAGTOCONDICAOPAGTO, FINLIQUIDACAOESTORNOFORMAPAGTO) | `aplicativo.acesso.global/FFormaPagamento` | MOD-02 | formas do período e da liquidação (E2, E5, E6) | **sem tela** |
+| PX-05 | `GLOHISTORICOPADRAO` (FINITEMFINANCEIROOPERACAO) | `aplicativo.acesso.global/FHistoricoPadrao` | MOD-02 | histórico padrão do documento e do movimento | **sem tela** |
+| PX-06 | `GLOINDICEECONOMICO` (FINDOCUMENTO, FINDOCUMENTOPARCELA, FINITEMFINANCEIRO, …) | `aplicativo.acesso.global/FIndiceEconomico` | MOD-02 | conversão por índice (E3, E4) | **sem tela** |
+| PX-07 | `GLOBANDEIRACARTAO` (FINDOCUMENTOCARTAO, FINLIQUIDACAOESTORNOFORMAPAGTO) | `aplicativo.acesso.global/FBandeiraCartao` | MOD-02 | taxa por bandeira, movimento de cartão | **sem tela** |
+| PX-08 | `GLOCENTROCUSTO`, `GLOPROJETO` (FINRATEIO, FINMOVIMENTORATEIO, FINSALDORATEIO, FINADTOACERTODISTRIBUICAO) | `aplicativo.acesso.global/FCentroCusto`, `FProjeto` | MOD-02 | rateio (porta pendente D2) | **sem tela** |
+| PX-09 | `GLOEMPRESA`, `GLOFILIAL` (17 tabelas) | `aplicativo.acesso.global/FEmpresa`, `FFilial` | MOD-02 | escopo de tudo | **sem tela** |
+| PX-10 | `GLOUSUARIO` (34 tabelas) | `aplicativo.acesso.global/FUsuario` | MOD-02 | auditoria, vínculo caixa/usuário, domínio | **sem tela** |
+| PX-11 | `GLOMEIOCONTATO` (FINCOBRADOR) | `aplicativo.acesso.global/FAgendaMeioContato` | MOD-02 | meio de contato do cobrador | **sem tela** |
+| PX-12 | `GLOBANCO` (FINCHEQUERECEBIDO, FINDOCUMENTOPARCELA) | `aplicativo.gestao.financeira/FBanco` | MOD-05 (tela) / tabela `GLO` | banco da parcela e do cheque | **sem tela e sem tarefa** — decidir o épico |
+| PX-13 | `GLOTRIBUTO` (FINDOCUMENTOTRIBUTO) | `aplicativo.gestao.tributo/FTributo` | MOD-07 | tributos do documento (E4) | **sem tela** |
+| PX-14 | `CONPLANOCONTABIL` (FINCAIXABANCO, FINCLASSE) | `Aplicativo.Gestao.Contabil/FPlanoContabil` | MOD-13b | conta contábil do caixa e da classe | **sem tela** |
+| PX-15 | `IMPDOCUMENTOIMPRESSAO` (FINCONTABANCARIA) | `aplicativo.impressao/FDocumentoImpressao` | impressão | modelo de impressão da conta | **sem tela** |
+| PX-16 | `BUICSCODE` (FINCLASSE) | não localizada no legado | ? | classe financeira | **conferir** o dono |
+
+Já migradas: `GLOENTIDADE` (`FEntidade` — os papéis Cliente, Portador, Agência, Comissionado e Instituição financeira estão na
+tela nova; conferir cada papel quando o épico que o usa for implementado), `GLOCONDICAOPAGAMENTO` e `GLOFORMACOBRANCA`
+(`FCondicaoPagamento`), parâmetros (`FParametro`). `GLOTIPOENUMERADO` é enumerado do sistema, sem cadastro.
+
+---
+
 ## Fecho do módulo
 
 ### Z-T01 · Migration consolidada + DI final + registro de rotas · tipo: migration

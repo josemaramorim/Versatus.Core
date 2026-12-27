@@ -1,12 +1,13 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Versatus.Framework.Context;
-using Versatus.Framework.Domain.Entities;
 
 namespace Versatus.Framework.Sequences;
 
 /// <summary>
-/// Serviço para geração de números sequenciais customizados seguindo a lógica do legado.
+/// Gerador de sequencial (legado: GeradorSequencial.ProximoSequencial / SetSequencial). O escopo vem do tipo: Empresa
+/// usa a empresa logada, Filial a filial logada, Geral nenhum dos dois. O número é gravado na transação aberta pelo
+/// chamador (ver <see cref="Repositories.IParticipanteTransacao"/>).
 /// </summary>
 public class GeradorSequencialService : IGeradorSequencial
 {
@@ -19,65 +20,14 @@ public class GeradorSequencialService : IGeradorSequencial
         _contexto = contexto;
     }
 
-    /// <inheritdoc />
-    public async Task<int> ProximoAsync(string nomeObjeto, SequencialTipo tipo, CancellationToken cancellationToken = default)
-    {
-        int idContexto = tipo switch
-        {
-            SequencialTipo.Filial => _contexto.IdFilial,
-            SequencialTipo.Empresa => _contexto.IdEmpresa,
-            _ => 0
-        };
+    public Task<int> ProximoAsync(string nomeObjeto, SequencialTipo tipo, CancellationToken cancellationToken = default)
+        => _repository.ProximoAsync(nomeObjeto, tipo, IdEmpresa(tipo), IdFilial(tipo), cancellationToken);
 
-        var sequencia = await _repository.GetByTabelaFilialAsync(nomeObjeto, idContexto, cancellationToken);
+    public Task SetValorAsync(string nomeObjeto, SequencialTipo tipo, int novoValor, CancellationToken cancellationToken = default)
+        => _repository.DefinirValorAsync(nomeObjeto, tipo, IdEmpresa(tipo), IdFilial(tipo), novoValor, cancellationToken);
 
-        if (sequencia == null)
-        {
-            int valorInicial = nomeObjeto.Equals("Sequencial", System.StringComparison.OrdinalIgnoreCase) ? 2 : 1;
-            
-            sequencia = new Sequencia
-            {
-                Tabela = nomeObjeto,
-                IdFilial = idContexto,
-                ValorAtual = valorInicial
-            };
+    // GetWhereSequencialItem: Empresa → IDGLOEMPRESA = empresa e IDGLOFILIAL nula; Filial → o contrário; Geral → sem filtro
+    private int? IdEmpresa(SequencialTipo tipo) => tipo == SequencialTipo.Empresa ? _contexto.IdEmpresa : null;
 
-            await _repository.AddAsync(sequencia, cancellationToken);
-            return valorInicial;
-        }
-
-        sequencia.ValorAtual++;
-        await _repository.UpdateAsync(sequencia, cancellationToken);
-
-        return sequencia.ValorAtual;
-    }
-
-    /// <inheritdoc />
-    public async Task SetValorAsync(string nomeObjeto, SequencialTipo tipo, int novoValor, CancellationToken cancellationToken = default)
-    {
-        int idContexto = tipo switch
-        {
-            SequencialTipo.Filial => _contexto.IdFilial,
-            SequencialTipo.Empresa => _contexto.IdEmpresa,
-            _ => 0
-        };
-
-        var sequencia = await _repository.GetByTabelaFilialAsync(nomeObjeto, idContexto, cancellationToken);
-
-        if (sequencia == null)
-        {
-            sequencia = new Sequencia
-            {
-                Tabela = nomeObjeto,
-                IdFilial = idContexto,
-                ValorAtual = novoValor
-            };
-            await _repository.AddAsync(sequencia, cancellationToken);
-        }
-        else
-        {
-            sequencia.ValorAtual = novoValor;
-            await _repository.UpdateAsync(sequencia, cancellationToken);
-        }
-    }
+    private int? IdFilial(SequencialTipo tipo) => tipo == SequencialTipo.Filial ? _contexto.IdFilial : null;
 }

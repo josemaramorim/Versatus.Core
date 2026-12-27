@@ -67,6 +67,10 @@ builder.Services.AddScoped<IContextoExecucao, ClaimsContextoExecucao>();
 // Registrar gerador sequencial e infraestrutura real do banco de dados
 builder.Services.AddVersatusInfraData(writeConnectionString);
 builder.Services.AddScoped<IGeradorSequencial, GeradorSequencialService>();
+// O sequencial grava na transação aberta pelo handler do módulo (GeradorSequencial.SetSequencial do legado)
+builder.Services.AddParticipanteTransacao<AcessoGlobalDbContext>();
+builder.Services.AddParticipanteTransacao<TributoDbContext>();
+builder.Services.AddParticipanteTransacao<GestaoFinanceiraDbContext>();
 
 // Autenticação JWT
 var key = Encoding.ASCII.GetBytes("SuperSecretKeyForVersatusWebAPIDemonstrator2026");

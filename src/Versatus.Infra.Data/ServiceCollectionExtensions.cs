@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Versatus.Framework.Repositories;
 using Versatus.Framework.Sequences;
 using Versatus.Infra.Data.Context;
 using Versatus.Infra.Data.Repositories;
@@ -18,6 +19,17 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<ISequenciaRepository, SequenciaRepository>();
 
+        return services;
+    }
+
+    /// <summary>
+    /// Registra o contexto de escrita de um módulo como participante da transação do sequencial: o número gerado durante
+    /// uma transação aberta nele é gravado nela. Todo contexto de escrita que abre transação e gera sequencial deve ser
+    /// registrado (na WebAPI, o ponto de composição).
+    /// </summary>
+    public static IServiceCollection AddParticipanteTransacao<TContext>(this IServiceCollection services) where TContext : DbContext
+    {
+        services.AddScoped<IParticipanteTransacao, ParticipanteTransacaoEf<TContext>>();
         return services;
     }
 }
