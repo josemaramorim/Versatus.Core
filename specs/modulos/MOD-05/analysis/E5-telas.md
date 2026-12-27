@@ -115,6 +115,6 @@ D2) — OP-E5-45.
 
 | # | Dúvida | Proposta |
 | :--- | :--- | :--- |
-| DÚVIDA-E5-10 | Na transferência "entre contas", a operação padrão do destino não é preenchida (`SetOperacaoDefault` só preenche a origem). | Manter: o usuário escolhe a operação do destino. |
+| DÚVIDA-E5-10 | Na transferência "entre contas", a operação padrão do destino não é preenchida (`SetOperacaoDefault` só preenche a origem). | **Decidido (usuário, 2026-12-26): manter** — o usuário escolhe a operação do destino. |
 | DÚVIDA-E5-11 | As travas da alteração do lançamento manual (VAL-E5-95..97) não têm mensagem no legado (os campos só ficam bloqueados). | Recusar no servidor com mensagens novas, como no E4-T07c; textos definidos na E5-T04. |
 | DÚVIDA-E5-12 | A confirmação do saldo (`VAL-E5-26`) não bloqueia no servidor. | A API de gravação recebe um indicador de confirmação: sem ele e com valor acima do saldo, devolve o saldo para a tela perguntar; com ele, grava. |
