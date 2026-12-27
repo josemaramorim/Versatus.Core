@@ -20,5 +20,11 @@ public interface IContaBancariaRepository : IRepositorio<ContaBancaria>
     Task<IReadOnlyList<ContaBancaria>> ListarContasQueVinculamParaEdicaoAsync(int idCaixaBanco, int idFilial,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// VWLCAIXABANCOUSUARIO.POSSUICONTAVINCULADA: alguma conta da filial aponta para <paramref name="idCaixaBanco"/> como
+    /// conta vinculada (a conta de investimento da aplicação, VAL-E5-77). Só leitura.
+    /// </summary>
+    Task<bool> PossuiContaVinculadaAsync(int idCaixaBanco, int idFilial, CancellationToken cancellationToken = default);
+
     Task<CaixaBanco?> ObterCaixaBancoAsync(int idCaixaBanco, int idFilial, CancellationToken cancellationToken = default);
 }

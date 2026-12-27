@@ -27,6 +27,11 @@ public class ContaBancariaRepository(GestaoFinanceiraDbContext context, GestaoFi
             .Where(x => x.IdFilial == idFilial && x.IdCaixaBanco != idCaixaBanco && x.IdContaBancariaVinculada == idCaixaBanco)
             .ToListAsync(cancellationToken);
 
+    // VWLCAIXABANCOUSUARIO: ISNULL((SELECT TOP 1 1 FROM FINCONTABANCARIA AS FINVESTIMENTO WHERE
+    // FINVESTIMENTO.IDFINCONTABANCARIAVINCULADA = conta AND FINVESTIMENTO.IDGLOFILIAL = filial), 0).
+    public Task<bool> PossuiContaVinculadaAsync(int idCaixaBanco, int idFilial, CancellationToken cancellationToken = default)
+        => ReadDbSet.AnyAsync(x => x.IdContaBancariaVinculada == idCaixaBanco && x.IdFilial == idFilial, cancellationToken);
+
     public Task<CaixaBanco?> ObterCaixaBancoAsync(int idCaixaBanco, int idFilial, CancellationToken cancellationToken = default)
         => ReadContext.CaixasBanco
             .FirstOrDefaultAsync(x => x.IdCaixaBanco == idCaixaBanco && x.IdFilial == idFilial, cancellationToken);
