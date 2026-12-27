@@ -22,3 +22,17 @@ public sealed record FiltroMovimentoAConciliarDto(
     decimal? ValorInicial = null,
     decimal? ValorFinal = null,
     NaturezaTipo? Natureza = null);
+
+// E5-T07b — contracts/movimento.md §Conciliação bancária.
+
+/// <summary>Um movimento da grade da conciliação: marcado concilia, desmarcado desconcilia (Q18).</summary>
+public sealed record MovimentoConciliacaoDto(int IdMovimentoFinanceiro, bool Marcado);
+
+/// <summary>Gravação da conciliação em lote (OP-E5-41) e cálculo dos totais da tela (CALC-E5-24).</summary>
+public sealed record ConciliarMovimentosDto(int? IdCaixaBanco, DateTime? DataConciliacao, IReadOnlyList<MovimentoConciliacaoDto>? Movimentos);
+
+/// <summary>Conciliação ou desconciliação de um movimento (OP-E5-04).</summary>
+public sealed record ConciliarMovimentoDto(bool Marcado, DateTime? DataConciliacao);
+
+/// <summary>Totais da tela de conciliação (CALC-E5-24).</summary>
+public sealed record TotalConciliacaoDto(decimal SaldoAnterior, int QtdeMarcada, decimal TotalMarcado, decimal NovoSaldo);

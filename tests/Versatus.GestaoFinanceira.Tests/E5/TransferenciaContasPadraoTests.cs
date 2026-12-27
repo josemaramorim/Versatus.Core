@@ -18,7 +18,7 @@ namespace Versatus.GestaoFinanceira.Tests.E5;
 /// cada ação, travas com domínio, usuário vinculado ao caixa/banco, sugestões recusadas e as trocas de campo. Um
 /// cadastro em memória coerente alimenta a porta e o validador real da E5-T04d1.
 /// </summary>
-public sealed class TransferenciaContasPadraoTests
+public sealed partial class TransferenciaContasPadraoTests
 {
     private const int Empresa = 1, Filial = 10, Usuario = 5;
 

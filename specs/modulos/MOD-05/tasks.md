@@ -551,6 +551,7 @@
 ### E5-T07b · Controllers da conciliação e da transferência · tipo: contract
 - **Cobre:** consultas e gravação da conciliação (`OP-E5-41, 42`, CALC-E5-24); valores padrão da transferência (`OP-E5-40`, `VAL-E5-84, 85`) e execução (`OP-E5-39`); completa o `contracts/movimento.md`.
 - **Branch:** `feat/mod-05-e5-controllers-conciliacao` · **Commit:** `feat(mod-05): controllers da conciliação e transferência (E5-T07b)` · **Depende de:** E5-T07a
+- **Concluída (2026-12-27):** `ConciliacaoController` — `GET conciliados`/`a-conciliar` (OP-E5-42), `POST totais` (CALC-E5-24, `ConciliacaoTotaisService`: saldo conciliado anterior + marcados pelo valor de conciliação, sem gravar), `POST` (lote, OP-E5-41) e `POST movimento/{id}` (OP-E5-04). `TransferenciaController` — `POST edicao/{executar|conta-origem|conta-destino|operacao-origem|operacao-destino}` (OP-E5-40, VAL-E5-84/85; o lookup da operação do destino virou `TransferenciaContasPadraoService.AlterarOperacaoDestinoAsync`, `lookupEditParaOperacao_BizObjectLoaded` 153-160 → VAL-E5-81..83) e `POST` (OP-E5-39). Contrato completo em `contracts/movimento.md`. Testes: 9 da conciliação e da execução da transferência (handlers reais, InMemory) e 5 dos valores padrão da transferência. Nenhuma FK nova de outro módulo.
 
 ### E5-T08 · Migration E5 · tipo: migration
 - **Branch:** `feat/mod-05-e5-migration` · **Commit:** `setup(mod-05): migration E5 (E5-T08)` · **Depende de:** E5-T03
