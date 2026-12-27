@@ -133,15 +133,6 @@ public class RecalculoSaldoDominioConsulta(GestaoFinanceiraDbContext context, IC
     private sealed record RecalculoLinha(int IdDominio, int Ordem, int Grupo, decimal? Saldo);
 }
 
-/// <summary>Até o épico E5: o movimento financeiro do período ainda não existe — a operação é recusada.</summary>
-public class GeradorMovimentoPeriodoPendente : IGeradorMovimentoPeriodo
-{
-    public const string MsgPendente = "O movimento financeiro do lançamento do domínio período depende do épico E5 (ainda não migrado).";
-
-    public Task<ValidationResult> GerarAsync(MovimentoPeriodo movimento, CancellationToken cancellationToken = default)
-        => Task.FromResult(ValidationResult.Fail(new ValidationError("MovimentoFinanceiro", MsgPendente)));
-}
-
 /// <summary>Até o épico E9: talões e cheques recebidos ainda não existem — a operação é recusada.</summary>
 public class ChequePeriodoPendente : IChequePeriodoPorta
 {

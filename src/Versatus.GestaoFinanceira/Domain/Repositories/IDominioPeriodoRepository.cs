@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Versatus.Framework.Repositories;
 using Versatus.GestaoFinanceira.Domain.Dominio;
 using Versatus.GestaoFinanceira.Domain.Services;
+using Versatus.SharedKernel.Enums;
 using DominioEntidade = Versatus.GestaoFinanceira.Domain.Dominio.Dominio;
 
 namespace Versatus.GestaoFinanceira.Domain.Repositories;
@@ -35,6 +36,12 @@ public interface IDominioPeriodoRepository : IRepositorio<DominioPeriodo>
     void RemoverLancto(DominioPeriodoLacto lancto);
 
     void RemoverFormaPagto(DominioPeriodoFormaPagto forma);
+
+    /// <summary>
+    /// MovimentoFinanceiro.ExcluiDominioPeriodo (502-519, E5-T06b): as linhas do período geradas por um processo.
+    /// </summary>
+    Task<IReadOnlyList<DominioPeriodoFormaPagto>> ListarFormasPagtoPorOrigemAsync(int idFilial, int idDominioPeriodo, int idOrigem,
+        ProcessoOrigem processoOrigem, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Recálculo (OP-E2-16): zera SALDO/SALDODINHEIRO/SALDOCHEQUERECEBIDO/SALDOCARTAO de todos os domínios da filial

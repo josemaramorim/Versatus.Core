@@ -49,6 +49,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISaldoCaixaBancoGravacao, SaldoCaixaBancoGravacao>();
         services.AddScoped<SaldoCaixaBancoPersistencia>();
         services.AddScoped<RecalcularSaldoCaixaBancoHandler>();
+        services.AddScoped<MovimentoFinanceiroPersistencia>();   // E5-T06b
+        services.AddScoped<IncluirMovimentoHandler>();
+        services.AddScoped<AlterarMovimentoHandler>();
+        services.AddScoped<ExcluirMovimentoHandler>();
         services.AddScoped<ConciliacaoBancariaService>();
 
         // E3 — listas de consulta da tela Caixa/Banco (E3-T07)
@@ -74,7 +78,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IOperacaoCaixaConsulta, OperacaoCaixaConsulta>();
         services.AddScoped<IParametroFinanceiroEscrita, ParametroFinanceiroEscrita>();
         services.AddScoped<IResumoFormaPagtoConsulta, ResumoFormaPagtoConsulta>();
-        services.AddScoped<IGeradorMovimentoPeriodo, GeradorMovimentoPeriodoPendente>(); // até o E5
+        services.AddScoped<IGeradorMovimentoPeriodo, GeradorMovimentoPeriodo>();         // E5-T06b (OP-E5-16)
         services.AddScoped<IChequePeriodoPorta, ChequePeriodoPendente>();                // até o E9
         services.AddScoped<DominioPeriodoLactoService>();
         services.AddScoped<DominioPeriodoFormaPagtoService>();

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Versatus.SharedKernel.Enums;
 using Versatus.GestaoFinanceira.Domain.DTOs;
 using Versatus.GestaoFinanceira.Domain.Movimentos;
@@ -10,6 +11,22 @@ namespace Versatus.GestaoFinanceira.Infrastructure.Repositories;
 public class MovimentoFinanceiroRepository(GestaoFinanceiraDbContext context, GestaoFinanceiraReadDbContext readContext)
     : GestaoFinanceiraRepositorioBase<MovimentoFinanceiro>(context, readContext), IMovimentoFinanceiroRepository
 {
+    public Task<IDbContextTransaction> IniciarTransacaoAsync(CancellationToken cancellationToken = default)
+        => Context.Database.BeginTransactionAsync(cancellationToken);
+
+    public async Task<bool> ExisteRateioAsync(MovimentoFinanceiro movimento, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(movimento);
+        var idOrigem = movimento.IdOrigem ?? movimento.IdMovimentoFinanceiro;
+        var processo = (int?)movimento.IdProcessoOrigem;
+        var filial = movimento.IdFilial;
+        var linhas = await Context.Database.SqlQuery<int>($"""
+            SELECT COUNT(*) AS Value FROM FINMOVIMENTORATEIO
+            WHERE IDORIGEM = {idOrigem} AND IDPROCESSOORIGEM = {processo} AND IDGLOFILIAL = {filial}
+            """).ToListAsync(cancellationToken);
+        return linhas.FirstOrDefault() > 0;
+    }
+
     public Task<MovimentoFinanceiro?> ObterAsync(int idMovimentoFinanceiro, int idFilial, CancellationToken cancellationToken = default)
         => ReadDbSet.FirstOrDefaultAsync(x => x.IdMovimentoFinanceiro == idMovimentoFinanceiro && x.IdFilial == idFilial, cancellationToken);
 

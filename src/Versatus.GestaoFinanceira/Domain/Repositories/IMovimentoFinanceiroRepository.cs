@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore.Storage;
 using Versatus.Framework.Repositories;
 using Versatus.GestaoFinanceira.Domain.DTOs;
 using Versatus.GestaoFinanceira.Domain.Movimentos;
@@ -8,6 +9,15 @@ namespace Versatus.GestaoFinanceira.Domain.Repositories;
 // (PK IDFINMOVIMENTO + IDGLOFILIAL, trigger TRGFINMOVIMENTOSALDOCAIXABANCO) — E5-T04b1.
 public interface IMovimentoFinanceiroRepository : IRepositorio<MovimentoFinanceiro>
 {
+    /// <summary>Uma transação = uma operação (Artigo VII.6); o handler confirma (E5-T06b).</summary>
+    Task<IDbContextTransaction> IniciarTransacaoAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Rateio gravado do movimento (FINMOVIMENTORATEIO com a origem do movimento — RateioMovto.PermitePersistirRateio).
+    /// Até o rateio do MOD-02 migrar, alterar com rateio a regravar e excluir com rateio são recusados (E5-T06b).
+    /// </summary>
+    Task<bool> ExisteRateioAsync(MovimentoFinanceiro movimento, CancellationToken cancellationToken = default);
+
     Task<MovimentoFinanceiro?> ObterAsync(int idMovimentoFinanceiro, int idFilial, CancellationToken cancellationToken = default);
 
     Task<MovimentoFinanceiro?> ObterParaEdicaoAsync(int idMovimentoFinanceiro, int idFilial, CancellationToken cancellationToken = default);
