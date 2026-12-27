@@ -226,6 +226,24 @@ public class TransferenciaContasPadraoService(
         return Result<EstadoTransferencia>.Ok(e with { Avisos = avisos });
     }
 
+    /// <summary>
+    /// A operação do destino (E5-T07b): lookupEditParaOperacao_BizObjectLoaded (153-160) → ValidarOperacao(Destino)
+    /// (VAL-E5-81..83). Recusada, a troca não acontece; aceita, nenhum outro campo muda.
+    /// </summary>
+    public async Task<Result<EstadoTransferencia>> AlterarOperacaoDestinoAsync(EstadoTransferencia estado, int? idOperacao,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(estado);
+        if (idOperacao is int id)
+        {
+            var r = await validador.ValidarOperacaoAsync(estado.Acao, TransferenciaTipo.Destino, id, cancellationToken);
+            if (!r.IsValid)
+                return Result<EstadoTransferencia>.Fail([.. r.Errors]);
+        }
+
+        return Result<EstadoTransferencia>.Ok(estado with { IdOperacaoDestino = idOperacao, Avisos = [] });
+    }
+
     // ---- SetCaixaDefault (VAL-E5-84) -------------------------------------------------------------------------
 
     private async Task<Result<ContasPadrao>> SetCaixaDefaultAsync(AcaoTransferencia acao, CancellationToken cancellationToken)

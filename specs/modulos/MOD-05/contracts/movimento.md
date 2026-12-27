@@ -2,7 +2,7 @@
 
 > **E5-T07a (2026-12-27):** movimento (listagem, detalhe, lançamento manual, valores padrão da edição), item financeiro e
 > recálculo do saldo. Controllers em `Api/Controllers/{Movimento,ItemFinanceiro}Controller.cs`; `record`s em
-> `Domain/DTOs/{Movimento,ItemFinanceiro}Dtos.cs`. **E5-T07b:** conciliação e transferência (seções abaixo, a completar).
+> `Domain/DTOs/{Movimento,ItemFinanceiro}Dtos.cs`. **E5-T07b (2026-12-27):** conciliação e transferência — controllers em `Api/Controllers/{Conciliacao,Transferencia}Controller.cs`, `record`s em `Domain/DTOs/{Conciliacao,Transferencia}Dtos.cs`.
 > Empresa e filial vêm do usuário logado (`IContextoExecucao`), como no E2 e no E4. Erro de negócio → `400
 > { message, errors[] }` (`ValidationError(Campo, Mensagem)`); registro inexistente → `404`. Enums pelo valor inteiro do banco.
 
@@ -55,10 +55,38 @@
 O item é global (`FINITEMFINANCEIRO` sem filial na PK); as operações do item (`FINITEMFINANCEIROOPERACAO`) ficam na
 filial do usuário logado.
 
-## Conciliação bancária — E5-T07b
+## Conciliação bancária — `/api/financeiro/conciliacao` (E5-T07b)
 
-A completar na E5-T07b: consultas (OP-E5-42, CALC-E5-24) e gravação em lote (OP-E5-41).
+| Rota | Verbo | Request | Response | Códigos | CQRS | Cobre |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `/conciliados` | GET | `?idCaixaBanco&dataConciliacao` | `IReadOnlyList<MovimentoDto>` | 200 / 400 | Read | OP-E5-42 (VAL-E5-86..88) |
+| `/a-conciliar` | GET | `[FromQuery] FiltroMovimentoAConciliarDto` (idCaixaBanco, opcao, documento?, dataInicial?, dataFinal?, valorInicial?, valorFinal?, natureza?) | `IReadOnlyList<MovimentoDto>` | 200 / 400 | Read | OP-E5-42 (VAL-E5-91) |
+| `/totais` | POST | `ConciliarMovimentosDto` (idCaixaBanco, dataConciliacao, `Movimentos: MovimentoConciliacaoDto(Id, Marcado)[]`) | `TotalConciliacaoDto` (saldoAnterior, qtdeMarcada, totalMarcado, novoSaldo) | 200 / 400 | Read | CALC-E5-24 |
+| `/` | POST | `ConciliarMovimentosDto` | `IReadOnlyList<MovimentoDto>` | 200 / 400 | Write | OP-E5-41 (VAL-E5-86..88, 90) |
+| `/movimento/{id}` | POST | `ConciliarMovimentoDto` (marcado, dataConciliacao) | `IReadOnlyList<MovimentoDto>` | 200 / 400 / 404 | Write | OP-E5-04 (Q27) |
 
-## Transferência entre contas — E5-T07b
+- **Grade:** marcado concilia, desmarcado desconcilia (Q18); a lista inteira e o saldo conciliado gravam numa transação.
+  Movimento de outra conta (ou inexistente) é recusado com "Movimento financeiro não encontrado.".
+- **Totais:** calculados no servidor com as marcas atuais da grade, sem gravar: saldo conciliado do dia anterior à data
+  (`GetSaldoConciliadoAnterior`), quantidade e soma dos marcados pelo valor de conciliação (devedora = −valor) e o novo
+  saldo, arredondados a 2 casas. O filtro (conta, data e data de bloqueio) é conferido antes.
+- **Só de tela (E5-T09):** o aviso de data futura (VAL-E5-89) e as mensagens da grade (VAL-E5-92, 93).
 
-A completar na E5-T07b: valores padrão (OP-E5-40, VAL-E5-84/85) e execução (OP-E5-39).
+## Transferência entre contas — `/api/financeiro/transferencia` (E5-T07b)
+
+| Rota | Verbo | Request | Response | Códigos | CQRS | Cobre |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `/edicao/executar` | POST | `ExecutarTransferenciaDto` (acao, data, valor) | `EstadoTransferenciaDto` | 200 / 400 | — (sem gravar) | OP-E5-40 (VAL-E5-63..66, 68, 84, 85) |
+| `/edicao/conta-origem` | POST | `EdicaoTransferenciaDto` (`Estado`, `Id?`) | `EstadoTransferenciaDto` | 200 / 400 | — | VAL-E5-71..77; sugere o destino e as operações |
+| `/edicao/conta-destino` | POST | `EdicaoTransferenciaDto` | `EstadoTransferenciaDto` | 200 / 400 | — | VAL-E5-71..77; operação do destino pelo parâmetro |
+| `/edicao/operacao-origem` | POST | `EdicaoTransferenciaDto` | `EstadoTransferenciaDto` | 200 / 400 | — | VAL-E5-78..80; sugere a do destino (Q25) |
+| `/edicao/operacao-destino` | POST | `EdicaoTransferenciaDto` | `EstadoTransferenciaDto` | 200 / 400 | — | VAL-E5-81..83 |
+| `/` | POST | `TransferirDto` (acao, data, valor, contas e operações dos dois lados, historico, documento?, confirmarSaldo, rateioInformado) | `TransferenciaRealizadaDto` (`Origem`, `Destino`: `MovimentoDto`) | 200 / 400 | Write | OP-E5-39, 07 (VAL-E5-63..83, 20, 26) |
+
+- `EstadoTransferenciaDto`: ação, conta e operação de cada lado, travas dos campos (`OrigemTravada`, `DestinoTravada`) e
+  `Avisos` (só na resposta: as sugestões recusadas, que deixam o campo vazio).
+- **Campo recusado:** nas rotas `/edicao/*`, uma conta ou operação recusada devolve 400 e o estado não muda; `Id` nulo
+  limpa o campo.
+- **Confirmação do saldo:** como no lançamento manual — sem `ConfirmarSaldo` e com o valor acima do saldo do período,
+  400 com o erro no campo `ConfirmarSaldo` (VAL-E5-26).
+- **Só de tela (E5-T09):** o aviso de data futura nas ações de banco (VAL-E5-67).

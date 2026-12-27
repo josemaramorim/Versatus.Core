@@ -58,6 +58,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ConciliarMovimentoHandler>();     // E5-T06c
         services.AddScoped<TransferirHandler>();
         services.AddScoped<ConciliacaoBancariaService>();
+        services.AddScoped<ConciliacaoTotaisService>();        // E5-T07b
 
         // E3 — listas de consulta da tela Caixa/Banco (E3-T07)
         services.AddScoped<ILookupFinanceiroConsulta, LookupFinanceiroConsulta>();
