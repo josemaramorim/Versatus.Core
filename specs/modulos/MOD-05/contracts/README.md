@@ -20,7 +20,7 @@ Um arquivo por área/épico. Cada endpoint: rota · verbo · request `record` ·
 | Documento e Parcela | [`documento.md`](./documento.md) | E4 | rascunho (plan) |
 | Liquidação | [`liquidacao.md`](./liquidacao.md) | E6 | rascunho (plan) |
 | Domínio e Período | [`dominio-periodo.md`](./dominio-periodo.md) | E2 | implementado (E2-T06) |
-| Movimento e Formas | `movimento.md` | E5 | idem |
+| Movimento e Formas | [`movimento.md`](./movimento.md) | E5 | implementado em parte (E5-T07a); conciliação e transferência na E5-T07b |
 | Estorno | `estorno.md` | E7 | idem |
 | Reversão | `reversao.md` | E8 | idem |
 | Cheques | `cheques.md` | E9 | idem |

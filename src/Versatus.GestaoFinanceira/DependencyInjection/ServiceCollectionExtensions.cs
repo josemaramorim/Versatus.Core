@@ -40,6 +40,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IFormaPagamentoCadastroConsulta, FormaPagamentoCadastroConsulta>();   // E5-T04c1
         services.AddScoped<IRateioMovimentoPorta, RateioMovimentoPendente>(); // pendente até o rateio do MOD-02 (D2)
         services.AddScoped<MovimentoFinanceiroService>();
+        services.AddScoped<IMovimentoFinanceiroListaConsulta, MovimentoFinanceiroListaConsulta>();   // E5-T07a
+        services.AddScoped<IMovimentoFinanceiroConsultaService, MovimentoFinanceiroConsultaService>();
         services.AddScoped<FormaPagamentoMovService>();   // E5-T04c1
         services.AddScoped<FormaPagamentoMovListaService>();   // E5-T04c2
         services.AddScoped<TransferenciaContasService>();      // E5-T04d1

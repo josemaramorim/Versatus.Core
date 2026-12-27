@@ -115,6 +115,7 @@ D2) — OP-E5-45.
 | Q24 | Com usuário vinculado ao caixa/banco, a aplicação nunca devolve direto a conta banco padrão (o filtro com id exige `PossuiContaVinculada` = falso); cai na 1ª conta corrente com investimento vinculado. Quando o filtro do usuário não acha a conta padrão, a conferência seguinte a aceita só pelo tipo. |
 | Q25 | A operação da origem só sugere a do destino na aplicação, no resgate, no saque e no depósito; nas demais ações (e sem conta no destino) a do destino fica vazia. Na entre contas, ao escolher a conta do destino, a operação do parâmetro vai também para o destino. |
 | Q26 | "A primeira conta" de `GetCaixaBancoPersistido` não tem ordem no legado; no novo, a menor conta (por id). |
+| Q28 | A listagem do lançamento manual (view `VWLMOVIMENTOFINANCEIRO`) liga a situação e o processo de origem por `INNER JOIN`: um movimento sem processo de origem não aparece na lista (E5-T07a). |
 
 ## 8. Dúvidas
 
