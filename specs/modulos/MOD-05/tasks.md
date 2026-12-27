@@ -556,6 +556,7 @@
 ### E5-T08 · Migration E5 · tipo: migration
 - **Branch:** `feat/mod-05-e5-migration` · **Commit:** `setup(mod-05): migration E5 (E5-T08)` · **Depende de:** E5-T03
 - **Nota (2026-12-26):** a `BaselineE5` foi antecipada para a E5-T02. Aqui só entra migration se as T03..T07 mudarem o modelo; senão a tarefa fecha só com o registro, como a E4-T10.
+- **Concluída (2026-12-27) sem migration nova:** depois da `BaselineE5` (`943ba47`, E5-T02) só a E5-T03 (`ffeacde`) mexeu em mapeamento ou DbContext, e as T04..T07 não alteraram o modelo. Os 24 testes `MigrationBaseline*` passam, inclusive o guarda `HasPendingModelChanges` = falso. Só este registro foi commitado.
 
 ### E5-T09 · Telas do caixa/banco · tipo: frontend
 - **Objetivo:** `spec-generator` + `migrate-crud` das telas analisadas na E5-T01c (lançamento manual, transferência entre contas, conciliação bancária, recálculo do saldo): sugestões de conta e operação por ação, rótulos, travas de campo e confirmações que o legado faz só na tela. Pode ser dividida ao escrever as specs, como a E4-T09.
