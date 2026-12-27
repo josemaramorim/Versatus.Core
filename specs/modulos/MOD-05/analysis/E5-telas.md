@@ -116,6 +116,7 @@ D2) — OP-E5-45.
 | Q25 | A operação da origem só sugere a do destino na aplicação, no resgate, no saque e no depósito; nas demais ações (e sem conta no destino) a do destino fica vazia. Na entre contas, ao escolher a conta do destino, a operação do parâmetro vai também para o destino. |
 | Q26 | "A primeira conta" de `GetCaixaBancoPersistido` não tem ordem no legado; no novo, a menor conta (por id). |
 | Q28 | A listagem do lançamento manual (view `VWLMOVIMENTOFINANCEIRO`) liga a situação e o processo de origem por `INNER JOIN`: um movimento sem processo de origem não aparece na lista (E5-T07a). |
+| Q29 | O checkbox **Conciliado** da `FMovimentoCaixaBanco` fica editável na inclusão por um `&&` errado (linha 1555), mas a data de conciliação é sempre só leitura: marcar à mão gravaria um movimento conciliado sem data. No novo o checkbox é sempre só leitura; a conciliação vem da operação (`LancaConciliado`) ou da tela de conciliação (divergência intencional aprovada, E5-T09a). |
 
 ## 8. Dúvidas
 

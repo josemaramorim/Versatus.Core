@@ -46,6 +46,7 @@ public class MovimentoFinanceiroService(
 {
     public const string ParametroSugerirDataAtual = "SugerirDataAtual";
     public const string ParametroPermiteAlterarCaixaConferido = "PermiteAlterarCaixaConferido";
+    public const string ParametroVinculaCaixaBancoUsuario = "VinculaCaixaBancoUsuario";
     public const string ParametroValidarNaturezaMovtoEntidade = "ValidarNaturezaMovtoEntidade";
     public const string RotuloDataBloqueio = "movimento";
 
@@ -99,6 +100,8 @@ public class MovimentoFinanceiroService(
     public const string MsgAlteracaoEntidadeMovtoEntidade =
         "A entidade não pode ser alterada em movimento que lança movimento de entidade.";                                       // VAL-E5-95
     public const string MsgCaixaBancoNaoEditavel = "O caixa/banco não pode ser alterado no período atual.";                      // VAL-E5-96
+    /// <summary>VAL-E5-94 — FMovimentoCaixaBanco lang2 (texto da tela).</summary>
+    public const string MsgCaixaBancoNaoVinculadoUsuario = "O caixa/banco informado ({0}) não está vinculado ao usuário logado ({1}).";
     public const string MsgNaturezaDiferenteOperacao = "A natureza do movimento não pode ser diferente da natureza da operação."; // VAL-E5-97
 
     /// <summary>
@@ -409,6 +412,53 @@ public class MovimentoFinanceiroService(
 
         var saldo = dominio.SaldoDinheiro ?? 0m;
         return movimento.Valor <= saldo ? new VerificacaoSaldoDinheiro(true, null) : new VerificacaoSaldoDinheiro(false, saldo);
+    }
+
+    // ---- Conferência do caixa/banco escolhido na tela (E5-T09a, FM-B3) --------------------------------
+
+    /// <summary>
+    /// FMovimentoCaixaBanco.lookupCaixaBanco_BizObjectLoaded → ValidarCaixaBanco (1620-1647): a conta escolhida é
+    /// recusada se não estiver vinculada ao usuário (GestaoFinanceiraFactory.ValidarCaixaBancoUsuario 500-526, texto
+    /// lang2 — VAL-E5-94) ou se o período não permitir (CaixaBanco.ValidarCaixaPeriodo — VAL-E3-10). Conta 0 = sem conferência.
+    /// </summary>
+    public async Task<ValidationResult> ConferirCaixaBancoEscolhidoAsync(int idCaixaBanco, CancellationToken cancellationToken = default)
+    {
+        if (idCaixaBanco == 0)
+            return ValidationResult.Ok();
+
+        var caixa = await caixaBancoRepository.ObterAsync(idCaixaBanco, contexto.IdFilial, cancellationToken);
+        if (caixa is null)
+            return Falha(nameof(MovimentoFinanceiro.IdCaixaBanco), MsgCaixaBancoNaoInformado);
+
+        if (!await CaixaBancoVinculadoUsuarioAsync(idCaixaBanco, cancellationToken))
+            return Falha(nameof(MovimentoFinanceiro.IdCaixaBanco),
+                string.Format(PtBr, MsgCaixaBancoNaoVinculadoUsuario, idCaixaBanco, contexto.IdUsuario));                // VAL-E5-94
+
+        return await caixaBancoService.ValidarCaixaPeriodoAsync(caixa, cancellationToken);                              // VAL-E3-10
+    }
+
+    /// <summary>
+    /// MovimentoFinanceiro.RetornarChequeEmitido (1928-1938): só o movimento de origem MovimentoChequeEmitido tem cheque (o
+    /// IdOrigem é o FINCHEQUEEMITIDOMOVTO); vencimento e nominal vêm do talão. Movimento inexistente ou sem cheque = null.
+    /// </summary>
+    public async Task<ChequeEmitidoMovimentoInfo?> ObterChequeEmitidoAsync(int idMovimentoFinanceiro, CancellationToken cancellationToken = default)
+    {
+        var movimento = await repository.ObterAsync(idMovimentoFinanceiro, contexto.IdFilial, cancellationToken);
+        if (movimento is not { IdProcessoOrigem: ProcessoOrigem.MovimentoChequeEmitido, IdOrigem: { } idOrigem })
+            return null;
+
+        return await cadastro.ObterChequeEmitidoAsync(idOrigem, cancellationToken);
+    }
+
+    private async Task<bool> CaixaBancoVinculadoUsuarioAsync(int idCaixaBanco, CancellationToken cancellationToken)
+    {
+        if (!await ParametroLigadoAsync(ParametroVinculaCaixaBancoUsuario, cancellationToken))
+            return true;
+
+        if (await cadastro.UsuarioLiberadoAsync(contexto.IdUsuario, cancellationToken))
+            return true;
+
+        return await cadastro.CaixaBancoVinculadoUsuarioAsync(idCaixaBanco, contexto.IdUsuario, cancellationToken);
     }
 
     // ---- Valores padrão da edição (OP-E5-05, OP-E5-06) ------------------------------------------------

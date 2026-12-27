@@ -106,4 +106,12 @@ export abstract class BaseCadastroConfig<T> {
   getDetalheUrl(_id: any): string | null {
     return null;
   }
+
+  /**
+   * Confirmação depois de um 400 do POST/PUT (ex.: saldo insuficiente do lançamento manual, VAL-E5-26): devolve a
+   * pergunta e o registro a reenviar se o usuário confirmar. Padrão: null (o erro vai direto ao usuário).
+   */
+  getConfirmacaoAposErro(_erro: any, _record: T): { pergunta: string; registro: T } | null {
+    return null;
+  }
 }

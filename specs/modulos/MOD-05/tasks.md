@@ -562,7 +562,20 @@
 - **Objetivo:** `spec-generator` + `migrate-crud` das telas analisadas na E5-T01c (lançamento manual, transferência entre contas, conciliação bancária, recálculo do saldo): sugestões de conta e operação por ação, rótulos, travas de campo e confirmações que o legado faz só na tela. Pode ser dividida ao escrever as specs, como a E4-T09.
 - **Cria:** `docs/spec_f*.md` (uma por tela) + telas React + `schema.test.ts`.
 - **Cobre:** destinos de frontend de `VAL-xx#E5` / `OP-xx#E5`, em especial os só de tela: `VAL-E5-62, 67, 89, 92, 93, 94`, a confirmação do saldo (`VAL-E5-26`) e a do recálculo; Q17.
-- **Branch:** `feat/mod-05-e5-frontend` · **Commit:** `feat(mod-05): telas do caixa/banco (E5-T09)` · **Depende de:** E5-T07b
+- **Dividida (decisão do usuário, 2026-12-27)** em T09a, T09b e T09c, uma spec, uma branch e um PR por tarefa; cada spec é aprovada antes do código. A tela do rateio financeiro (`FMovimentoRateioFinanceiro`, `OP-E5-45`) fica fora: depende do rateio do MOD-02 (D2).
+
+### E5-T09a · Tela do lançamento manual · tipo: frontend
+- **Objetivo:** `docs/spec_fmovimentocaixabanco.md` (Padrão A: lista pela `VWLMOVIMENTOFINANCEIRO`, Novo/Alterar/Excluir) + tela React + `schema.test.ts`. Valores padrão por `movimento/edicao/*`, travas da alteração (`VAL-E5-95..97`), confirmação do saldo (`VAL-E5-26`), aviso do caixa não vinculado (`VAL-E5-94`), rateio só com `UsaClasse`/`UsaCentroCusto` (Q17, porta pendente).
+- **Branch:** `feat/mod-05-e5-frontend-lancamento` · **Commit:** `feat(mod-05): tela do lançamento manual (E5-T09a)` · **Depende de:** E5-T07b
+- **Concluída (2026-12-27):** spec `docs/spec_fmovimentocaixabanco.md` v1.0 aprovada; tela `pages/Financeiro/FMovimentoCaixaBanco` (Padrão A, rota `/financeiro/movimentocaixabanco`) com abas Principal/Cheque/Complemento, valores padrão por `edicao/*`, travas da alteração (UI-M10) e confirmação do saldo (extensão `getConfirmacaoAposErro` do `useCrudListState`). Backend: FM-B1 (`edicao/novo` aplica período e caixa do período), FM-B2 (`lookups/operacoes?tipoOperacao=`), FM-B3 (`edicao/caixa-banco` confere vínculo e período), `GET movimento/{id}/cheque-emitido`; Q29 (Conciliado só leitura). Testes: 17 Vitest + unidade/BancoReal do backend. Nenhuma FK nova de outro módulo.
+
+### E5-T09b · Tela da transferência entre contas · tipo: frontend
+- **Objetivo:** `docs/spec_ftransferenciacontas.md` (Padrão C) + tela React + `schema.test.ts`. As 8 ações com rótulos e filtros por ação, valores padrão por `transferencia/edicao/*`, aviso de data futura (`VAL-E5-67`), confirmação do saldo (`VAL-E5-26`).
+- **Branch:** `feat/mod-05-e5-frontend-transferencia` · **Commit:** `feat(mod-05): tela da transferência entre contas (E5-T09b)` · **Depende de:** E5-T09a
+
+### E5-T09c · Telas da conciliação e do recálculo · tipo: frontend
+- **Objetivo:** `docs/spec_fconciliacaobancaria.md` e `docs/spec_frecalculosaldofinanceiro.md` (Padrão C) + telas React + `schema.test.ts`. Conciliação: filtro, grade com marcação, totais pelo servidor (`CALC-E5-24`), mensagens de grade (`VAL-E5-89, 92, 93`), Q18. Recálculo: filtros (`VAL-E5-98..100`), confirmação de que pode demorar, Q20.
+- **Branch:** `feat/mod-05-e5-frontend-conciliacao` · **Commit:** `feat(mod-05): telas da conciliação e do recálculo (E5-T09c)` · **Depende de:** E5-T09b
 
 ---
 

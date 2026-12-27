@@ -107,6 +107,45 @@ public class MovimentoCadastroConsulta(GestaoFinanceiraReadDbContext readContext
         => (await readContext.Database.SqlQuery<int>($"""
             SELECT COUNT(*) AS Value FROM GLOFORMAPAGAMENTO WHERE IDTIPOFORMAPAGAMENTO = {(int)tipo}
             """).ToListAsync(cancellationToken)).FirstOrDefault() > 0;
+
+    public async Task<bool> CaixaBancoVinculadoUsuarioAsync(int idCaixaBanco, int idUsuario, CancellationToken cancellationToken = default)
+    {
+        var filial = contexto.IdFilial;
+        var usuarios = await readContext.Database.SqlQuery<string?>($"""
+            SELECT VWLCAIXABANCOUSUARIO.USUARIO AS Value FROM VWLCAIXABANCOUSUARIO
+            WHERE VWLCAIXABANCOUSUARIO.IDGLOFILIAL = {filial} AND VWLCAIXABANCOUSUARIO.IDFINCAIXABANCO = {idCaixaBanco}
+            """).ToListAsync(cancellationToken);
+        var usuarioLogado = $"|{idUsuario}|";
+        return usuarios.Any(u => !string.IsNullOrEmpty(u) && u.Contains(usuarioLogado, StringComparison.Ordinal));
+    }
+
+    public async Task<bool> UsuarioLiberadoAsync(int idUsuario, CancellationToken cancellationToken = default)
+    {
+        if (idUsuario == UsuarioMaster)
+            return true;
+        var nomes = await readContext.Database.SqlQuery<string?>($"""
+            SELECT NOMEACESSO AS Value FROM GLOUSUARIO WHERE IDGLOUSUARIO = {idUsuario}
+            """).ToListAsync(cancellationToken);
+        return nomes.Any(n => string.Equals(n, SuporteVersatusUsuario, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public async Task<ChequeEmitidoMovimentoInfo?> ObterChequeEmitidoAsync(int idChequeEmitidoMovto, CancellationToken cancellationToken = default)
+    {
+        var filial = contexto.IdFilial;
+        var l = await readContext.Database.SqlQuery<ChequeEmitidoLinha>($"""
+            SELECT C.CHEQUE AS Cheque, T.VENCIMENTO AS DataVencimento, T.NOMINAL AS Nominal
+            FROM FINCHEQUEEMITIDOMOVTO C
+            LEFT JOIN FINTALAOCHEQUE T ON T.IDGLOFILIAL = C.IDGLOFILIAL AND T.IDFINCAIXABANCO = C.IDFINCAIXABANCO AND T.CHEQUE = C.CHEQUE
+            WHERE C.IDGLOFILIAL = {filial} AND C.IDFINCHEQUEEMITIDOMOVTO = {idChequeEmitidoMovto}
+            """).ToListAsync(cancellationToken);
+        return l.Count == 0 ? null : new ChequeEmitidoMovimentoInfo(l[0].Cheque, l[0].DataVencimento, l[0].Nominal);
+    }
+
+    /// <summary>Funcoes.UsuarioMaster e Funcoes.SuporteVersatusUsuario (geral/Funcoes.cs:31-32).</summary>
+    public const int UsuarioMaster = 1;
+    public const string SuporteVersatusUsuario = "SUPORTEVERSATUS";
+
+    private sealed record ChequeEmitidoLinha(int Cheque, DateTime? DataVencimento, string? Nominal);
 }
 
 /// <summary>

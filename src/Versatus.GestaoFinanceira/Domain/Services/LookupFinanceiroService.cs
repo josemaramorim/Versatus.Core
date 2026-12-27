@@ -25,6 +25,11 @@ public class LookupFinanceiroService(ILookupFinanceiroConsulta consulta, IContex
 
     // ---- Tela do documento (E4-T09a0) — origem: FDocumento.cs ------------------------------------------
 
+    /// <summary>FMovimentoCaixaBanco.lookupOperacao_GetExtraFilter (1597-1604): IdTipoOperacao = tipo da conta (E5-T09a).</summary>
+    public Task<IReadOnlyList<ItemLookupDto>> ListarOperacoesDoTipoAsync(OperacaoTipo tipo, string? texto,
+        CancellationToken cancellationToken = default)
+        => consulta.ListarOperacoesAsync((int)tipo, texto, cancellationToken);
+
     /// <summary>lookupOperacao_GetExtraFilter: Receber (ou sem ação) → Receber; Pagar → Pagar; senão → Movimento cartão.</summary>
     public Task<IReadOnlyList<ItemLookupDto>> ListarOperacoesAsync(PagarReceberTipo pagarReceber, string? texto,
         CancellationToken cancellationToken = default)

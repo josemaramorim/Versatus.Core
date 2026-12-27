@@ -19,6 +19,9 @@ public interface ILookupFinanceiroService
     // ---- Tela do documento (E4-T09a0) ----------------------------------------------------------------
 
     /// <summary>Operações do tipo que casa com a ação (Receber, Pagar ou Movimento cartão).</summary>
+    /// <summary>FMovimentoCaixaBanco.lookupOperacao_GetExtraFilter (1597-1604): só as operações do tipo informado (Caixa ou Banco).</summary>
+    Task<IReadOnlyList<ItemLookupDto>> ListarOperacoesDoTipoAsync(OperacaoTipo tipo, string? texto, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<ItemLookupDto>> ListarOperacoesAsync(PagarReceberTipo pagarReceber, string? texto, CancellationToken cancellationToken = default);
 
     /// <summary>Tipos de documento disponíveis para a ação (Ambos + Pagar ou Receber).</summary>

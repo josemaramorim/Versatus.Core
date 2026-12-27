@@ -34,8 +34,10 @@ public class LookupFinanceiroController(ILookupFinanceiroService service) : Cont
 
     [HttpGet("operacoes")]
     public async Task<IActionResult> Operacoes([FromQuery] PagarReceberTipo pagarReceber, [FromQuery] string? texto,
-        CancellationToken cancellationToken)
-        => Ok(await service.ListarOperacoesAsync(pagarReceber, texto, cancellationToken));
+        CancellationToken cancellationToken, [FromQuery] OperacaoTipo? tipoOperacao = null)
+        => Ok(tipoOperacao is { } tipo
+            ? await service.ListarOperacoesDoTipoAsync(tipo, texto, cancellationToken)        // E5-T09a (FM-B2)
+            : await service.ListarOperacoesAsync(pagarReceber, texto, cancellationToken));
 
     [HttpGet("tipos-documento")]
     public async Task<IActionResult> TiposDocumento([FromQuery] PagarReceberTipo pagarReceber, [FromQuery] string? texto,

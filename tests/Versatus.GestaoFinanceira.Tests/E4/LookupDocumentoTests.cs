@@ -89,4 +89,20 @@ public class LookupDocumentoTests
 
         r.Should().BeOfType<OkObjectResult>().Which.Value.Should().BeEquivalentTo(new[] { new ItemLookupDto(3, "Provisão a pagar") });
     }
+
+    // E5-T09a (FM-B2) — FMovimentoCaixaBanco.lookupOperacao_GetExtraFilter (1597-1604): o tipo da conta (Caixa/Banco).
+    [Theory]
+    [InlineData(OperacaoTipo.Caixa)]
+    [InlineData(OperacaoTipo.Banco)]
+    public async Task Controller_ComTipoOperacao_FiltraPeloTipo(OperacaoTipo tipo)
+    {
+        _consulta.Setup(c => c.ListarOperacoesAsync((int)tipo, "s", It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new ItemLookupDto(7, "Suprimento")]);
+        var controller = new LookupFinanceiroController(_service);
+
+        var r = await controller.Operacoes(default, "s", CancellationToken.None, tipo);
+
+        r.Should().BeOfType<OkObjectResult>().Which.Value.Should().BeEquivalentTo(new[] { new ItemLookupDto(7, "Suprimento") });
+        _consulta.Verify(c => c.ListarOperacoesAsync((int)OperacaoTipo.Receber, It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
 }

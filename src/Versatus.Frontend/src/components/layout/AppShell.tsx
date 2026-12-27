@@ -15,6 +15,7 @@ import { FCondicaoPagamento } from '../../pages/AcessoGlobal/FCondicaoPagamento'
 import { FCaixaBanco } from '../../pages/Financeiro/FCaixaBanco';
 import { FDocumento } from '../../pages/Financeiro/FDocumento';
 import { FConsultaParcelaFinanceiro } from '../../pages/Financeiro/FConsultaParcelaFinanceiro';
+import { FMovimentoCaixaBanco } from '../../pages/Financeiro/FMovimentoCaixaBanco';
 import { DashboardScreen } from './DashboardScreen';
 
 /** Mapa de rota → componente correspondente */
@@ -28,6 +29,8 @@ const PAGINA_MAP: Record<string, React.ComponentType> = {
   '/financeiro/documento': FDocumento,
   // Rotina 413 (GLOROTINA, RotaWeb NULL) → '/financeiro/consultaparcelafinanceiro' (E4-T09b).
   '/financeiro/consultaparcelafinanceiro': FConsultaParcelaFinanceiro,
+  // Rotina 30 (GLOROTINA, RotaWeb NULL) → '/financeiro/movimentocaixabanco' (E5-T09a).
+  '/financeiro/movimentocaixabanco': FMovimentoCaixaBanco,
 };
 
 /** Título reserva da aba — só quando a rota não está no menu (R8/R10 da spec de breadcrumb). */
@@ -38,6 +41,7 @@ const ROTA_TITULO_MAP: Record<string, string> = {
   '/financeiro/caixabanco': 'Caixa / Banco',
   '/financeiro/documento': 'Documento financeiro',
   '/financeiro/consultaparcelafinanceiro': 'Pesquisa parcela doc. financeiro',
+  '/financeiro/movimentocaixabanco': 'Movimento de caixa/conta',
 };
 
 /** Componente memoizado para congelar renderizações de abas inativas */
