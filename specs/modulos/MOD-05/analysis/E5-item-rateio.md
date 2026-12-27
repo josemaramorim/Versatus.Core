@@ -242,6 +242,11 @@ a porta de rateio pendente (D2).
 | Q14 | Valor de item digitado pelo usuário não é recalculado (`valorItemAlterado`), e o percentual é zerado. |
 | Q15 | `IdAplicar = NaoAplicar` zera `Dias`. |
 | Q16 | Item aplicado a documento a pagar sempre fica com `AplicarComissao = false`. |
+| Q33 | A base do item usa o `IdAplicacao` do **cadastro** (percentual da parcela no parcelado Somar/Subtrair — CALC-E5-12), mas o acúmulo dos itens anteriores na base usa o `IdAplicacao` da **aplicação** (`SetBaseCalculoItemFinanceiro`). Os dois campos podem divergir. |
+| Q34 | Quando o item deixa de se aplicar na data ou a base é 0, `CalcularItemFinanceiro` sai sem zerar: o item mantém o último valor calculado. |
+| Q35 | `TotalAcrescimo`/`TotalDesconto` classificam pelo **sinal do cálculo** (desconto = cálculo de subtrair), e `TotalItensFinanceiros` pela **natureza** do cadastro: um item Somar devedor entra no acréscimo e subtrai do total dos itens (golden `credor_e_devedor_acrescimo`). |
+| Q36 | `AplicarValorItem` mistura proporções: item com valor 0 usa a proporção da parcela no total bruto, os demais a do item no total; quando a parte arredondada passa do que falta (`pv > difParcela`), aplica o resto e para, sem mexer nas parcelas seguintes. |
+| Q37 | O percentual da contrapartida do rateio (`lefo.Valor / le.ValorTotal`) e o valor por parcela não são arredondados (por exemplo, 33,3333333333333 % com dízima). |
 
 ## 6. Dúvidas
 

@@ -23,3 +23,14 @@
 | **CALC-E5-21** Linha nova | saldo da última linha anterior | sem anterior; com anterior; anterior negativa | usa o saldo, não o anterior |
 | **CALC-E5-22** Recálculo | movimentos de rateio em várias datas e dimensões, parâmetros | só classe; classe + CC; classe + CC + projeto sem precedência; linhas duplicadas entre ramos | `UNION` colapsa duplicadas (Q13); ramo inválido (DÚVIDA-E5-6) |
 | **CALC-E5-23** Contrapartida | valor da forma, total da liquidação, valor das parcelas | forma = total; forma parcial; 3 parcelas com dízima | percentual sem arredondar |
+
+**Gerado na E5-T05b (2026-12-26).** `golden/legado/GeradorGoldenE5Item.cs` (csc do .NET Framework 4, cultura pt-BR) copia
+literalmente `AplicacaoItemFin`, `AplicacaoItemFinLista`, `AplicacaoItemFinGeral`, `AplicacaoItemFinGeralLista.TotalItensFinanceirosComissao`,
+`ContraPartidaRateioDoctoFinanceiro` e a composição de `ItemFinanceiroBase`, e grava 7 CSV em
+`tests/Versatus.GestaoFinanceira.Tests/E5/golden/` (`CALC-E5-12` a `18` e `23`; `15` e `16` no mesmo arquivo), lidos por
+`E5/Parity/AplicacaoItemFinanceiroParityTests`. Os itens dos casos não têm índice econômico (a conversão é a `CALC-E3-05`, já
+provada no E3), e o `RateioMovto` do MOD-02 não roda: o gerador registra só os números que a contrapartida entrega a ele.
+Nada ficou como `DÚVIDA`. As armadilhas da tabela acima estão nos casos: percentual parcelado com dízima (`parcelado_dizima`),
+valor digitado (`valor_digitado_nao_recalcula`), `Valor` zerado ao digitar, data do sistema (`sem_data_base_usa_sistema`),
+0,005 (`natureza_mista_meio_centavo`), interrupção `pv > difParcela` (`interrompe_pv_maior`) e percentual sem arredondar
+(`tres_parcelas_dizima`). `CALC-E5-19..22` continuam adiadas para a migração do rateio do MOD-02 (DÚVIDA-E5-8).

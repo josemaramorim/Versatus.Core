@@ -1,0 +1,6 @@
+caso;valorForma;valorTotal;parcelas;pagarReceber;idLiquidacao;esperadoPercentual;esperadoPercentualItem;esperadoValores;esperadoNatureza;esperadoHistorico;origem
+forma_igual_total;1000;1000;600|400;Receber;123;1;100;600|400;Devedora;Lançamento de contra partida feito pela liquidação 123, por utilizar a forma de pagamento cartão.;legado
+forma_parcial;250;1000;600|400;Pagar;45;0.25;25;150|100;Credora;Lançamento de contra partida feito pela liquidação 45, por utilizar a forma de pagamento cartão.;legado
+tres_parcelas_dizima;100;300;100|100|100;Receber;7;0.33333333333333331;33.3333333333333;33.3333333333333|33.3333333333333|33.3333333333333;Devedora;Lançamento de contra partida feito pela liquidação 7, por utilizar a forma de pagamento cartão.;legado
+forma_zero_mantem_parcela;0;1000;600|400;Receber;8;0;0;600|400;Devedora;Lançamento de contra partida feito pela liquidação 8, por utilizar a forma de pagamento cartão.;legado
+dizima_um_terco;333.33;1000;333.33|333.33|333.34;Pagar;9;0.33332999999999996;33.333;111.1088889|111.1088889|111.1122222;Credora;Lançamento de contra partida feito pela liquidação 9, por utilizar a forma de pagamento cartão.;legado
