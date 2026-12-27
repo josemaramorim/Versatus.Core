@@ -33,6 +33,7 @@
     <ProjectReference Include="..\..\src\Versatus.GestaoFinanceira\Versatus.GestaoFinanceira.csproj" />
     <ProjectReference Include="..\..\src\Versatus.SharedKernel\Versatus.SharedKernel.csproj" />
     <ProjectReference Include="..\..\src\Versatus.Framework\Versatus.Framework.csproj" />
+    <ProjectReference Include="..\..\src\Versatus.Infra.Data\Versatus.Infra.Data.csproj" />
   </ItemGroup>
 
 </Project>

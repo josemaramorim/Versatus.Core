@@ -17,6 +17,8 @@ using Versatus.GestaoFinanceira.Domain.Repositories;
 using Versatus.GestaoFinanceira.Domain.Services;
 using Versatus.GestaoFinanceira.Infrastructure;
 using Versatus.GestaoFinanceira.Infrastructure.Repositories;
+using Versatus.Infra.Data.Context;
+using Versatus.Infra.Data.Repositories;
 using Versatus.SharedKernel.Enums;
 
 namespace Versatus.GestaoFinanceira.Tests.E5.BancoReal;
@@ -180,6 +182,52 @@ public sealed class MovimentoHandlersBancoRealTests : IAsyncLifetime
         (await SaldoCaixa()).Should().Be(0m);
     }
 
+    [Fact]
+    public async Task Falha_ao_gravar_o_saldo_desfaz_tambem_o_sequencial_real()
+    {
+        // fix/sequencial-transacao: o gerador real grava GLOSEQUENCIALITEM na transação do handler (savepoint da externa)
+        var conexao = Environment.GetEnvironmentVariable("VERSATUS_SQL_CONNECTION")!;
+        await using var framework = new VersatusDbContext(new DbContextOptionsBuilder<VersatusDbContext>().UseSqlServer(conexao).Options);
+        var gerador = new GeradorSequencialService(
+            new SequenciaRepository(framework, [new ParticipanteTransacaoEf<GestaoFinanceiraDbContext>(_escrita)]), _contexto.Object);
+        var antes = await NumeroSequencial();
+        var servico = Servico();
+        var handler = new IncluirMovimentoHandler(servico, Persistencia(servico, gerador), new SaldoCaixaBancoPersistencia(new GravacaoQueFalha()),
+            Repositorio(), _contexto.Object);
+
+        var acao = () => handler.ExecutarAsync(new IncluirMovimentoCommand(Lancamento(D05, 10m)));
+
+        await acao.Should().ThrowAsync<InvalidOperationException>().WithMessage(GravacaoQueFalha.Mensagem);
+        _escrita.ChangeTracker.Clear();
+        (await NumeroSequencial()).Should().Be(antes);
+    }
+
+    [Fact]
+    public async Task Inclusao_com_o_sequencial_real_usa_o_proximo_numero_do_movimento()
+    {
+        var conexao = Environment.GetEnvironmentVariable("VERSATUS_SQL_CONNECTION")!;
+        await using var framework = new VersatusDbContext(new DbContextOptionsBuilder<VersatusDbContext>().UseSqlServer(conexao).Options);
+        var gerador = new GeradorSequencialService(
+            new SequenciaRepository(framework, [new ParticipanteTransacaoEf<GestaoFinanceiraDbContext>(_escrita)]), _contexto.Object);
+        var antes = await NumeroSequencial();
+        var servico = Servico();
+
+        var r = await new IncluirMovimentoHandler(servico, Persistencia(servico, gerador), Saldo(), Repositorio(), _contexto.Object)
+            .ExecutarAsync(new IncluirMovimentoCommand(Lancamento(D05, 10m)));
+        _escrita.ChangeTracker.Clear();
+
+        r.IsSuccess.Should().BeTrue(Erros(r));
+        var esperado = (antes ?? 0) + 1;
+        r.Value!.IdMovimentoFinanceiro.Should().Be(esperado);
+        (await NumeroSequencial()).Should().Be(esperado);
+    }
+
+    private async Task<int?> NumeroSequencial()
+        => (await _escrita.Database.SqlQuery<int?>($"""
+            SELECT i.NUMERO AS Value FROM GLOSEQUENCIALITEM i JOIN GLOSEQUENCIAL s ON s.IDGLOSEQUENCIAL = i.IDGLOSEQUENCIAL
+            WHERE s.NOMEOBJETO = {MovimentoFinanceiroPersistencia.NomeSequencial} AND i.IDGLOFILIAL = {Filial} AND i.IDGLOEMPRESA IS NULL
+            """).ToListAsync()).SingleOrDefault();
+
     // ---- montagem ------------------------------------------------------------------------------------
 
     private MovimentoFinanceiro Lancamento(DateTime data, decimal valor) => new()
@@ -201,12 +249,12 @@ public sealed class MovimentoHandlersBancoRealTests : IAsyncLifetime
         Mock.Of<IDataBloqueioPorta>(), Cadastro(), new CadastroDocumentoConsulta(_leitura, _contexto.Object), new RateioMovimentoPendente(),
         _parametros.Object, _contexto.Object);
 
-    private MovimentoFinanceiroPersistencia Persistencia(MovimentoFinanceiroService servico)
+    private MovimentoFinanceiroPersistencia Persistencia(MovimentoFinanceiroService servico, IGeradorSequencial? gerador = null)
     {
         var dominioPeriodo = new DominioPeriodoRepository(_escrita, _leitura);
         return new MovimentoFinanceiroPersistencia(servico, Repositorio(), Cadastro(), new FormaPagamentoCadastroConsulta(_leitura, _contexto.Object),
             _periodos.Object, new DominioPeriodoFormaPagtoService(dominioPeriodo, _periodos.Object, _parametros.Object, _sequencial.Object, _contexto.Object),
-            dominioPeriodo, new CaixaBancoRepository(_escrita, _leitura), _sequencial.Object, _contexto.Object);
+            dominioPeriodo, new CaixaBancoRepository(_escrita, _leitura), gerador ?? _sequencial.Object, _contexto.Object);
     }
 
     private SaldoCaixaBancoPersistencia Saldo() => new(new SaldoCaixaBancoGravacao(_escrita));
