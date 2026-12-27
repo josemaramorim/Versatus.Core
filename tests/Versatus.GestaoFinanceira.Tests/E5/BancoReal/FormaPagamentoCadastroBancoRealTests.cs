@@ -11,7 +11,8 @@ namespace Versatus.GestaoFinanceira.Tests.E5.BancoReal;
 
 // Cobre (E5-T04c1): as consultas do adapter das formas de pagamento (IFormaPagamentoCadastroConsulta) no SQL Server real,
 // contra os cadastros do banco de dev (GLOFORMAPAGAMENTO, GLOFORMAPAGAMENTOFILIAL, GLOINSTITUICAOFINANCEIRAFILIAL,
-// FINCONTABANCARIA, VWLCAIXABANCOUSUARIO, GLOENTIDADESALDO, GLOBANDEIRACARTAO, GLOBANCO). Só leitura. O CI pula esta classe.
+// FINCONTABANCARIA, VWLCAIXABANCOUSUARIO, GLOENTIDADESALDO, GLOBANDEIRACARTAO, GLOBANCO) e, na E5-T04c2, as da regra de cartão
+// (GLOREGRACARTAO, ...VIGENCIA, ...VIGENCIATAXA, ...VIGENCIATAXABANDEIRA) e da condição (GLOCONDICAOPAGAMENTO). Só leitura. O CI pula esta classe.
 [Trait("Categoria", "BancoReal")]
 public sealed class FormaPagamentoCadastroBancoRealTests : IAsyncLifetime
 {
@@ -75,5 +76,33 @@ public sealed class FormaPagamentoCadastroBancoRealTests : IAsyncLifetime
         (await Consulta().ObterSaldoAtualEntidadeAsync(1, 6, DateTime.Today)).Should().Be(0m);
         (await Consulta().ObterDescricaoBandeiraCartaoAsync(1)).Should().Be("VISA");
         (await Consulta().ObterDescricaoBancoAsync(1)).Should().Be("Banco do Brasil S.A.");
+    }
+
+    [Fact]
+    public async Task Regra_de_cartao_vigencia_e_taxas_E5_T04c2()
+    {
+        (await Consulta().ObterRegraCartaoAsync(1)).Should().Be(new Application.Ports.RegraCartaoInfo(1, "Cartao Crédito", true));
+        (await Consulta().ObterRegraCartaoAsync(-1)).Should().BeNull();
+
+        var taxas = await Consulta().ListarTaxasVigentesRegraCartaoAsync(1, new DateTime(2026, 12, 20));
+        taxas.Should().Equal(
+            new Application.Ports.RegraCartaoTaxaInfo(1, 1, 271, 3m, false),
+            new Application.Ports.RegraCartaoTaxaInfo(2, 2, 274, 3.5m, false));
+
+        // Vigência começa em 2010-01-01: antes disso não há vigência.
+        (await Consulta().ListarTaxasVigentesRegraCartaoAsync(1, new DateTime(2009, 12, 31))).Should().BeNull();
+        (await Consulta().ObterTaxaBandeiraAsync(1, 1)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Condicao_de_pagamento_executa_E5_T04c2()
+    {
+        var id = await _read.Database.SqlQuery<int>($"SELECT TOP 1 IDGLOCONDICAOPAGAMENTO AS Value FROM GLOCONDICAOPAGAMENTO ORDER BY IDGLOCONDICAOPAGAMENTO").SingleAsync();
+
+        var cp = await Consulta().ObterCondicaoPagamentoAsync(id);
+        cp.Should().NotBeNull();
+        cp!.IdCondicaoPagamento.Should().Be(id);
+        cp.Descricao.Should().NotBeNullOrEmpty();
+        (await Consulta().ObterCondicaoPagamentoAsync(-1)).Should().BeNull();
     }
 }

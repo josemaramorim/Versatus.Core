@@ -40,6 +40,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IRateioMovimentoPorta, RateioMovimentoPendente>(); // pendente até o rateio do MOD-02 (D2)
         services.AddScoped<MovimentoFinanceiroService>();
         services.AddScoped<FormaPagamentoMovService>();   // E5-T04c1
+        services.AddScoped<FormaPagamentoMovListaService>();   // E5-T04c2
         services.AddScoped<ConciliacaoBancariaService>();
 
         // E3 — listas de consulta da tela Caixa/Banco (E3-T07)
