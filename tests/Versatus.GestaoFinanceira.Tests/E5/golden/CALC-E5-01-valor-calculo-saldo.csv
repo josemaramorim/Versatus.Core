@@ -1,0 +1,9 @@
+caso;valor;valorCarregado;esperado;origem
+novo;150.75;0;150.75;legado
+aumento;200;150.5;49.5;legado
+reducao_negativo;100;150;-50;legado
+igual;100;100;0;legado
+dizima_99_995;100;99.995;0;legado
+meio_centavo_10_005;10.005;0;10.01;legado
+soma_0_1_0_2;0.3;0.1;0.2;legado
+reducao_meio_centavo;99.995;100;0;legado

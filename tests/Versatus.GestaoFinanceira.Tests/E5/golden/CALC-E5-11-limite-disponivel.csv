@@ -1,0 +1,9 @@
+caso;credito;tipoEntrada;limitar;disponivel;valor;esperado;origem
+sem_limite;false;Normal;false;0;500;500;legado
+disponivel_zero;false;Normal;true;0;500;0;legado
+disponivel_negativo;false;Normal;true;-10;500;0;legado
+pedido_maior;false;Normal;true;300.5;500;300.5;legado
+pedido_menor;false;Normal;true;300.5;100;100;legado
+pedido_igual;false;Normal;true;300.5;300.5;300.5;legado
+credito_troco_sem_limite;true;Troco;true;0;500;500;legado
+credito_normal_limita;true;Normal;true;200;500;200;legado

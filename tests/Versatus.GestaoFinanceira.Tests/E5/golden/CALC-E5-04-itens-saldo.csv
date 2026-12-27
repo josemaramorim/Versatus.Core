@@ -1,0 +1,11 @@
+caso;financeiro;conciliadoExec;operacaoBanco;lancaConciliado;conciliado;dataMovimento;dataConciliacao;dataConciliacaoAnterior;itens;origem
+caixa_novo;true;false;false;false;false;2026-03-10;;;Caixa@2026-03-10|SaldoCaixa@2026-03-10;legado
+banco_novo;true;false;true;false;false;2026-03-10;;;Caixa@2026-03-10|SaldoCaixa@2026-03-10|ContaBanco@2026-03-10;legado
+banco_novo_lanca_conciliado;true;true;true;true;true;2026-03-10;2026-03-10;;Caixa@2026-03-10|SaldoCaixa@2026-03-10|Conciliacao@2026-03-10;legado
+banco_novo_conciliado_sem_lanca;true;true;true;false;true;2026-03-10;2026-03-12;;Caixa@2026-03-10|SaldoCaixa@2026-03-10|Conciliacao@2026-03-12|ContaBanco@2026-03-10;legado
+conciliar;false;true;true;false;true;2026-03-10;2026-03-15;;Conciliacao@2026-03-15|ContaBanco@2026-03-10;legado
+desconciliar;false;true;true;false;false;2026-03-10;2026-03-20;2026-03-15;Conciliacao@2026-03-15|ContaBanco@2026-03-10;legado
+desconciliar_sem_data_anterior;false;true;true;false;false;2026-03-10;2026-03-15;;Conciliacao@min|ContaBanco@2026-03-10;legado
+conciliar_lanca_conciliado;false;true;true;true;true;2026-03-10;2026-03-15;;Conciliacao@2026-03-15;legado
+nenhuma_marca;false;false;true;false;false;2026-03-10;;;;legado
+caixa_conciliado;true;true;false;false;true;2026-03-10;2026-03-11;;Caixa@2026-03-10|SaldoCaixa@2026-03-10|Conciliacao@2026-03-11;legado

@@ -1,0 +1,5 @@
+caso;temAnterior;saldoAnterior;totalCredito;totalDebito;saldoAnteriorConciliado;totalCreditoConciliado;totalDebitoConciliado;novoSaldoAnterior;novoSaldoAnteriorConciliado;origem
+sem_anterior;false;0;0;0;0;0;0;0;0;legado
+com_anterior;true;1000;250.5;100.25;800;50;20.1;1150.25;829.9;legado
+anterior_negativo;true;-50;10;300;0;0;100;-340;-100;legado
+anterior_dizima;true;0.1;0.2;0;99.995;0;0;0.3;100;legado

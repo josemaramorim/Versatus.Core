@@ -26,6 +26,7 @@
     <None Update="E2\golden\*.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Update="E3\golden\*.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Update="E4\golden\*.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="E5\golden\*.csv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

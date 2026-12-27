@@ -191,6 +191,12 @@ movimentos (OP-E5-13 · CALC-E5-08).
 | Q7 | Os textos 10, 11 e 12 de `FormaMovInfoLanguage` não são usados (órfãos). | — |
 | Q8 | O tipo de forma de uma forma não informada é `ParcelamentoProprio`. | §3.5 |
 | Q9 | Cartão de débito força 1 parcela no setter do tipo. | OP-E5-23 |
+| Q27 | Desconciliar um movimento sem `DataConciliacaoAnterior` (só a tela de conciliação preenche esse campo, `PersistirConciliacao`:2039) gera o item de conciliação com a data `DateTime.MinValue`. O novo devolve a mesma data; o que fazer ao gravar (o `datetime` do SQL não aceita essa data) fica para o handler da E5-T06. | CALC-E5-04 (golden `desconciliar_sem_data_anterior`) |
+| Q28 | No item `Caixa` (`FINCAIXABANCO.SALDO`), `CalcularValores` não olha a situação: um movimento cancelado soma com o sinal da natureza, enquanto o saldo diário (`SaldoCaixa`) inverte o sinal. | CALC-E5-04 (golden `credora_cancelado`) |
+| Q29 | No recálculo, um caixa do tipo Caixa com movimento conciliado soma o valor duas vezes no `FINCAIXABANCO.SALDO`: a linha não conciliada e a conciliada do `UNION ALL`. | CALC-E5-08 (golden `caixa_conciliado_conta_duas_vezes`) |
+| Q30 | No recálculo a partir de uma data, os pendentes de um caixa com saldo persistido partem de Σ(`TOTALCREDITO − TOTALCREDITOCONCILIADO`) e Σ(`TOTALDEBITO − TOTALDEBITOCONCILIADO`) das linhas anteriores à data, não dos movimentos. | CALC-E5-08 (golden `banco_com_persistido`) |
+| Q31 | Uma alteração de valor que arredonda a 0 (por exemplo, de 100 para 100,004) não marca o saldo, como a redução (Q2). | CALC-E5-03 (golden `aumento_meio_centavo`) |
+| Q32 | O troco calculado fica **negativo** quando o troco já informado nas outras formas passa da diferença entre as formas e o total (`Arredondar(v − trocoLista.Total, 2)` sem piso). | CALC-E5-09 (golden `troco_maior_que_diferenca`) |
 
 ## 6. Dúvidas
 
@@ -200,9 +206,9 @@ movimentos (OP-E5-13 · CALC-E5-08).
 - **DÚVIDA-E5-2 (`ValidarTroco`, erros por linha):** os erros por linha só aparecem quando o **total do troco é
   zero**; com total > 0, `ValidarTroco` devolve `null` mesmo com linhas inválidas (cheque de não cliente, caixa
   ausente). Decidir na E5-T04, junto com a DÚVIDA-E5-1.
-- **DÚVIDA-E5-3 (Q2):** confirmar com o legado em execução que reduzir o valor de um movimento gravado deixa o
+- **DÚVIDA-E5-3 (Q2):** **Decidida (usuário, 2026-12-26): reproduzir o legado; o golden da E5-T05a prova.** **Provado (E5-T05a):** golden `CALC-E5-03` (`alteracao_reducao_q2`, `alteracao_reducao_conciliado_q2`) — nenhuma marca, e sem marca o movimento não gera item de saldo.  confirmar com o legado em execução que reduzir o valor de um movimento gravado deixa o
   saldo desatualizado; o golden da E5-T05 deve cobrir o caso.
-- **DÚVIDA-E5-4 (Q5):** confirmar se `double.ToString()` produz notação científica no ambiente do legado
+- **DÚVIDA-E5-4 (Q5):** **Decidida (usuário, 2026-12-26): o novo grava por parâmetro SQL (sem notação científica); o golden registra o texto do legado.** **Provado (E5-T05a):** golden `CALC-E5-07` — em pt-BR o legado escreve `SALDO = SALDO + 1E-05`; o teste lê esse texto como número e confere que é o mesmo valor que o novo acumula.  confirmar se `double.ToString()` produz notação científica no ambiente do legado
   (cultura pt-BR) para valores abaixo de 1E-4; o novo grava `decimal` parametrizado.
 - **DÚVIDA-E5-5 (trigger):** como no E4, a trigger trata uma linha por comando — cada movimento deve ser gravado
   num comando próprio (decisão já tomada no E4-T07 para a parcela; confirmar o mesmo para o movimento).

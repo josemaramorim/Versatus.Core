@@ -1,0 +1,4 @@
+caso;natureza;valor;esperado;origem
+credora;Credora;150.75;150.75;legado
+devedora;Devedora;150.75;-150.75;legado
+devedora_zero;Devedora;0;0;legado

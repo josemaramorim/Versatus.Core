@@ -1,0 +1,9 @@
+caso;controladorLiquidacao;totalFormas;totalLiquidacao;totalTroco;esperado;origem
+fora_da_liquidacao;false;120;100;0;0;legado
+sem_troco;true;100;100;0;0;legado
+troco_exato;true;120;100;0;20;legado
+troco_parcial_informado;true;120;100;5;15;legado
+formas_menores;true;90;100;0;0;legado
+dizima_99_995;true;100;99.995;0;0;legado
+soma_0_1_0_2;true;0.3;0.1;0;0.2;legado
+troco_maior_que_diferenca;true;120;100;30;-10;legado

@@ -122,18 +122,32 @@ public static class FormaPagamentoMovCalculo
     /// <param name="totalFormasLiquidacao">ILiquidacao.FormasPagamento.Total; null quando o controlador não é uma liquidação.</param>
     /// <param name="totalLiquidacao">ILiquidacao.Total.</param>
     /// <param name="totalTroco">TrocoFormaLista.Total (as outras formas do troco).</param>
+    /// <remarks>
+    /// Conta em <c>double</c>, como o legado (mesma decisão do E4 — ArredondamentoFinanceiro): a golden
+    /// CALC-E5-09 mostrou que 100 − 99,995 dá 0,00 no legado e 0,01 em decimal. Com troco já informado maior
+    /// que a diferença o resultado é negativo, como no legado (golden troco_maior_que_diferenca).
+    /// </remarks>
     public static decimal CalcularValorTroco(decimal? totalFormasLiquidacao, decimal totalLiquidacao, decimal totalTroco)
     {
-        decimal v = 0m;
+        double v = 0;
 
         if (totalFormasLiquidacao is decimal totalFormas)
-            v = ArredondamentoFinanceiro.Arredondar(totalFormas - totalLiquidacao, 2);
+            v = ArredondamentoFinanceiro.Arredondar((double)totalFormas - (double)totalLiquidacao, 2);
 
         if (v <= 0)
             return 0m;
 
-        return ArredondamentoFinanceiro.Arredondar(v - totalTroco, 2);
+        return Convert.ToDecimal(ArredondamentoFinanceiro.Arredondar(v - (double)totalTroco, 2));
     }
+
+    /// <summary>
+    /// FormaMovInfoAbatimento.SetValorDisponivel (FormaMovInfoAbatimento.cs:35-44, CALC-E5-10) com documento:
+    /// Arredondar(Valor − ValorLiquidado − ValorCancelado, 2), em <c>double</c> como o legado (golden CALC-E5-10).
+    /// Valores anuláveis lidos pelo double do legado: NULL = 0.
+    /// </summary>
+    public static decimal DisponivelAbatimento(decimal valor, decimal? valorLiquidado, decimal? valorCancelado)
+        => Convert.ToDecimal(ArredondamentoFinanceiro.Arredondar(
+            (double)valor - (double)(valorLiquidado ?? 0m) - (double)(valorCancelado ?? 0m), 2));
 
     /// <summary>
     /// FormaPagamentoMovLista.ChequesRecebido: os cheques das formas ChequeCliente (formas sem id ficam de fora).

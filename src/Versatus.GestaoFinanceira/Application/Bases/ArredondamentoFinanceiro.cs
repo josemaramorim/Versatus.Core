@@ -19,7 +19,10 @@ namespace Versatus.GestaoFinanceira.Application.Bases;
 /// calculam em <c>double</c>, usando a sobrecarga <see cref="Arredondar(double, int)"/>. A golden do E4
 /// mostrou que só o arredondamento em <c>double</c> não basta: o ruído da conta anterior muda o
 /// resultado (100 − 99,995 = 0,00499999… → 0,00 no legado; 0,005 → 0,01 em decimal), e os valores que
-/// o legado não arredonda saem com 15 dígitos. Os demais cálculos do módulo seguem em <c>decimal</c>.
+/// o legado não arredonda saem com 15 dígitos. O mesmo vale para o E5 (E5-T05a): o motor de saldo do caixa/banco
+/// (<see cref="Domain.Services.SaldoCaixaBancoCalculo"/>, <see cref="Domain.Services.RecalculoSaldoFinanceiroCalculo"/>) e o troco
+/// e o disponível do abatimento das formas (<see cref="Domain.Services.FormaPagamentoMovCalculo"/>), provados pela golden do E5.
+/// Os demais cálculos do módulo seguem em <c>decimal</c>.
 /// </summary>
 public static class ArredondamentoFinanceiro
 {
