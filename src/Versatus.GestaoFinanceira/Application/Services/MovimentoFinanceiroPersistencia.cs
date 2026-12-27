@@ -17,7 +17,8 @@ public sealed record GravacaoMovimentoOpcoes(bool RateioInformado = false, Trans
 // PersistirDominioPeriodo (219-235), ExecutarPersistirSaldo (240-244), PersitirMovtoEntidade (249-267),
 // PersistirAdiantamento (272-291), PermiteGerarRateio (296-325), ExecutarExcluir (360-369), ExcluiDominioPeriodo
 // (502-519), ExecutarExcluirSaldo (483-497); a fábrica do legado (servidor.factory/Factory.cs:SetMovimentoPeriodo
-// 176-197) para o período do movimento novo. Cobre (E5-T06b): OP-E5-01, 02, 03, 09, 15, 17, 18.
+// 176-197) para o período do movimento novo. Cobre (E5-T06b): OP-E5-01, 02, 03, 09, 15, 17, 18;
+// (E5-T06c) OP-E5-04 — PersistirConciliacao (2027-2061).
 //
 // Roda dentro da transação do chamador (o handler ou o lançamento do domínio). O saldo do caixa/banco vai para o
 // acumulador da transação: o legado o grava no Committing (OP-E5-10); quem chama grava com
@@ -47,6 +48,9 @@ public sealed class MovimentoFinanceiroPersistencia(
     public const string MsgRateioGravado = "O movimento tem rateio gravado: regravar o rateio depende do rateio do MOD-02, ainda não migrado.";
     public const string MsgRateioExclusao = "O movimento tem rateio gravado: excluir o rateio depende do rateio do MOD-02, ainda não migrado.";
     public const string MsgSemFormaDinheiro = "Forma de pagamento do tipo Dinheiro não encontrada.";
+
+    /// <summary>Q27 (decisão do usuário, 2026-12-27 — E5-T06c): o legado gera o item de conciliação em 01/01/0001 e a gravação falha.</summary>
+    public const string MsgDesconciliarSemDataAnterior = "Não foi possível desconciliar o movimento: data da conciliação anterior não informada.";
 
     /// <summary>
     /// Factory.SetMovimentoPeriodo (176-197), que o legado aplica ao instanciar o movimento: com período que não seja
@@ -86,6 +90,10 @@ public sealed class MovimentoFinanceiroPersistencia(
             new OpcoesValidacaoMovimento(persistido, opcoes.TipoTransferencia, opcoes.RateioInformado), cancellationToken);
         if (!validacao.IsValid)
             return validacao;
+
+        // Q27: desconciliado sem a data da conciliação anterior — o item de conciliação iria para 01/01/0001
+        if (persistido && controle.ConciliadoCarregado && !movimento.Conciliado && controle.DataConciliacaoAnterior is null)
+            return Falha(nameof(MovimentoFinanceiro.DataConciliacao), MsgDesconciliarSemDataAnterior);
 
         // PersistirRateio só se PermiteGerarRateio (296-325). No gravado ele termina em RateioMovto.PermitePersistirRateio,
         // verdadeiro quando o rateio carregado tem a origem do movimento — o rateio gravado dele. Regravá-lo depende do MOD-02.
@@ -163,6 +171,56 @@ public sealed class MovimentoFinanceiroPersistencia(
         // DELETE FINMOVIMENTO — um comando só
         await repository.DeleteAsync(movimento, cancellationToken);
         await repository.SaveChangesAsync(cancellationToken);
+        return ValidationResult.Ok();
+    }
+
+    /// <summary>
+    /// OP-E5-04 — PersistirConciliacao (2027-2061): marca (concilia) ou desmarca (desconcilia) um movimento gravado e
+    /// carregado para edição. Só as colunas da conciliação mudam (o EF grava só as colunas alteradas, como o UPDATE do
+    /// legado), num comando só; depois o saldo vai para o acumulador (ExecutarPersistirSaldo). Sem Validate, como o
+    /// legado. Estado igual ao gravado: nada a fazer.
+    /// </summary>
+    public async Task<ValidationResult> ConciliarAsync(MovimentoFinanceiro movimento, bool marcado, DateTime dataConciliacao,
+        AcumuladorSaldoCaixa acumulador, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(movimento);
+        ArgumentNullException.ThrowIfNull(acumulador);
+
+        var controle = ControleSaldoMovimento.Carregado(movimento);
+        if (controle.ConciliadoCarregado == marcado)
+            return ValidationResult.Ok();
+
+        if (!marcado)
+        {
+            // this.DataConciliacaoAnterior = this.DataConciliacao (2039); sem ela, Q27
+            if (movimento.DataConciliacao is null)
+                return Falha(nameof(MovimentoFinanceiro.DataConciliacao), MsgDesconciliarSemDataAnterior);
+            controle.DataConciliacaoAnterior = movimento.DataConciliacao;
+        }
+
+        movimento.Conciliado = marcado;
+        // DATACONCILIACAO = data | NULL
+        movimento.DataConciliacao = marcado ? dataConciliacao.Date : null;
+        if (marcado)
+        {
+            movimento.DataEfetivacaoConciliacao = DateTime.Today;
+            movimento.HoraEfetivacaoConciliacao = DateTime.Now;
+            movimento.IdUsuarioEfetivacaoConciliacao = contexto.IdUsuario;
+        }
+        else
+        {
+            movimento.DataDesconciliacao = DateTime.Today;
+            movimento.HoraDesconciliacao = DateTime.Now;
+            movimento.IdUsuarioDesconciliacao = contexto.IdUsuario;
+        }
+
+        // UPDATE FINMOVIMENTO — um comando por movimento (a trigger trata uma linha por comando, DÚVIDA-E5-5)
+        await repository.SaveChangesAsync(cancellationToken);
+
+        // ExecutarPersistirSaldo(IsPersisted = true)
+        SaldoCaixaBancoCalculo.ValidarControleSaldo(movimento, controle, persistido: true);
+        await RegistrarSaldoAsync(movimento, controle, acumulador, 1, cancellationToken);
+        SaldoCaixaBancoCalculo.ConcluirGravacao(movimento, controle);
         return ValidationResult.Ok();
     }
 
