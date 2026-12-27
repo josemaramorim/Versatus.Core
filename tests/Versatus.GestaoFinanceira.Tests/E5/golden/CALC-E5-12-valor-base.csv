@@ -1,0 +1,9 @@
+caso;calculo;aplicacaoCadastro;valorParcela;valorParceladoOriginal;esperado;origem
+parcelado_somar;Somar;ValorParcelado;250;1000;25;legado
+parcelado_subtrair;Subtrair;ValorParcelado;250;1000;25;legado
+parcelado_dizima;Somar;ValorParcelado;100;300;33.33;legado
+parcelado_dizima_2_3;Somar;ValorParcelado;200;300;66.67;legado
+parcelado_percentual_usa_valor;PercentualSomar;ValorParcelado;250.555;1000;250.56;legado
+calculado_somar;Somar;ValorCalculado;250.555;1000;250.56;legado
+calculado_multiplicar;MultiplicarSomar;ValorCalculado;99.994;1000;99.99;legado
+calculado_arredonda_meio;PercentualSubtrair;ValorCalculado;10.005;1000;10.01;legado

@@ -1,0 +1,17 @@
+caso;item;base;vencimento;dataLiquidacao;valorDigitado;base2;esperadoAplica;esperadoValorItemCalculo;esperadoValorItem;esperadoPercentual;origem
+depois_venc_somar;Somar,ValorCalculado,DepoisVencimento,ValorCalculado,0,2,false,false,Credora,false;1000;2026-01-10;2026-01-20;;;true;20;20;2;legado
+depois_venc_nao_passou;Somar,ValorCalculado,DepoisVencimento,ValorCalculado,10,2,false,false,Credora,false;1000;2026-01-10;2026-01-20;;;false;0;0;2;legado
+depois_venc_limite_igual;Somar,ValorCalculado,DepoisVencimento,ValorCalculado,10,2,false,false,Credora,false;1000;2026-01-10;2026-01-21;;;true;20;20;2;legado
+antes_venc_desconto;Subtrair,ValorCalculado,AntesVencimento,ValorCalculado,5,3,false,false,Devedora,false;1000;2026-01-20;2026-01-15;;;true;-30;30;3;legado
+antes_venc_nao_aplica;Subtrair,ValorCalculado,AntesVencimento,ValorCalculado,5,3,false,false,Devedora,false;1000;2026-01-20;2026-01-16;;;false;0;0;3;legado
+nao_aplicar;PercentualSomar,ValorCalculado,NaoAplicar,ValorCalculado,0,1.5,false,false,Credora,false;333.33;2026-01-10;2026-01-10;;;true;5;5;1.5;legado
+juros_dia_considera_dias;PercentualSomar,ValorCalculado,DepoisVencimento,ValorCalculado,0,1,false,true,Credora,false;1000;2026-01-10;2026-02-24;;;true;15;15;1;legado
+composto_65_dias;PercentualSomar,ValorCalculado,DepoisVencimento,ValorCalculado,0,2,true,false,Credora,false;1000;2026-01-01;2026-03-07;;;true;43.87;43.87;2;legado
+composto_30_dias;PercentualSomar,ValorCalculado,DepoisVencimento,ValorCalculado,0,2,true,false,Credora,false;1000;2026-01-01;2026-01-31;;;true;20;20;2;legado
+multiplicar_diminuir;MultiplicarDiminuir,ValorCalculado,NaoAplicar,ValorCalculado,0,0.15,false,false,Devedora,false;123.45;2026-01-10;2026-01-10;;;true;-18.52;18.52;0.15;legado
+dividir_somar;DividirSomar,ValorCalculado,NaoAplicar,ValorCalculado,0,3,false,false,Credora,false;100;2026-01-10;2026-01-10;;;true;33.33;33.33;3;legado
+base_zero;Somar,ValorCalculado,NaoAplicar,ValorCalculado,0,2,false,false,Credora,false;0;2026-01-10;2026-01-20;;;true;0;0;2;legado
+valor_digitado_nao_recalcula;Somar,ValorCalculado,NaoAplicar,ValorCalculado,0,2,false,false,Credora,false;1000;2026-01-10;2026-01-20;55.55;;true;55.55;55.55;0;legado
+desconto_digitado_negativa;Subtrair,ValorCalculado,NaoAplicar,ValorCalculado,0,2,false,false,Devedora,false;1000;2026-01-10;2026-01-20;12.34;;true;-12.34;12.34;0;legado
+base_muda_recalcula;Somar,ValorCalculado,NaoAplicar,ValorCalculado,0,2,false,false,Credora,false;1000;2026-01-10;2026-01-20;;1500;true;30;30;2;legado
+somar_arredonda;Somar,ValorCalculado,NaoAplicar,ValorCalculado,0,1.5,false,false,Credora,false;333.33;2026-01-10;2026-01-10;;;true;5;5;1.5;legado

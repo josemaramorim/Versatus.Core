@@ -1,0 +1,6 @@
+caso;itens;esperado;origem
+so_com_comissao;true:Somar:10+5.5|true:PercentualSomar:1.25;16.75;legado
+misto;true:Somar:10+5.5|false:Somar:100|true:Subtrair:3.3;12.2;legado
+desconto;true:Subtrair:0.1+0.2|true:MultiplicarDiminuir:0.3;-0.6;legado
+sem_arredondar;true:Somar:0.1+0.2|true:Somar:0.3;0.6;legado
+nenhum_com_comissao;false:Somar:10|false:Subtrair:2;0;legado
