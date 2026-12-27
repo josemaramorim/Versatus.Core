@@ -1,0 +1,7 @@
+caso;saldoAnterior;linhas;saldoAnteriorFinal;qtde;total;novoSaldo;origem
+nenhum_marcado;1000;100:Credora:0|50:Devedora:0;1000;0;0;1000;legado
+credito_e_debito;1000;100.5:Credora:1|50.25:Devedora:1|30:Credora:0;1000;2;50.25;1050.25;legado
+so_debito_negativo;10;50:Devedora:1;10;1;-50;-40;legado
+dizima;0.1;0.1:Credora:1|0.2:Credora:1;0.1;2;0.3;0.4;legado
+saldo_anterior_3_casas;100.005;0.004:Credora:1;100.01;1;0;100.01;legado
+lista_vazia;250;;250;0;0;250;legado

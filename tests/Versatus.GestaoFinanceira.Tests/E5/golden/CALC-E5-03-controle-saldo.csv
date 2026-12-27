@@ -1,0 +1,16 @@
+caso;operacao;persistido;situacao;conciliado;conciliadoCarregado;valor;valorCarregado;financeiro;conciliadoExec;valorCarregadoFinal;valorCalculoSaldo;origem
+novo;gravar;false;Normal;false;false;100;0;true;false;0;100;legado
+novo_conciliado;gravar;false;Normal;true;false;100;0;true;true;0;100;legado
+alteracao_aumento;gravar;true;Normal;false;false;150;100;true;false;100;50;legado
+alteracao_aumento_conciliado;gravar;true;Normal;true;true;150;100;true;true;100;50;legado
+alteracao_reducao_q2;gravar;true;Normal;false;false;80;100;false;false;100;-20;legado
+alteracao_reducao_conciliado_q2;gravar;true;Normal;true;true;80;100;false;false;100;-20;legado
+conciliar_sem_alterar_q3;gravar;true;Normal;true;false;100;100;false;true;0;100;legado
+desconciliar_sem_alterar_q3;gravar;true;Normal;false;true;100;100;false;true;0;100;legado
+conciliar_com_reducao;gravar;true;Normal;true;false;80;100;false;true;100;-20;legado
+cancelado;gravar;true;Cancelado;false;false;100;100;true;false;0;100;legado
+cancelado_conciliado;gravar;true;Cancelado;true;true;100;100;true;false;0;100;legado
+sem_alteracao;gravar;true;Normal;false;false;100;100;false;false;100;0;legado
+aumento_meio_centavo;gravar;true;Normal;false;false;100.004;100;false;false;100;0;legado
+exclusao;excluir;true;Normal;false;false;100;100;true;false;0;100;legado
+exclusao_conciliado;excluir;true;Normal;true;true;100;100;true;true;0;100;legado

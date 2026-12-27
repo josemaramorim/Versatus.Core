@@ -486,9 +486,7 @@ public class FormaPagamentoMovService(
             return;
         }
 
-        // Valores anuláveis lidos pelo double do legado: NULL = 0.
-        DefinirDisponivel(info, ArredondamentoFinanceiro.Arredondar(
-            documento.Valor - (documento.ValorLiquidado ?? 0m) - (documento.ValorCancelado ?? 0m), 2));
+        DefinirDisponivel(info, FormaPagamentoMovCalculo.DisponivelAbatimento(documento.Valor, documento.ValorLiquidado, documento.ValorCancelado));
     }
 
     /// <summary>FormaMovInfo.ValorDisponivel (set): grava o valor e liga LimitarValorDisponivel.</summary>

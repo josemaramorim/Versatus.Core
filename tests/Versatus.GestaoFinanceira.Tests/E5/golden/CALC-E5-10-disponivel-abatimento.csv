@@ -1,0 +1,7 @@
+caso;temDocumento;valor;liquidado;cancelado;esperado;origem
+sem_documento;false;100;0;0;0;legado
+sem_liquidacao;true;100;0;0;100;legado
+parcial;true;100;30.25;10;59.75;legado
+quitado;true;100;60;40;0;legado
+dizima_99_995;true;100;99.995;0;0;legado
+soma_0_1_0_2;true;0.3;0.1;0.2;0;legado

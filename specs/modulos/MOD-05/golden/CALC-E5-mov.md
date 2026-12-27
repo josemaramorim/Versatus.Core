@@ -29,3 +29,10 @@
 (OP-E5-11) e o recálculo completo (`CALC-E5-08`) são conferidos por teste `BancoReal` com rollback na E5-T06.
 Se algum não puder ser instanciado fora do Remoting, registrar como `DÚVIDA` na E5-T05, em vez de calcular o
 esperado à mão.
+
+**Gerado na E5-T05a (2026-12-26).** `golden/legado/GeradorGoldenE5.cs` (csc do .NET Framework 4, cultura pt-BR) grava
+13 CSV em `tests/Versatus.GestaoFinanceira.Tests/E5/golden/` (`CALC-E5-01` a `08`, `09` a `11` e `24`), lidos pelos testes
+`E5/Parity/SaldoCaixaBancoParityTests` e `E5/Parity/FormaPagamentoParityTests`. Nada ficou como `DÚVIDA`: o recálculo
+(`CALC-E5-08`) roda com o `IDataReader` de um `DataTable` com as colunas do SQL do legado, e o `UPDATE`/`INSERT` é
+trocado pelo registro dos valores. A golden mostrou que o legado conta em `double` (100 − 99,995 = 0,00); por isso o
+motor novo e os cálculos das formas (`CALC-E5-09`, `10`) contam em `double`, como o E4.

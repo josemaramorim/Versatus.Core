@@ -22,6 +22,12 @@ public interface ISaldoCalculadora
 
     /// <summary>Endpoint GET /saldo — <see cref="RetornarAsync"/> com os saldos calculados.</summary>
     Task<SaldoCaixaBancoDto?> ObterSaldoAsync(int idCaixaBanco, int idFilial, DateTime? dataSaldo, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// CaixaBanco.GetSaldoConciliadoAnterior (CaixaBanco.cs:838-853, CALC-E5-24): o SaldoConciliado do saldo do caixa no
+    /// dia anterior à data da conciliação (a última linha até essa data, como o Retornar do legado); sem linha, 0.
+    /// </summary>
+    Task<decimal> RetornarSaldoConciliadoAnteriorAsync(int idCaixaBanco, DateTime dataConciliacao, CancellationToken cancellationToken = default);
 }
 
 // Origem: SaldoCaixaBanco.cs (Saldo:269-275, SaldoConciliado:280-286, RetornarSaldoCaixaBanco:304-317)
@@ -85,6 +91,14 @@ public class SaldoCalculadora(ISaldoCaixaBancoRepository repository, IContextoEx
 
     public Task<SaldoCaixaBanco?> RetornarAsync(int idCaixaBanco, int idFilial, DateTime? dataSaldo, CancellationToken cancellationToken = default)
         => repository.ObterUltimoAsync(idFilial, idCaixaBanco, dataSaldo, estritamenteAnterior: false, cancellationToken);
+
+    public async Task<decimal> RetornarSaldoConciliadoAnteriorAsync(int idCaixaBanco, DateTime dataConciliacao,
+        CancellationToken cancellationToken = default)
+    {
+        // Para calcular o saldo anterior busca o saldo com base na data de conciliação − 1 dia; o catch do legado devolve 0.
+        var registro = await RetornarAsync(idCaixaBanco, contexto.IdFilial, dataConciliacao.AddDays(-1), cancellationToken);
+        return registro is null ? 0m : SaldoConciliado(registro);
+    }
 
     public async Task<SaldoCaixaBancoDto?> ObterSaldoAsync(int idCaixaBanco, int idFilial, DateTime? dataSaldo,
         CancellationToken cancellationToken = default)

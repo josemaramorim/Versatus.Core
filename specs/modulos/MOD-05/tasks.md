@@ -509,15 +509,23 @@
 - **Cobre:** `OP-E5-40`, `VAL-E5-84, 85` (contas padrão por ação, operação da origem pelo parâmetro da ação e a do destino pela operação da origem; `DÚVIDA-E5-10` mantida). **Branch:** `feat/mod-05-e5-transferencia-padrao` · **Commit:** `feat(mod-05): valores padrão da transferência + ROT (E5-T04d2)` · **Depende de:** E5-T04d1
 - **Concluída (2026-12-26):** `TransferenciaContasPadraoService` — `ExecutarAsync` (validações da execução, contas padrão VAL-E5-84 e operações padrão VAL-E5-85, com as travas do caixa do período) e as trocas de campo `AlterarContaOrigemAsync`, `AlterarContaDestinoAsync` e `AlterarOperacaoOrigemAsync`, que devolvem `EstadoTransferencia`. Cada sugestão passa pelas validações da E5-T04d1, como os lookups da tela; recusada, o campo fica vazio e a mensagem vai para `Avisos`. Porta `ITransferenciaCadastroConsulta` (VWLCAIXABANCOUSUARIO e as operações derivadas de GLOOPERACAOBANCO/GLOOPERACAOCAIXA) com adapter SQL só leitura; 11 parâmetros, todos de nível Filial/Sistema. Comportamentos preservados Q22–Q26 em `analysis/E5-telas.md` §7. A E5-T07 expõe o serviço como endpoint. Testes: 42 casos em `E5/TransferenciaContasPadraoTests` + 3 no banco de dev (só leitura).
 
-### E5-T05 · Cálculo/validação de saldo (paridade) · tipo: parity
+> **Divisão da E5-T05 (decisão do usuário, 2026-12-26):** o saldo do caixa/banco (T05a) e a aplicação do item financeiro (T05b). A E5-T06 depende só da T05a. **DÚVIDA-E5-3** decidida: reproduzir o legado (reduzir o valor de um movimento gravado não marca recálculo; o golden prova). **DÚVIDA-E5-4** decidida: o novo grava por parâmetro SQL, sem texto (sem notação científica); o gerador registra o texto do legado e a diferença fica anotada como correção técnica.
+
+### E5-T05a · Saldo do caixa/banco (paridade) · tipo: parity
 - **Objetivo:** `ValidadorSaldoCaixaBanco` + `CalculadoraSaldo` (conciliado × normal) + motor de saldo do caixa/banco (`SaldoCaixaHelper`: itens, saldos anteriores, linha nova, acumulação, recálculo) — golden exatos.
-- **Cobre:** `CALC-E5-01..11, 24`; `CALC-E5-12..18, 23` (golden gerados aqui, consumidos pelo E6/E7); `CALC-E5-19..22` (saldo do rateio) **adiadas** para a migração do rateio do MOD-02 — só as fichas ficam prontas (decisão do usuário, 2026-12-26, `DÚVIDA-E5-8`); confirmar `DÚVIDA-E5-3/4`; RN-05-005.
-- **Branch:** `feat/mod-05-e5-paridade-saldo` · **Commit:** `test(mod-05): paridade de saldo (E5-T05)` · **Depende de:** E5-T04d2
+- **Cobre:** `CALC-E5-01..08, 24`; golden das formas `CALC-E5-09..11` (implementadas na E5-T04c); `CALC-E5-19..22` (saldo do rateio) **adiadas** para a migração do rateio do MOD-02 (`DÚVIDA-E5-8`); `DÚVIDA-E5-3/4` decididas acima; RN-05-005.
+- **Branch:** `feat/mod-05-e5-paridade-saldo` · **Commit:** `test(mod-05): paridade de saldo (E5-T05a)` · **Depende de:** E5-T04d2
+- **Concluída (2026-12-26):** motor puro em `Domain/Services/SaldoCaixaBancoCalculo.cs` (marcas, itens, valores, saldos posteriores, linha nova, acumulação por transação, totais da conciliação) e `RecalculoSaldoFinanceiroCalculo.cs` (recálculo a partir das linhas dos dois SQL do legado); `ISaldoCalculadora.RetornarSaldoConciliadoAnteriorAsync` (CALC-E5-24). Golden de `golden/legado/GeradorGoldenE5.cs` (13 CSV, 244 casos) em `E5/Parity`. As contas são em `double`, como no E4: a golden mostrou que 100 − 99,995 dá 0,00 no legado e 0,01 em decimal — o troco e o disponível do abatimento da E5-T04c passaram a contar em `double` pelo mesmo motivo. Comportamentos preservados Q27–Q32 em `analysis/E5-movimento.md`. **Fica para a E5-T06:** os SQL do recálculo (`GetFiltroRecalculoSaldo`, `GetSaldosPersistidos`), o `ZerarSaldoFinanceiro`, o cheque pendente, o `UPDATE`/`INSERT` de cada item (com o caso da data `MinValue`, Q27) e o teste `BancoReal` do recálculo completo.
+
+### E5-T05b · Aplicação do item financeiro (paridade) · tipo: parity
+- **Objetivo:** cálculos da aplicação do item financeiro na liquidação (`AplicacaoItemFin`, `AplicacaoItemFinLista`, `AplicacaoItemFinGeral(+Lista)`) e da contrapartida do rateio (`ContraPartidaRateioDoctoFinanceiro`) — golden exatos, consumidos pelo E6/E7.
+- **Cobre:** `CALC-E5-12..18, 23`; RN-05-004.
+- **Branch:** `feat/mod-05-e5-paridade-item` · **Commit:** `test(mod-05): paridade da aplicação do item financeiro (E5-T05b)` · **Depende de:** E5-T05a
 
 ### E5-T06 · Handlers de movimento (ROT) · tipo: operation
 - **Objetivo:** `IncluirMovimentoHandler`, `AlterarMovimentoHandler`, `ExcluirMovimentoHandler`, `ConciliarMovimentoHandler` (1 e em lote), handler de transferência entre contas (E5-T01c), `RecalcularSaldoCaixaBancoHandler` e a implementação de `IGeradorMovimentoPeriodo` (porta do E2) — transação + rateio (porta pendente) + saldo + período; trigger do movimento conferida com teste `BancoReal`.
 - **Cobre:** `OP-E5-01..04, 07, 09..18, 39, 41, 43, 44` (integração + rollback; `OP-E5-14`, `39`, `41` com `BancoReal`); `OP-E5-36, 37` (motor do saldo do rateio) **adiados** para a migração do rateio do MOD-02, onde também se decide a `DÚVIDA-E5-6` (decisão do usuário, 2026-12-26); `OP-E5-32..35, 45` como porta pendente (D2); resolver `DÚVIDA-E5-5/12`; RN-05-004, RN-05-005.
-- **Branch:** `feat/mod-05-e5-handlers` · **Commit:** `feat(mod-05): handlers de movimento + ROT (E5-T06)` · **Depende de:** E5-T05
+- **Branch:** `feat/mod-05-e5-handlers` · **Commit:** `feat(mod-05): handlers de movimento + ROT (E5-T06)` · **Depende de:** E5-T05a
 
 ### E5-T07 · Controllers E5 + `contracts/movimento.md` · tipo: contract
 - **Cobre:** endpoints do movimento, do item financeiro, da transferência, da conciliação em lote e do recálculo; endpoint de valores padrão da transferência (`OP-E5-40`, `VAL-E5-84, 85`).
@@ -556,7 +564,7 @@
 - **Branch:** `feat/mod-05-e6-simulacao` · **Commit:** `feat(mod-05): simulação de liquidação + RTV (E6-T04)` · **Depende de:** E6-T03
 
 ### E6-T05 · Paridade de cálculo de liquidação · tipo: parity
-- **Cobre:** `CALC-xx#E6`; do E5: `CALC-E5-12..18` (golden da E5-T05); RN-05-020. **Branch:** `feat/mod-05-e6-paridade` · **Commit:** `test(mod-05): paridade de cálculo de liquidação (E6-T05)` · **Depende de:** E6-T04
+- **Cobre:** `CALC-xx#E6`; do E5: `CALC-E5-12..18` (golden da E5-T05b); RN-05-020. **Branch:** `feat/mod-05-e6-paridade` · **Commit:** `test(mod-05): paridade de cálculo de liquidação (E6-T05)` · **Depende de:** E6-T04
 
 ### E6-T06 · `LiquidarParcelaHandler` (ROT) · tipo: operation
 - **Objetivo:** 1 transação; ordem de persistência de `plan.md §5`; integração com cheque recebido (E9) via porta/interface; teste integração + rollback por `OP-xx#E6`.
