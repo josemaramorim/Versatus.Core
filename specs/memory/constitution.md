@@ -40,7 +40,7 @@
    até a SPEC ser atualizada pelo usuário e commitada **antes** do código.
 5. Um pedido = um item. Nunca "migre tudo isso".
 
-## 2. Artigo II — Fidelidade ao Legado (Regras 1–6, 9, 16, 19)
+## 2. Artigo II — Fidelidade ao Legado (Regras 1–6, 9, 16, 19, 21)
 
 1. **Nomes de tabela e coluna são sagrados.** Preservados idênticos ao legado via
    `.ToTable(...)` / `.HasColumnName(...)`. Dúvida de nome → `DÚVIDA:`, nunca chute.
@@ -208,6 +208,7 @@ Marque cada item **PASS/FAIL** contra o artefato. Qualquer `FAIL` reprova.
 - [ ] Enums com valores inteiros do banco preservados.
 - [ ] Todo enumerado conferido contra o legado e o banco (`GLOTIPOENUMERADO`); valores só do banco → coluna `int`, lista da tela pelo banco e código conferido na gravação (Regra 19).
 - [ ] Todo campo de FK na tela usa o componente `Lookup` com o tipo no catálogo (Regra 20).
+- [ ] Todo parâmetro lido pelo legado migrado está em `specs/parametros/` (manifesto, inventário, matriz PAR), com teste para cada valor; `ParametrosConferidosTests` verde (Regra 21).
 - [ ] Validação esperada via `Result<T>`/`ValidationResult`; `throw` só infra/invariante
       (`VersatusException`).
 

@@ -70,6 +70,10 @@ Procurar exaustivamente nos arquivos legados (classe de negócio + formulário +
 
 ---
 
+> **Parâmetros (Regra 21):** toda validação que depende de `Parametros.X` registra o parâmetro e o comportamento
+> **em cada valor** possível. O arquivo auditado entra em `specs/parametros/manifesto-legado.txt` e o parâmetro na
+> matriz PAR (`specs/parametros/matriz-parametros.md`).
+
 ## 📋 3. A Matriz RTV (Rastreabilidade Total de Validações)
 
 Toda análise deve produzir obrigatoriamente a **Matriz RTV**, que será incorporada na Spec Funcional (`docs/spec_f[nome].md`):
