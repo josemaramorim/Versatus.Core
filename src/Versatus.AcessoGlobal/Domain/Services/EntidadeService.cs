@@ -133,7 +133,7 @@ public class EntidadeService : IEntidadeService
         _logger.LogInformation("Entidade {IdEntidade} atualizada com sucesso.", entidade.IdEntidade);
     }
 
-    private async Task<ValidationResult> ValidarEntidadeAsync(Entidade entidade, bool isNew, CancellationToken cancellationToken)
+    private async Task<ValidationResult> ValidarEntidadeAsync(Entidade entidade, bool isNew, CancellationToken cancellationToken, string? cpfCnpjAnterior = null)
     {
         var errors = new List<ValidationError>();
 
@@ -335,53 +335,104 @@ public class EntidadeService : IEntidadeService
             }
         }
 
-        // 5. Validação de Unicidade (TIPOBLOQUEIOCPFCNPJDUPLICADO)
-        if (isNew)
-        {
-            var paramDuplicado = await _parametroRepository.GetParametroValorAsync("TIPOBLOQUEIOCPFCNPJDUPLICADO", cancellationToken)
-                ?? await _parametroRepository.GetParametroValorAsync("TipoBloqueioCpfCnpjDuplicado", cancellationToken);
-            var bloquearDuplicado = string.IsNullOrEmpty(paramDuplicado) || paramDuplicado == "BloquearSalvar";
-            var naoValidarDuplicado = paramDuplicado == "NaoValidar";
+        // 5. CPF/CNPJ já cadastrado: VerificarCpfCnpjCadastrado e TipoBloqueioCpfCnpjDuplicado (spec_entidade_parametros EP-01/02)
+        await ValidarCpfCnpjCadastradoAsync(entidade, isNew, cpfCnpjAnterior, errors, cancellationToken);
 
-            if (!naoValidarDuplicado)
+        return errors.Count > 0 ? ValidationResult.Fail(errors.ToArray()) : ValidationResult.Ok();
+    }
+
+    public const string MsgClienteConsumidor = "Esta entidade é o cliente consumidor (parâmetro) e não pode ser alterada.";
+
+    /// <summary>
+    /// spec_entidade_parametros EP-04 (legado FEntidade.PermiteEditarEntidade): a entidade do parâmetro
+    /// ClienteConsumidor (nível Empresa) não pode ser alterada nem excluída. Devolve o motivo, ou null.
+    /// </summary>
+    public async Task<string?> MotivoBloqueioAlteracaoAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var valor = await _parametroRepository.GetParametroValorAsync("ClienteConsumidor", _contexto.IdEmpresa, _contexto.IdFilial, cancellationToken);
+        return int.TryParse(valor, out var idConsumidor) && idConsumidor > 0 && idConsumidor == id ? MsgClienteConsumidor : null;
+    }
+
+    private static bool TipoValidacao(string? valor, string nome) => string.Equals(valor?.Trim(), nome, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// EP-02 (legado EntidadeFisica/EntidadeJuridica.ValidarCpf/Cnpj): com VerificarCpfCnpjCadastrado ligado, CPF/CNPJ
+    /// novo ou alterado que já exista em outra entidade do mesmo tipo de pessoa é recusado.
+    /// EP-01 (legado Entidade.ValidarEntidadeFisicaJuridica): TipoBloqueioCpfCnpjDuplicado, só na inclusão, com o filtro
+    /// de FisicaTipoJuridica, IE e IM, e sem contar o funcionário demitido quando a entidade é funcionário.
+    /// </summary>
+    internal async Task ValidarCpfCnpjCadastradoAsync(
+        Entidade entidade, bool isNew, string? cpfCnpjAnterior, List<ValidationError> errors, CancellationToken cancellationToken)
+    {
+        entidade.AvisoBloqueioCpfCnpj = null;
+        var fisica = entidade.TipoPessoa == EntidadeTipoPessoa.Fisica;
+        var valor = fisica ? entidade.PessoaFisica?.Cpf : entidade.PessoaJuridica?.Cnpj;
+        if (string.IsNullOrEmpty(valor))
+            return;
+        var campo = fisica ? "Cpf" : "Cnpj";
+
+        var verificar = await _parametroRepository.GetParametroValorAsync("VerificarCpfCnpjCadastrado", cancellationToken);
+        if (string.Equals(verificar?.Trim(), "true", StringComparison.OrdinalIgnoreCase) && (isNew || valor != cpfCnpjAnterior))
+        {
+            var iguais = await _repository.ListarCpfCnpjDuplicadoAsync(entidade.IdEntidade, fisica, valor, null, cancellationToken);
+            var msgCadastrado = MensagemCpfCnpjDuplicado(fisica, iguais);
+            if (msgCadastrado != null)
             {
-                if (cpf != null)
-                {
-                    var existente = await _repository.GetByCpfAsync(cpf, cancellationToken);
-                    if (existente != null && existente.IdEntidade != entidade.IdEntidade)
-                    {
-                        string msg = $"Já existe uma entidade cadastrada com o CPF {cpf}.";
-                        if (bloquearDuplicado)
-                        {
-                            errors.Add(new ValidationError("Cpf", msg));
-                        }
-                        else
-                        {
-                            _logger.LogWarning("AVISO: {Mensagem}", msg);
-                        }
-                    }
-                }
-                
-                if (cnpj != null)
-                {
-                    var existente = await _repository.GetByCnpjAsync(cnpj, cancellationToken);
-                    if (existente != null && existente.IdEntidade != entidade.IdEntidade)
-                    {
-                        string msg = $"Já existe uma entidade cadastrada com o CNPJ {cnpj}.";
-                        if (bloquearDuplicado)
-                        {
-                            errors.Add(new ValidationError("Cnpj", msg));
-                        }
-                        else
-                        {
-                            _logger.LogWarning("AVISO: {Mensagem}", msg);
-                        }
-                    }
-                }
+                errors.Add(new ValidationError(campo, msgCadastrado));
+                return;
             }
         }
 
-        return errors.Count > 0 ? ValidationResult.Fail(errors.ToArray()) : ValidationResult.Ok();
+        var tipo = await _parametroRepository.GetParametroValorAsync("TipoBloqueioCpfCnpjDuplicado", cancellationToken);
+        var avisar = TipoValidacao(tipo, "Avisar");
+        var bloquear = TipoValidacao(tipo, "BloquearSalvar");
+        // NaoValidar ou sem valor: o legado não confere. Na alteração, o legado não barra nem avisa.
+        if (!isNew || (!avisar && !bloquear))
+            return;
+
+        var filtro = new FiltroInscricaoDuplicado(
+            entidade.PessoaFisica?.FisicaTipoJuridica == true, entidade.InscricaoEstadual, entidade.InscricaoMunicipal);
+        var duplicadas = new List<EntidadeCpfCnpjDuplicado>();
+        foreach (var d in await _repository.ListarCpfCnpjDuplicadoAsync(entidade.IdEntidade, fisica, valor, filtro, cancellationToken))
+        {
+            if (d.Funcionario && entidade.IsFuncionario
+                && await _repository.FuncionarioDemitidoAsync(d.IdEntidade, _contexto.IdFilial, cancellationToken))
+                continue;
+            duplicadas.Add(d);
+        }
+
+        var msg = MensagemCpfCnpjDuplicado(fisica, duplicadas);
+        if (msg == null)
+            return;
+        if (avisar)
+            entidade.AvisoBloqueioCpfCnpj = msg;
+        else
+            errors.Add(new ValidationError(campo, msg));
+    }
+
+    /// <summary>Mensagem do legado (AcessoGlobalFactory.GetValidacaoEntidadeDuplicada); null sem duplicadas.</summary>
+    internal static string? MensagemCpfCnpjDuplicado(bool pessoaFisica, IEnumerable<EntidadeCpfCnpjDuplicado> duplicadas)
+    {
+        string? linhas = null;
+        foreach (var e in duplicadas)
+        {
+            var nome = e.Nome;
+            var ie = " ";
+            var im = " ";
+            if (e.Juridica || e.FisicaTipoJuridica)
+            {
+                if (!string.IsNullOrEmpty(e.RazaoSocial))
+                    nome = $"{nome} ({e.RazaoSocial})";
+                ie = string.IsNullOrEmpty(e.InscricaoEstadual) ? ie : $"IE: {e.InscricaoEstadual}";
+                im = string.IsNullOrEmpty(e.InscricaoMunicipal) ? im : $"IM: {e.InscricaoMunicipal}";
+            }
+            var ativo = e.Ativo ? "Ativo" : "Inativo";
+            linhas += $"{e.IdEntidade} - {nome}  {ativo}  {ie}  {im}\r\n";
+        }
+        if (linhas == null)
+            return null;
+        var campo = pessoaFisica ? "CPF" : "CNPJ";
+        return $"{campo} já informado para a(s) seguinte(s) entidade(s):\r\n\r\n{linhas}";
     }
 
     private static bool ValidarCPF(string cpf)
@@ -577,11 +628,19 @@ public class EntidadeService : IEntidadeService
         using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
         try
         {
+            var bloqueio = await MotivoBloqueioAlteracaoAsync(id, cancellationToken);
+            if (bloqueio != null)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result<Entidade>.Fail(new ValidationError("IdEntidade", bloqueio));
+            }
+
             var entidade = await _repository.GetCompletoPorIdAsync(id, cancellationToken);
             if (entidade == null)
             {
                 return Result<Entidade>.Fail(new ValidationError("IdEntidade", $"Entidade com ID {id} não encontrada para atualização."));
             }
+            var cpfCnpjAnterior = entidade.TipoPessoa == EntidadeTipoPessoa.Fisica ? entidade.PessoaFisica?.Cpf : entidade.PessoaJuridica?.Cnpj;
 
             var tipoEnum = dto.TipoPessoa == (int)EntidadeTipoPessoa.Juridica ? EntidadeTipoPessoa.Juridica : EntidadeTipoPessoa.Fisica;
 
@@ -645,7 +704,7 @@ public class EntidadeService : IEntidadeService
             // Endereços, telefones, contatos e CNAEs não são gravados por aqui até o RV-38:
             // os já gravados ficam como estão.
 
-            var validation = await ValidarEntidadeAsync(entidade, isNew: false, cancellationToken);
+            var validation = await ValidarEntidadeAsync(entidade, isNew: false, cancellationToken, cpfCnpjAnterior);
             if (!validation.IsValid)
             {
                 await transaction.RollbackAsync(cancellationToken);

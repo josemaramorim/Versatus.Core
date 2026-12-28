@@ -47,6 +47,12 @@ public class Entidade
     /// </summary>
     public string? MensagemValidacaoCpfCnpj { get; set; }
 
+    /// <summary>
+    /// Aviso do parâmetro TipoBloqueioCpfCnpjDuplicado = "Avisar" (legado: Entidade.AvisoBloqueioCpfCnpj): a lista
+    /// das entidades com o mesmo CPF/CNPJ. Não é coluna; a tela mostra depois de gravar (spec_entidade_parametros EP-01).
+    /// </summary>
+    public string? AvisoBloqueioCpfCnpj { get; set; }
+
     public EntidadeTipoPessoa TipoPessoa { get; set; }
     public IndicadorContribuinteICMS ContribuinteICMS { get; set; }
     public StatusCnpjCpf StatusCnpjCpf { get; set; }

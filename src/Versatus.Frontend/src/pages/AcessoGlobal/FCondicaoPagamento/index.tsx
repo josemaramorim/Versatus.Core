@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Box,
   Grid,
@@ -38,6 +38,7 @@ import { CondicaoPagamentoCadastroConfig } from './CondicaoPagamentoCadastroConf
 import type { CadastroModalMode } from '../../../types/cadastro';
 import type { ICondicaoPagamentoForm } from './types';
 import { condicaoPagamentoSchema } from './schema';
+import { useParametroBool } from '../../../hooks/useParametro';
 
 export interface ICondicaoPagamentoFormViewProps {
   mode: CadastroModalMode;
@@ -1143,9 +1144,11 @@ export const CondicaoPagamentoFormView: React.FC<ICondicaoPagamentoFormViewProps
 
 // Componente Exportado principal
 export const FCondicaoPagamento: React.FC = () => {
+  const descontoAcrescimoPelaCondicao = useParametroBool('DescontoAcrescimoCondicaoPagto'); // EP-06
+  const config = useMemo(() => new CondicaoPagamentoCadastroConfig(descontoAcrescimoPelaCondicao), [descontoAcrescimoPelaCondicao]);
   return (
     <CadastroBasePage<ICondicaoPagamentoForm>
-      config={new CondicaoPagamentoCadastroConfig()}
+      config={config}
       initialRecords={[]}
       renderForm={(mode, record, onSave) => (
         <CondicaoPagamentoFormView mode={mode} record={record} onSave={onSave} />

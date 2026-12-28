@@ -176,4 +176,44 @@ public class EntidadeRepository : AcessoGlobalRepositorioBase<Entidade>, IEntida
             .Include(e => e.Enderecos)
             .FirstOrDefaultAsync(e => e.IdEntidade == id, cancellationToken);
     }
+
+    public async Task<IReadOnlyList<EntidadeCpfCnpjDuplicado>> ListarCpfCnpjDuplicadoAsync(
+        int idEntidade, bool pessoaFisica, string cpfCnpj, FiltroInscricaoDuplicado? inscricao,
+        CancellationToken cancellationToken = default)
+    {
+        var tipo = pessoaFisica ? EntidadeTipoPessoa.Fisica : EntidadeTipoPessoa.Juridica;
+        var q = ReadContext.Entidades
+            .Include(e => e.PessoaFisica)
+            .Include(e => e.PessoaJuridica)
+            .Where(e => e.IdEntidade != idEntidade && e.TipoPessoa == tipo);
+
+        q = pessoaFisica
+            ? q.Where(e => e.PessoaFisica != null && e.PessoaFisica.Cpf == cpfCnpj)
+            : q.Where(e => e.PessoaJuridica != null && e.PessoaJuridica.Cnpj == cpfCnpj);
+
+        if (inscricao != null)
+        {
+            q = inscricao.FisicaTipoJuridica
+                ? q.Where(e => e.PessoaFisica != null && e.PessoaFisica.FisicaTipoJuridica == true)
+                : q.Where(e => e.PessoaFisica == null || e.PessoaFisica.FisicaTipoJuridica != true);
+            if (!string.IsNullOrEmpty(inscricao.InscricaoEstadual))
+                q = q.Where(e => e.InscricaoEstadual == inscricao.InscricaoEstadual);
+            if (!string.IsNullOrEmpty(inscricao.InscricaoMunicipal))
+                q = q.Where(e => e.InscricaoMunicipal == inscricao.InscricaoMunicipal);
+        }
+
+        var lista = await q.OrderBy(e => e.IdEntidade).ToListAsync(cancellationToken);
+        return lista.Select(e => new EntidadeCpfCnpjDuplicado(
+            e.IdEntidade, e.Nome, e.PessoaJuridica?.RazaoSocial, e.Ativo, e.TipoPessoa == EntidadeTipoPessoa.Juridica,
+            e.PessoaFisica?.FisicaTipoJuridica == true, e.InscricaoEstadual, e.InscricaoMunicipal, e.IsFuncionario)).ToList();
+    }
+
+    public async Task<bool> FuncionarioDemitidoAsync(int idFuncionario, int idFilial, CancellationToken cancellationToken = default)
+    {
+        // FuncionarioSituacao.Demitido = 506 (GLOTIPOENUMERADO, pai 502) — Regra 19.
+        var ativos = await ReadContext.Database
+            .SqlQuery<int>($"SELECT COUNT(*) AS Value FROM GLOFUNCIONARIOFILIAL WHERE IDGLOFILIAL = {idFilial} AND IDGLOFUNCIONARIO = {idFuncionario} AND IDSITUACAOFUNCIONARIO <> {506}")
+            .SingleAsync(cancellationToken);
+        return ativos == 0;
+    }
 }

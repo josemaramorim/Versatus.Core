@@ -6,7 +6,6 @@ describe('FEntidade Schema Zod Validation Tests', () => {
     codigo: '1',
     razaoSocial: 'Empresa Teste LTDA',
     apelido: 'Empresa Teste',
-    tipoEspecificoEntidade: 'Geral',
     tipoPessoa: 3, // Juridica
     isCliente: true,
     isFornecedor: false,

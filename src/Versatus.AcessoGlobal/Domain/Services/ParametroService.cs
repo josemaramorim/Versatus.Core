@@ -45,9 +45,20 @@ public class ParametroService : IParametroService
         return await _parametroRepository.GetAllAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Valor do parâmetro no escopo da empresa e da filial do usuário, pelo nível do parâmetro (Regra 21). Antes
+    /// devolvia o primeiro valor gravado, de qualquer empresa ou filial. Nível Perfil ainda não é lido: null.
+    /// </summary>
     public async Task<string?> ObterValorAsync(string chave, CancellationToken cancellationToken = default)
     {
-        return await _parametroRepository.GetParametroValorAsync(chave, cancellationToken);
+        try
+        {
+            return await _parametroRepository.GetParametroValorAsync(chave, _contexto.IdEmpresa, _contexto.IdFilial, cancellationToken);
+        }
+        catch (NotSupportedException)
+        {
+            return null;
+        }
     }
 
     public async Task SalvarValorAsync(string chave, string valor, CancellationToken cancellationToken = default)

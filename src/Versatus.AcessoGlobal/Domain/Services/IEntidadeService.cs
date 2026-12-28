@@ -70,4 +70,7 @@ public interface IEntidadeService
     /// Exclui uma entidade e seus papéis vinculados.
     /// </summary>
     Task ExcluirAsync(int id, CancellationToken cancellationToken = default);
+
+    /// <summary>Motivo que impede alterar ou excluir a entidade (ClienteConsumidor), ou null.</summary>
+    Task<string?> MotivoBloqueioAlteracaoAsync(int id, CancellationToken cancellationToken = default);
 }
