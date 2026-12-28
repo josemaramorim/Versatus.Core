@@ -569,9 +569,15 @@
 - **Branch:** `feat/mod-05-e5-frontend-lancamento` · **Commit:** `feat(mod-05): tela do lançamento manual (E5-T09a)` · **Depende de:** E5-T07b
 - **Concluída (2026-12-27):** spec `docs/spec_fmovimentocaixabanco.md` v1.0 aprovada; tela `pages/Financeiro/FMovimentoCaixaBanco` (Padrão A, rota `/financeiro/movimentocaixabanco`) com abas Principal/Cheque/Complemento, valores padrão por `edicao/*`, travas da alteração (UI-M10) e confirmação do saldo (extensão `getConfirmacaoAposErro` do `useCrudListState`). Backend: FM-B1 (`edicao/novo` aplica período e caixa do período), FM-B2 (`lookups/operacoes?tipoOperacao=`), FM-B3 (`edicao/caixa-banco` confere vínculo e período), `GET movimento/{id}/cheque-emitido`; Q29 (Conciliado só leitura). Testes: 17 Vitest + unidade/BancoReal do backend. Nenhuma FK nova de outro módulo.
 
+### E5-T09b0 · Cadastro de Operação (MOD-02, Regra 18) · tipo: frontend + backend
+- **Objetivo:** migrar o cadastro de Operação (`GLOOPERACAO` e tabelas da operação: `GLOOPERACAOFILIAL`, `GLOOPERACAOCAIXA`, `GLOOPERACAOBANCO`, …) a partir de `aplicativo.acesso.global/FOperacao.cs` (6.032 l): entidade, mapping, serviço, endpoint e tela, com spec `docs/spec_foperacao.md` aprovada antes do código. Resolve a PX-03. Por ser grande, a spec propõe a divisão em subtarefas.
+- **Por quê:** Regra 18 (decisão do usuário, 2026-12-27) — a transferência usa da operação o tipo, o histórico padrão e as operações derivadas; o cadastro tem de existir antes da tela. Usuário (PX-10) e Empresa/Filial (PX-09) ficam como exceção registrada: vêm do login e são usados por quase todas as tabelas.
+- **Branch:** `feat/mod-02-operacao` (ou as das subtarefas) · **Depende de:** —
+
 ### E5-T09b · Tela da transferência entre contas · tipo: frontend
 - **Objetivo:** `docs/spec_ftransferenciacontas.md` (Padrão C) + tela React + `schema.test.ts`. As 8 ações com rótulos e filtros por ação, valores padrão por `transferencia/edicao/*`, aviso de data futura (`VAL-E5-67`), confirmação do saldo (`VAL-E5-26`).
-- **Branch:** `feat/mod-05-e5-frontend-transferencia` · **Commit:** `feat(mod-05): tela da transferência entre contas (E5-T09b)` · **Depende de:** E5-T09a
+- **Branch:** `feat/mod-05-e5-frontend-transferencia` · **Commit:** `feat(mod-05): tela da transferência entre contas (E5-T09b)` · **Depende de:** E5-T09a, E5-T09b0 (Regra 18)
+- **Situação (2026-12-27):** spec `docs/spec_ftransferenciacontas.md` v1.0 aprovada (FT-B1, FT-B2); código parado até a E5-T09b0.
 
 ### E5-T09c · Telas da conciliação e do recálculo · tipo: frontend
 - **Objetivo:** `docs/spec_fconciliacaobancaria.md` e `docs/spec_frecalculosaldofinanceiro.md` (Padrão C) + telas React + `schema.test.ts`. Conciliação: filtro, grade com marcação, totais pelo servidor (`CALC-E5-24`), mensagens de grade (`VAL-E5-89, 92, 93`), Q18. Recálculo: filtros (`VAL-E5-98..100`), confirmação de que pode demorar, Q20.
@@ -832,6 +838,14 @@
 > Registro permanente (decisão do usuário, 2026-12-27): toda FK, cadastro ou regra de outro módulo que o MOD-05 usa e que
 > ainda não existe no sistema novo entra aqui, conferida no legado (`projeto_tag_1906/`). Atualizar a cada tarefa que ler
 > uma tabela nova de outro módulo. Levantamento inicial: FKs reais das tabelas `FIN*` (`sys.foreign_keys` do banco de dev).
+>
+> **Regra 18 (2026-12-27):** daqui em diante, uma FK desta lista que uma tarefa nova precise vira tarefa anterior (migrar o
+> cadastro, backend e tela), salvo exceção explícita do usuário anotada na linha.
+>
+> **Plano de recuperação (decisão do usuário, 2026-12-27):** as FKs desta lista já usadas por telas em develop (Documento,
+> Lançamento manual) são migradas numa ordem que o usuário aprova, começando pelo Tipo de Documento (PX-02, origem do
+> incidente), cada uma com spec e tarefa próprias; a tela que usa a FK é revista quando o cadastro dela chegar.
+> Exceções registradas: PX-09 (Empresa/Filial) e PX-10 (Usuário) — vêm do login.
 
 ### Infraestrutura
 

@@ -124,7 +124,7 @@
 5. **Paginação SQL Server 2008:** `await query.Where(...).ToListAsync()` **primeiro**, depois
    `.Skip(offset).Take(limit)` em memória. Nunca `Skip().Take()` sobre `IQueryable`.
 
-## 8. Artigo VIII — Cross-Module e Estrangulamento (DEC-002 · Lei 5)
+## 8. Artigo VIII — Cross-Module e Estrangulamento (DEC-002 · Lei 5 · Regra 18)
 
 1. Referência a entidade de outro módulo é **`int` lógico** (ex.: `IdEntidade`,
    `IdFilial`). **Proibido** `HasOne`/`Include`/navegação EF cross-projeto.
@@ -135,6 +135,9 @@
    DTO de estrangulamento no arquivo da entidade legada.
 4. Ao migrar um módulo já estrangulado, o `plan.md` **reconcilia** os DTOs de
    `Servidor.Strangler.<Modulo>` com o domínio novo e aponta divergências de contrato.
+5. **FK primeiro (Regra 18):** uma entidade ou tela só é implementada depois que cada FK dela tem classe
+   completa no sistema novo (entidade, mapping, serviço/endpoint e tela de cadastro). FK sem cadastro vira tarefa
+   anterior no `Depende de:`; exceção só com decisão do usuário, registrada como pendência.
 
 ## 9. Artigo IX — Testes como Trava (Lei 6, 13 · Regra 10)
 
@@ -209,6 +212,7 @@ Marque cada item **PASS/FAIL** contra o artefato. Qualquer `FAIL` reprova.
 - [ ] Paginação materializa com `ToListAsync()` antes de `Skip/Take`.
 - [ ] Referência cross-módulo é `int` lógico, sem navegação EF.
 - [ ] Se módulo estrangulado: DTOs de `Servidor.Strangler` reconciliados no `plan.md`.
+- [ ] Toda FK da entidade/tela tem backend e tela de cadastro no sistema novo, ou tarefa anterior no `Depende de:`, ou exceção do usuário registrada (Regra 18).
 
 ### 12.5 Testes
 - [ ] Matriz RTV: 1 `[Fact]` planejado por linha `VAL-xx`.

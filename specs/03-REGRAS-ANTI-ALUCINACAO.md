@@ -202,6 +202,25 @@ Os controladores (Controllers) devem atuar puramente como adaptadores de entrega
 - **PROIBIDO**: Aninhar classes de DTOs ou Commands dentro de classes de controlador. DTOs de request devem ser declarados como `record`s independentes na camada de Domínio/Aplicação.
 - **OBRIGATÓRIO**: Depender exclusivamente de interfaces de **Serviços** (`IService`) e repassar os DTOs/records intactos para a camada de negócios.
 
+### REGRA 18 — Dependências de FK primeiro (o cadastro da FK antes do formulário que a usa)
+Uma classe ou formulário que referencia outra tabela por FK só é implementado depois que a classe dessa FK existe por
+completo no sistema novo: **entidade + mapping + serviço/endpoint no backend e tela de cadastro no frontend**, conferidos
+no legado (`projeto_tag_1906/`). Assim, quando um formulário como o Documento é criado, todas as suas FKs já estão
+prontas no backend e no frontend.
+- **OBRIGATÓRIO**: ao especificar ou quebrar em tarefas uma entidade ou tela (`/specify`, `/plan`, `/tasks`,
+  `spec-generator`), listar todas as FKs dela (`sys.foreign_keys` do banco + o legado) e conferir se cada uma já tem
+  backend e tela no sistema novo.
+- **OBRIGATÓRIO**: FK sem classe completa vira uma **tarefa anterior** (com spec aprovada) que migra o cadastro da FK
+  — mesmo que seja de outro módulo — e entra no `Depende de:` da tarefa que a usa. A ordem topológica do `plan.md` e do
+  `tasks.md` inclui esses cadastros.
+- **PROIBIDO**: implementar o formulário assumindo que a FK "existe só no banco", ou contornar a falta do cadastro com
+  valor fixo, combo sem tela de manutenção ou regra da FK ignorada (ex.: a flag sequencial do tipo de documento).
+- **EXCEÇÃO**: só com decisão explícita do usuário, registrada como pendência (`Pendências cross-módulo` do `tasks.md`
+  do módulo) com o motivo e a tarefa que vai resolvê-la.
+- **Origem**: incidente de 2026-12-27 (MOD-05) — o Documento foi feito antes do cadastro de Tipo de Documento
+  (`GLOTIPODOCUMENTO`, MOD-02, PX-02): sem a tela, as regras e os padrões do tipo (como o número sequencial) ficaram de
+  fora do formulário.
+
 ---
 
 ## 3. Checklist de Revisão de Código Gerado por IA
