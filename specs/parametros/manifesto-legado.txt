@@ -1,0 +1,94 @@
+# Regra 21 — arquivos do legado já migrados (ou em migração), relativos a projeto_tag_1906/.
+# Toda tarefa que migra um arquivo do legado acrescenta o caminho aqui e roda
+# scripts/parametros/extrair.py para atualizar inventario.json. Linhas com # são comentário.
+cliente/cliente.aplicativo/aplicativo.acesso.global/FCondicaoPagamento.cs
+cliente/cliente.aplicativo/aplicativo.acesso.global/FEntidade.cs
+cliente/cliente.aplicativo/aplicativo.acesso.global/FHistoricoPadrao.cs
+cliente/cliente.aplicativo/aplicativo.acesso.global/FIndiceEconomico.cs
+cliente/cliente.aplicativo/aplicativo.acesso.global/FTipoDocumento.cs
+cliente/cliente.aplicativo/aplicativo.acesso.global/ObjetoNegocio/GlobalUtil.cs
+cliente/cliente.aplicativo/aplicativo.acesso.global/ObjetoNegocio/VerificaEntidade.cs
+cliente/cliente.aplicativo/aplicativo.gestao.financeira/FCaixaBanco.cs
+cliente/cliente.aplicativo/aplicativo.gestao.financeira/FConsultaParcelaFinanceiro.cs
+cliente/cliente.aplicativo/aplicativo.gestao.financeira/FDocumento.cs
+cliente/cliente.aplicativo/aplicativo.gestao.financeira/FDocumentoManutencao.cs
+cliente/cliente.aplicativo/aplicativo.gestao.financeira/FItemFinanceiro.cs
+cliente/cliente.aplicativo/aplicativo.gestao.financeira/FMovimentoCaixaBanco.cs
+cliente/cliente.aplicativo/aplicativo.gestao.financeira/Objeto negocio/FinanceiroUtil.cs
+servidor/objeto de negócio/acesso.global/Cliente.cs
+servidor/objeto de negócio/acesso.global/CondicaoPagamento.cs
+servidor/objeto de negócio/acesso.global/Entidade.cs
+servidor/objeto de negócio/acesso.global/EntidadeFisica.cs
+servidor/objeto de negócio/acesso.global/EntidadeJuridica.cs
+servidor/objeto de negócio/acesso.global/Fornecedor.cs
+servidor/objeto de negócio/acesso.global/Funcionario.cs
+servidor/objeto de negócio/acesso.global/HistoricoPadrao.cs
+servidor/objeto de negócio/acesso.global/IndiceEconomico.cs
+servidor/objeto de negócio/acesso.global/Saldo/Helpers/SaldoCaixaHelper.cs
+servidor/objeto de negócio/acesso.global/Saldo/SaldoItem.cs
+servidor/objeto de negócio/acesso.global/Saldo/SaldoTransacao.cs
+servidor/objeto de negócio/acesso.global/TipoDocumento.cs
+servidor/objeto de negócio/acesso.global/Transportadora.cs
+servidor/objeto de negócio/acesso.global/View/GlobalUtil.cs
+servidor/objeto de negócio/gestao.financeira/AplicacaoItemFinReversao.cs
+servidor/objeto de negócio/gestao.financeira/CaixaBanco.cs
+servidor/objeto de negócio/gestao.financeira/CaixaBancoUsuario.cs
+servidor/objeto de negócio/gestao.financeira/Cobrador.cs
+servidor/objeto de negócio/gestao.financeira/ContaBancaria.cs
+servidor/objeto de negócio/gestao.financeira/ContraPartidaRateioDoctoFinanceiro.cs
+servidor/objeto de negócio/gestao.financeira/DoctoCancelado.cs
+servidor/objeto de negócio/gestao.financeira/DoctoCanceladoParcela.cs
+servidor/objeto de negócio/gestao.financeira/DoctoItemFinanceiro.cs
+servidor/objeto de negócio/gestao.financeira/DoctoMovtoItemFinanceiro.cs
+servidor/objeto de negócio/gestao.financeira/Documento.cs
+servidor/objeto de negócio/gestao.financeira/DocumentoCartao.cs
+servidor/objeto de negócio/gestao.financeira/DocumentoComissionado.cs
+servidor/objeto de negócio/gestao.financeira/DocumentoFinanceiroBase.cs
+servidor/objeto de negócio/gestao.financeira/DocumentoManutencao.cs
+servidor/objeto de negócio/gestao.financeira/DocumentoMovto.cs
+servidor/objeto de negócio/gestao.financeira/DocumentoParcela.cs
+servidor/objeto de negócio/gestao.financeira/DocumentoParcelaImage.cs
+servidor/objeto de negócio/gestao.financeira/DocumentoParcelaManutencao.cs
+servidor/objeto de negócio/gestao.financeira/Dominio.cs
+servidor/objeto de negócio/gestao.financeira/DominioPeriodo.cs
+servidor/objeto de negócio/gestao.financeira/DominioPeriodoFechamento.cs
+servidor/objeto de negócio/gestao.financeira/DominioPeriodoFechamentoDetalhe.cs
+servidor/objeto de negócio/gestao.financeira/DominioPeriodoFormaPagto.cs
+servidor/objeto de negócio/gestao.financeira/DominioPeriodoLacto.cs
+servidor/objeto de negócio/gestao.financeira/DominioPeriodoLog.cs
+servidor/objeto de negócio/gestao.financeira/DominioResponsavel.cs
+servidor/objeto de negócio/gestao.financeira/DominioUsuario.cs
+servidor/objeto de negócio/gestao.financeira/DominioUtil.cs
+servidor/objeto de negócio/gestao.financeira/FechamentoCaixaBase.cs
+servidor/objeto de negócio/gestao.financeira/FormaMovInfo.cs
+servidor/objeto de negócio/gestao.financeira/FormaMovInfoAbatimento.cs
+servidor/objeto de negócio/gestao.financeira/FormaMovInfoCartao.cs
+servidor/objeto de negócio/gestao.financeira/FormaMovInfoChequeCliente.cs
+servidor/objeto de negócio/gestao.financeira/FormaMovInfoChequeEmpresa.cs
+servidor/objeto de negócio/gestao.financeira/FormaMovInfoCrediario.cs
+servidor/objeto de negócio/gestao.financeira/FormaMovInfoCredito.cs
+servidor/objeto de negócio/gestao.financeira/FormaMovInfoDeposito.cs
+servidor/objeto de negócio/gestao.financeira/FormaMovInfoDinheiro.cs
+servidor/objeto de negócio/gestao.financeira/FormaMovInfoFinanceira.cs
+servidor/objeto de negócio/gestao.financeira/FormaMovInfoOutros.cs
+servidor/objeto de negócio/gestao.financeira/FormaMovInfoPix.cs
+servidor/objeto de negócio/gestao.financeira/IndiceConversor.cs
+servidor/objeto de negócio/gestao.financeira/ItemFinanceiro.cs
+servidor/objeto de negócio/gestao.financeira/ItemFinanceiroBase.cs
+servidor/objeto de negócio/gestao.financeira/ItemFinanceiroOperacao.cs
+servidor/objeto de negócio/gestao.financeira/ItemFinanceiroOperacaoLista.cs
+servidor/objeto de negócio/gestao.financeira/ManutencaoRateioFinanceiro.cs
+servidor/objeto de negócio/gestao.financeira/MovimentoFinanceiro.cs
+servidor/objeto de negócio/gestao.financeira/MovimentoFinanceiroUpdate.cs
+servidor/objeto de negócio/gestao.financeira/MovtoFinanceiroChequeEmitido.cs
+servidor/objeto de negócio/gestao.financeira/MovtoFinanceiroRateio.cs
+servidor/objeto de negócio/gestao.financeira/OperacaoDocumentoBase.cs
+servidor/objeto de negócio/gestao.financeira/ParcelaBase.cs
+servidor/objeto de negócio/gestao.financeira/ParcelaGeral.cs
+servidor/objeto de negócio/gestao.financeira/PeriodosAbertos.cs
+servidor/objeto de negócio/gestao.financeira/SaldoCaixaBanco.cs
+servidor/objeto de negócio/gestao.financeira/SaldoRateio.cs
+servidor/objeto de negócio/gestao.financeira/TrocoDinheiro.cs
+servidor/objeto de negócio/gestao.financeira/View/FinanceiroUtil.cs
+servidor/objeto de negócio/gestao.financeira/formapagamentomov.cs
+servidor/objeto de negócio/gestao.financeira/formapagamentomovlista.cs

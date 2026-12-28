@@ -19,7 +19,7 @@ Pattern**: o legado nunca é desligado, um módulo é migrado por completo antes
    Handoff)** — ela diz exatamente onde o trabalho parou, qual a branch ativa e qual o
    próximo passo. Nunca reinicie trabalho já concluído nem ignore decisões já tomadas ali.
 2. Leia `specs/00-INDICE-GERAL.md` para o status atual de cada módulo.
-3. Leia `specs/03-REGRAS-ANTI-ALUCINACAO.md` (20 regras) e `.agents/AGENTS.md` (13 leis)
+3. Leia `specs/03-REGRAS-ANTI-ALUCINACAO.md` (21 regras) e `.agents/AGENTS.md` (13 leis)
    antes de gerar ou alterar qualquer código.
 4. Antes de propor uma decisão de arquitetura, confira se ela já não foi tomada em
    `specs/decisoes/` (DEC-001 a DEC-006).
@@ -40,6 +40,9 @@ Pattern**: o legado nunca é desligado, um módulo é migrado por completo antes
   servidor confere o código na gravação — nunca gravar código de enum errado.
 - **FK na tela (Regra 20)**: todo campo de FK usa o componente `Lookup` (`components/common/Lookup/`), com o
   tipo no catálogo de lookups — nunca `Select`/`Autocomplete` solto. FK sem cadastro: sem botão Info e pendência PX.
+- **Parâmetro conferido (Regra 21)**: todo `Parametros.X` lido pelo legado migrado entra no manifesto, no inventário e
+  na matriz PAR (`specs/parametros/`), com teste para cada valor possível; nunca regra fixa no lugar do parâmetro. A
+  trava `ParametrosConferidosTests` reprova no CI, e o teto de lacunas só desce.
 - **Domínio puro**: entidades em `Domain/` são POCOs sem DataAnnotations; todo mapeamento
   é Fluent API em `Infrastructure/`.
 - **Result Pattern**: nunca `throw` para validação de negócio esperada — sempre

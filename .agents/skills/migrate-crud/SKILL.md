@@ -190,6 +190,10 @@ Após a compilação limpa do backend:
      (para o botão Info abrir o cadastro e o Novo voltar com o código selecionado). FK sem cadastro: entrada sem
      cadastro e pendência PX (Regra 18). Proibido `Select`/`Autocomplete` solto para FK; enumerados (Regra 19) seguem
      como `Select` com a lista do banco.
+   - **[OBRIGATÓRIO] Parâmetro conferido (Regra 21):** antes de escrever a regra, levante todo `Parametros.X` que o
+     arquivo legado lê: acrescente o arquivo em `specs/parametros/manifesto-legado.txt`, rode
+     `python -I scripts/parametros/extrair.py` e preencha a linha PAR da matriz. Nada de regra fixa no lugar do
+     parâmetro; teste para cada valor possível; `ParametrosConferidosTests` verde.
    - **Exceção — o próprio cadastro em modo diálogo:** o formulário (`[Nome]Form`) não pode depender de estar dentro de
      uma aba: ele é reaproveitado pelo botão Info do `Lookup` numa janela por cima de outra tela.
    - **[OBRIGATÓRIO] Checklist de Cobertura de Propriedades:** Antes de finalizar o JSX de `index.tsx`, compare a lista de propriedades da interface `I[Nome]Form` com o formulário e garanta que TODAS as propriedades editáveis (como `ativo`/`situacao`, flags, observações) tenham componentes de entrada (TextField, Switch, Checkbox, Select) correspondentes na tela. Omitir campos do DTO na UI é proibido pela Regra 3 do AGENTS.md.

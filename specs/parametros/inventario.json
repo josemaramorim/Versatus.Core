@@ -1,0 +1,420 @@
+{
+  "AcaoPadraoDoctoFinanceiro": {
+    "chave": "AcaoPadraoDoctoFinanceiro",
+    "leituras": [
+      "cliente/cliente.aplicativo/aplicativo.gestao.financeira/FConsultaParcelaFinanceiro.cs:198",
+      "servidor/objeto de negócio/gestao.financeira/Documento.cs:2531"
+    ]
+  },
+  "AcaoPadraoLiquidacao": {
+    "chave": "AcaoPadraoLiquidacao",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/OperacaoDocumentoBase.cs:995"
+    ]
+  },
+  "AceitaCnpjCpfInvalido": {
+    "chave": "AceitaCnpjCpfInvalido",
+    "leituras": [
+      "cliente/cliente.aplicativo/aplicativo.acesso.global/ObjetoNegocio/VerificaEntidade.cs:37"
+    ]
+  },
+  "BloquearUsuarioTrocarConceito": {
+    "chave": "BloquearUsuarioTrocarConceito",
+    "leituras": [
+      "cliente/cliente.aplicativo/aplicativo.acesso.global/FEntidade.cs:16021",
+      "cliente/cliente.aplicativo/aplicativo.acesso.global/FEntidade.cs:16038"
+    ]
+  },
+  "CalculoComissao": {
+    "chave": "CalculoComissao",
+    "leituras": [
+      "cliente/cliente.aplicativo/aplicativo.acesso.global/FEntidade.cs:15295"
+    ]
+  },
+  "CentroCustoTransferenciaFiliais": {
+    "chave": "CentroCustoTransferenciaFiliais",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/OperacaoDocumentoBase.cs:283"
+    ]
+  },
+  "ChequeEmpresaPorSuprimento": {
+    "chave": "ChequeEmpresaPorSuprimento",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/DominioPeriodo.cs:483"
+    ]
+  },
+  "ClasseTransferenciaFiliais": {
+    "chave": "ClasseTransferenciaFiliais",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/OperacaoDocumentoBase.cs:276"
+    ]
+  },
+  "ClienteConsumidor": {
+    "chave": "ClienteConsumidor",
+    "leituras": [
+      "cliente/cliente.aplicativo/aplicativo.acesso.global/FEntidade.cs:17405",
+      "servidor/objeto de negócio/acesso.global/Cliente.cs:1100",
+      "servidor/objeto de negócio/acesso.global/Entidade.cs:2435"
+    ]
+  },
+  "ConceitoPadraoClienteNovo": {
+    "chave": "ConceitoPadraoClienteNovo",
+    "leituras": [
+      "servidor/objeto de negócio/acesso.global/Cliente.cs:226"
+    ]
+  },
+  "CondicaoPagamentoGeracaoDoctoMovCartao": {
+    "chave": "CondicaoPagamentoGeracaoDoctoMovCartao",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/Documento.cs:2302",
+      "servidor/objeto de negócio/gestao.financeira/formapagamentomovlista.cs:224"
+    ]
+  },
+  "ContaBancoPadrao": {
+    "chave": "ContaBancoPadrao",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/FormaMovInfoDeposito.cs:38",
+      "servidor/objeto de negócio/gestao.financeira/FormaMovInfoPix.cs:110",
+      "servidor/objeto de negócio/gestao.financeira/ParcelaBase.cs:531"
+    ]
+  },
+  "ContaCaixaPadrao": {
+    "chave": "ContaCaixaPadrao",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/FormaMovInfoDinheiro.cs:59"
+    ]
+  },
+  "ControleCaixaTesouraria": {
+    "chave": "ControleCaixaTesouraria",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/Dominio.cs:1052",
+      "servidor/objeto de negócio/gestao.financeira/DominioPeriodo.cs:325",
+      "servidor/objeto de negócio/gestao.financeira/DominioPeriodo.cs:475"
+    ]
+  },
+  "ControleCartaoTipo": {
+    "chave": "ControleCartaoTipo",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/formapagamentomovlista.cs:428"
+    ]
+  },
+  "CpfCnpjObrigatorio": {
+    "chave": "CpfCnpjObrigatorio",
+    "leituras": [
+      "servidor/objeto de negócio/acesso.global/View/GlobalUtil.cs:136"
+    ]
+  },
+  "DescontoAcrescimoCondicaoPagto": {
+    "chave": "DescontoAcrescimoCondicaoPagto",
+    "leituras": [
+      "cliente/cliente.aplicativo/aplicativo.acesso.global/FCondicaoPagamento.cs:1308"
+    ]
+  },
+  "DisponibilizaEntidadeEmpresa": {
+    "chave": "DisponibilizaEntidadeEmpresa",
+    "leituras": [
+      "cliente/cliente.aplicativo/aplicativo.acesso.global/FEntidade.cs:16856",
+      "servidor/objeto de negócio/acesso.global/Entidade.cs:901"
+    ]
+  },
+  "DisponibilizarClienteFilial": {
+    "chave": "DisponibilizarClienteFilial",
+    "leituras": [
+      "servidor/objeto de negócio/acesso.global/Cliente.cs:285"
+    ]
+  },
+  "DominioPadrao": {
+    "chave": "DominioPadrao",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/Dominio.cs:1015",
+      "servidor/objeto de negócio/gestao.financeira/DominioPeriodo.cs:487",
+      "servidor/objeto de negócio/gestao.financeira/PeriodosAbertos.cs:489"
+    ]
+  },
+  "FormaCobrancaGeracaoDoctoMovCartao": {
+    "chave": "FormaCobrancaGeracaoDoctoMovCartao",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/Documento.cs:2329",
+      "servidor/objeto de negócio/gestao.financeira/DocumentoFinanceiroBase.cs:403",
+      "servidor/objeto de negócio/gestao.financeira/formapagamentomovlista.cs:240"
+    ]
+  },
+  "HabilitaProcessoContabilizacao": {
+    "chave": "HabilitaProcessoContabilizacao",
+    "leituras": [
+      "cliente/cliente.aplicativo/aplicativo.gestao.financeira/FCaixaBanco.cs:2630"
+    ]
+  },
+  "IntegracaoPlugin": {
+    "chave": "IntegracaoPlugin",
+    "leituras": [
+      "servidor/objeto de negócio/acesso.global/Entidade.cs:2592"
+    ]
+  },
+  "MoedaParaContagem": {
+    "chave": "MoedaParaContagem",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/FechamentoCaixaBase.cs:71",
+      "servidor/objeto de negócio/gestao.financeira/FechamentoCaixaBase.cs:228"
+    ]
+  },
+  "ObraControlada": {
+    "chave": "ObraControlada",
+    "leituras": [
+      "cliente/cliente.aplicativo/aplicativo.acesso.global/FEntidade.cs:16421",
+      "cliente/cliente.aplicativo/aplicativo.acesso.global/FEntidade.cs:16440"
+    ]
+  },
+  "ObrigatorioDadosCartao": {
+    "chave": "ObrigatorioDadosCartao",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/formapagamentomovlista.cs:427"
+    ]
+  },
+  "OperacaoMovimentoCartao": {
+    "chave": "OperacaoPadraoDocumentoMovimentoCartao",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/DocumentoFinanceiroBase.cs:567",
+      "servidor/objeto de negócio/gestao.financeira/formapagamentomovlista.cs:214"
+    ]
+  },
+  "OperacaoPadraoSangria": {
+    "chave": "OperacaoPadraoSangria",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/DominioPeriodoLacto.cs:161"
+    ]
+  },
+  "OperacaoPadraoSuprimento": {
+    "chave": "OperacaoPadraoSuprimento",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/DominioPeriodoLacto.cs:160"
+    ]
+  },
+  "OperacaoPagar": {
+    "chave": "OperacaoPadraoDocumentoPagar",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/DocumentoFinanceiroBase.cs:565"
+    ]
+  },
+  "OperacaoReceber": {
+    "chave": "OperacaoPadraoDocumentoReceber",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/DocumentoFinanceiroBase.cs:566"
+    ]
+  },
+  "PermiteAlterarCaixaConferido": {
+    "chave": "PermiteAlterarCaixaConferido",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/MovimentoFinanceiro.cs:586"
+    ]
+  },
+  "PermiteAlterarNaturezaMovtoCaixaBanco": {
+    "chave": "PermiteAlterarNaturezaMovtoCaixaBanco",
+    "leituras": [
+      "cliente/cliente.aplicativo/aplicativo.gestao.financeira/FMovimentoCaixaBanco.cs:1585"
+    ]
+  },
+  "PortadorPadrao": {
+    "chave": "PortadorPadrao",
+    "leituras": [
+      "servidor/objeto de negócio/acesso.global/Entidade.cs:2279",
+      "servidor/objeto de negócio/gestao.financeira/DocumentoFinanceiroBase.cs:286",
+      "servidor/objeto de negócio/gestao.financeira/OperacaoDocumentoBase.cs:242"
+    ]
+  },
+  "ProjetosTranferenciaFiliais": {
+    "chave": "ProjetosTranferenciaFiliais",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/OperacaoDocumentoBase.cs:290"
+    ]
+  },
+  "ReceberMedida1": {
+    "chave": "ReceberMedida1",
+    "leituras": [
+      "servidor/objeto de negócio/acesso.global/View/GlobalUtil.cs:92"
+    ]
+  },
+  "ReceberMedida2": {
+    "chave": "ReceberMedida2",
+    "leituras": [
+      "servidor/objeto de negócio/acesso.global/View/GlobalUtil.cs:97"
+    ]
+  },
+  "ReceberMedida3": {
+    "chave": "ReceberMedida3",
+    "leituras": [
+      "servidor/objeto de negócio/acesso.global/View/GlobalUtil.cs:102"
+    ]
+  },
+  "ReceberVolume": {
+    "chave": "ReceberVolume",
+    "leituras": [
+      "servidor/objeto de negócio/acesso.global/View/GlobalUtil.cs:108"
+    ]
+  },
+  "RequerAprovacaoLiquidarDoctoPagar": {
+    "chave": "RequerAprovacaoLiquidarDoctoPagar",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/DocumentoMovto.cs:89",
+      "servidor/objeto de negócio/gestao.financeira/DocumentoMovto.cs:142"
+    ]
+  },
+  "RequerLiberacaoDoctoPagar": {
+    "chave": "RequerLiberacaoDoctoPagar",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/Documento.cs:165"
+    ]
+  },
+  "SexoPadrao": {
+    "chave": "SexoPadrao",
+    "leituras": [
+      "servidor/objeto de negócio/acesso.global/EntidadeFisica.cs:84"
+    ]
+  },
+  "SugerirDataAtual": {
+    "chave": "SugerirDataAtual",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/MovimentoFinanceiro.cs:150",
+      "servidor/objeto de negócio/gestao.financeira/OperacaoDocumentoBase.cs:158"
+    ]
+  },
+  "TipoBloqueioCpfCnpjDuplicado": {
+    "chave": "TipoBloqueioCpfCnpjDuplicado",
+    "leituras": [
+      "servidor/objeto de negócio/acesso.global/Entidade.cs:437"
+    ]
+  },
+  "TipoDimensaoMedida1": {
+    "chave": "TipoDimensaoMedida1",
+    "leituras": [
+      "servidor/objeto de negócio/acesso.global/View/GlobalUtil.cs:92"
+    ]
+  },
+  "TipoDimensaoMedida2": {
+    "chave": "TipoDimensaoMedida2",
+    "leituras": [
+      "servidor/objeto de negócio/acesso.global/View/GlobalUtil.cs:97"
+    ]
+  },
+  "TipoDimensaoMedida3": {
+    "chave": "TipoDimensaoMedida3",
+    "leituras": [
+      "servidor/objeto de negócio/acesso.global/View/GlobalUtil.cs:102"
+    ]
+  },
+  "TipoEspecificoEntidadeFisica": {
+    "chave": "TipoEspecificoEntidadeFisica",
+    "leituras": [
+      "servidor/objeto de negócio/acesso.global/Entidade.cs:614"
+    ]
+  },
+  "TipoEspecificoEntidadeJuridica": {
+    "chave": "TipoEspecificoEntidadeJuridica",
+    "leituras": [
+      "servidor/objeto de negócio/acesso.global/Entidade.cs:618"
+    ]
+  },
+  "TipoPessoaPadraoEntidade": {
+    "chave": "TipoPessoaPadraoEntidade",
+    "leituras": [
+      "servidor/objeto de negócio/acesso.global/Entidade.cs:201"
+    ]
+  },
+  "TipoValidacaoInscricaoEstadual": {
+    "chave": "TipoValidacaoInscricaoEstadual",
+    "leituras": [
+      "servidor/objeto de negócio/acesso.global/Entidade.cs:345"
+    ]
+  },
+  "TipoValidacaoTipoEspecificoEntidade": {
+    "chave": "TipoValidacaoTipoEspecificoEntidade",
+    "leituras": [
+      "cliente/cliente.aplicativo/aplicativo.acesso.global/FEntidade.cs:19297"
+    ]
+  },
+  "TipoValidacaoTipoEspecificoEntidadeCliente": {
+    "chave": "TipoValidacaoTipoEspecificoEntidadeCliente",
+    "leituras": [
+      "cliente/cliente.aplicativo/aplicativo.acesso.global/FEntidade.cs:19302"
+    ]
+  },
+  "TipoValidacaoTipoEspecificoEntidadeFornecedor": {
+    "chave": "TipoValidacaoTipoEspecificoEntidadeFornecedor",
+    "leituras": [
+      "cliente/cliente.aplicativo/aplicativo.acesso.global/FEntidade.cs:19310"
+    ]
+  },
+  "TrabalhaComDominio": {
+    "chave": "TrabalhaComDominio",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/CaixaBanco.cs:804",
+      "servidor/objeto de negócio/gestao.financeira/Dominio.cs:1041",
+      "servidor/objeto de negócio/gestao.financeira/DominioPeriodo.cs:479",
+      "servidor/objeto de negócio/gestao.financeira/PeriodosAbertos.cs:210",
+      "servidor/objeto de negócio/gestao.financeira/PeriodosAbertos.cs:254"
+    ]
+  },
+  "UsaCentroCusto": {
+    "chave": "UsaCentroCusto",
+    "leituras": [
+      "cliente/cliente.aplicativo/aplicativo.acesso.global/FEntidade.cs:15292",
+      "cliente/cliente.aplicativo/aplicativo.gestao.financeira/FDocumento.cs:1754",
+      "cliente/cliente.aplicativo/aplicativo.gestao.financeira/FDocumentoManutencao.cs:445",
+      "cliente/cliente.aplicativo/aplicativo.gestao.financeira/FMovimentoCaixaBanco.cs:1699",
+      "servidor/objeto de negócio/gestao.financeira/OperacaoDocumentoBase.cs:576",
+      "servidor/objeto de negócio/gestao.financeira/SaldoRateio.cs:346"
+    ]
+  },
+  "UsaClasse": {
+    "chave": "UsaClasse",
+    "leituras": [
+      "cliente/cliente.aplicativo/aplicativo.acesso.global/FEntidade.cs:15294",
+      "cliente/cliente.aplicativo/aplicativo.gestao.financeira/FDocumento.cs:1600",
+      "cliente/cliente.aplicativo/aplicativo.gestao.financeira/FDocumento.cs:1755",
+      "cliente/cliente.aplicativo/aplicativo.gestao.financeira/FDocumentoManutencao.cs:446",
+      "cliente/cliente.aplicativo/aplicativo.gestao.financeira/FItemFinanceiro.cs:621",
+      "cliente/cliente.aplicativo/aplicativo.gestao.financeira/FMovimentoCaixaBanco.cs:1698",
+      "servidor/objeto de negócio/gestao.financeira/ItemFinanceiroOperacao.cs:73",
+      "servidor/objeto de negócio/gestao.financeira/OperacaoDocumentoBase.cs:575",
+      "servidor/objeto de negócio/gestao.financeira/SaldoRateio.cs:345"
+    ]
+  },
+  "UsaProjeto": {
+    "chave": "UsaProjeto",
+    "leituras": [
+      "cliente/cliente.aplicativo/aplicativo.acesso.global/FEntidade.cs:15293",
+      "servidor/objeto de negócio/gestao.financeira/OperacaoDocumentoBase.cs:577",
+      "servidor/objeto de negócio/gestao.financeira/SaldoRateio.cs:347"
+    ]
+  },
+  "ValidarNaturezaMovtoEntidade": {
+    "chave": "ValidarNaturezaMovtoEntidade",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/MovimentoFinanceiro.cs:775"
+    ]
+  },
+  "VerificarCpfCnpjCadastrado": {
+    "chave": "VerificarCpfCnpjCadastrado",
+    "leituras": [
+      "servidor/objeto de negócio/acesso.global/EntidadeFisica.cs:114",
+      "servidor/objeto de negócio/acesso.global/EntidadeJuridica.cs:136"
+    ]
+  },
+  "VerificarDocumentoExiste": {
+    "chave": "VerificarDocumentoExiste",
+    "leituras": [
+      "servidor/objeto de negócio/gestao.financeira/DocumentoFinanceiroBase.cs:347"
+    ]
+  },
+  "VinculaCaixaBancoUsuario": {
+    "chave": "VinculaCaixaBancoUsuario",
+    "leituras": [
+      "cliente/cliente.aplicativo/aplicativo.gestao.financeira/FCaixaBanco.cs:2414",
+      "cliente/cliente.aplicativo/aplicativo.gestao.financeira/FCaixaBanco.cs:2626",
+      "servidor/objeto de negócio/gestao.financeira/CaixaBanco.cs:188",
+      "servidor/objeto de negócio/gestao.financeira/CaixaBanco.cs:787",
+      "servidor/objeto de negócio/gestao.financeira/FormaMovInfoDinheiro.cs:137",
+      "servidor/objeto de negócio/gestao.financeira/FormaMovInfoPix.cs:147"
+    ]
+  }
+}

@@ -257,6 +257,30 @@ selecionado.
 
 ---
 
+### REGRA 21 — Parâmetro conferido: nenhum parâmetro do legado é esquecido
+Os parâmetros (`GLOPARAMETRO` / `Parametros.X` do legado) mudam o comportamento do sistema por cliente. Todo parâmetro
+lido pelo código legado que está sendo migrado é levantado, conferido e testado em todos os valores possíveis.
+- **OBRIGATÓRIO**: toda tarefa que migra um arquivo do legado acrescenta o caminho em
+  `specs/parametros/manifesto-legado.txt` e roda `python -I scripts/parametros/extrair.py`, que atualiza
+  `specs/parametros/inventario.json` com cada `Parametros.X` lido (arquivo:linha).
+- **OBRIGATÓRIO**: cada parâmetro do inventário tem uma linha **PAR-xx** em `specs/parametros/matriz-parametros.md`,
+  com chave, tipo, nível (Sistema, Empresa, Filial, Perfil), valores possíveis conferidos no banco (`GLOTIPOENUMERADO`,
+  Regra 19), valor no dev, onde o legado lê (servidor ou tela) e os testes.
+- **OBRIGATÓRIO**: `coberto` só com teste para **cada valor possível** — enumerado: um por valor; booleano: os dois;
+  lookup: informado e ausente — e não só para o valor que o banco de dev tem hoje. A regra roda onde o legado a roda.
+- **PROIBIDO**: escrever fixa, na tela ou no servidor, uma regra que o legado decide por parâmetro (caso real: CPF
+  obrigatório fixo na tela, com `CpfCnpjObrigatorio = NaoValidar` no banco).
+- **PROIBIDO**: comparar o valor do parâmetro como texto solto sensível a maiúsculas (caso real: `"True"` no banco,
+  `"true"` no código). Leitura pelo repositório de parâmetros do servidor e por `useParametro` na tela.
+- **Trava sem desvio**: `ParametrosConferidosTests` (roda no CI) reprova parâmetro sem linha, linha `coberto` com teste
+  inexistente, `lacuna` sem RV e total de lacunas diferente do teto `LacunasTeto`. O teto só desce: quem fecha uma
+  lacuna baixa o número no mesmo commit. Na máquina com o snapshot do legado, a trava também reextrai e reprova
+  inventário desatualizado.
+- **Origem**: pedido do usuário de 2026-12-28 ("não podemos perder nenhum parâmetro, isso deve ser rígido"), depois do
+  caso do CPF obrigatório da Entidade.
+
+---
+
 ## 3. Checklist de Revisão de Código Gerado por IA
 
 Antes de aceitar qualquer código gerado pela IA, verificar:
@@ -269,6 +293,7 @@ Antes de aceitar qualquer código gerado pela IA, verificar:
 - [ ] O gerador de sequencial foi respeitado (sem IDENTITY)?
 - [ ] Todo enumerado foi conferido contra o legado e o banco, e o código gravado existe no banco (Regra 19)?
 - [ ] Todo campo de FK usa o componente `Lookup`, com o tipo no catálogo (Regra 20)?
+- [ ] Todo parâmetro lido pelo legado migrado está no inventário e na matriz PAR, com teste para cada valor, e `ParametrosConferidosTests` passa (Regra 21)?
 - [ ] A convenção de nomenclatura do legado foi mantida?
 - [ ] Fluxo de validação usa `Result<T>` / `ValidationResult`, não exceções para erros esperados?
 - [ ] Exceções são usadas somente para falhas inesperadas/invariantes?
