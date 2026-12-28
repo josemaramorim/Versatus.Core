@@ -40,7 +40,7 @@
    até a SPEC ser atualizada pelo usuário e commitada **antes** do código.
 5. Um pedido = um item. Nunca "migre tudo isso".
 
-## 2. Artigo II — Fidelidade ao Legado (Regras 1–6, 9, 16)
+## 2. Artigo II — Fidelidade ao Legado (Regras 1–6, 9, 16, 19)
 
 1. **Nomes de tabela e coluna são sagrados.** Preservados idênticos ao legado via
    `.ToTable(...)` / `.HasColumnName(...)`. Dúvida de nome → `DÚVIDA:`, nunca chute.
@@ -60,6 +60,9 @@
    `GloParametro` (ex.: `CpfCnpjObrigatorio`, `AceitaCnpjCpfInvalido`) ou de país/localização
    é crítica. Proibido ignorar o parâmetro ou bypassar unicidade/formato sem replicar o
    comportamento condicional herdado. Dígitos verificadores e limites com rigor matemático.
+8. **Enumerado conferido (Regra 19):** todo tipo enumerado é conferido valor a valor contra o legado e o
+   banco (`GLOTIPOENUMERADO`) antes de mapear ou gravar. Valores que só existem no banco → coluna `int`, lista da
+   tela pelo banco e código conferido na gravação. Nunca gravar código de enum sem essa conferência.
 
 ## 3. Artigo III — Pureza de Domínio (Lei 2 · DEC-001)
 
@@ -203,6 +206,7 @@ Marque cada item **PASS/FAIL** contra o artefato. Qualquer `FAIL` reprova.
 - [ ] DTOs/Commands/Queries/VOs são `sealed record`.
 - [ ] I/O `async` com `CancellationToken`; sem `.Result`/`.Wait()`.
 - [ ] Enums com valores inteiros do banco preservados.
+- [ ] Todo enumerado conferido contra o legado e o banco (`GLOTIPOENUMERADO`); valores só do banco → coluna `int`, lista da tela pelo banco e código conferido na gravação (Regra 19).
 - [ ] Validação esperada via `Result<T>`/`ValidationResult`; `throw` só infra/invariante
       (`VersatusException`).
 

@@ -221,6 +221,26 @@ prontas no backend e no frontend.
   (`GLOTIPODOCUMENTO`, MOD-02, PX-02): sem a tela, as regras e os padrões do tipo (como o número sequencial) ficaram de
   fora do formulário.
 
+### REGRA 19 — Tipo enumerado: conferir se o código vem do banco ou de um enum
+Todo campo de tipo enumerado é conferido **antes** de ser mapeado ou gravado: o código vem de uma tabela do banco
+(`GLOTIPOENUMERADO` e o pai do `[TipoEnumerado(n)]`, ou outra tabela de domínio) ou só de um `enum` do código? Assim
+nunca se grava um código de enum errado.
+- **OBRIGATÓRIO**: ao especificar a entidade ou a tela, comparar valor a valor o `enum` do sistema novo com o legado
+  (`projeto_tag_1906/`) **e** com as linhas do banco (`SELECT IDGLOTIPOENUMERADO, DESCRICAO FROM GLOTIPOENUMERADO WHERE
+  IDGLOTIPOENUMERADOPAI = n`), registrando na spec a origem e as diferenças (valor que só existe no banco, só no
+  código, ou com número diferente).
+- **OBRIGATÓRIO**: quando o banco tem valores que o `enum` não tem (inclusive o `0` "Não informado"), a coluna é
+  mapeada como `int` e a lista da tela vem do banco; o servidor confere na gravação que o código existe no banco. Um
+  `enum` do código só é usado quando cobre exatamente os valores do banco.
+- **OBRIGATÓRIO**: a lista de uma tela nunca é montada a partir de um `enum` do código quando o banco é a fonte; e um
+  `enum` novo só é criado transcrevendo os números do legado e conferindo-os contra o banco.
+- **PROIBIDO**: gravar um número de enum sem essa conferência, renumerar, "corrigir" ou deduzir valores pela ordem ou
+  pela descrição.
+- **Origem**: pedido do usuário de 2026-12-28 (E5-T09b0a, Histórico padrão) — o `IDPROCESSO` é FK de
+  `GLOTIPOENUMERADO` (pai 129, 64 processos), mas o `enum ProcessoOrigem` do sistema novo tem 62: faltam o 723
+  (Projeção de fluxo de caixa, comentado no legado), o 1490 (Referência documento fiscal) e o 0 (Não informado),
+  usado por 9 históricos.
+
 ---
 
 ## 3. Checklist de Revisão de Código Gerado por IA
@@ -233,6 +253,7 @@ Antes de aceitar qualquer código gerado pela IA, verificar:
 - [ ] A lógica de negócio espelha o que estava no legado?
 - [ ] O código tem comentários de rastreabilidade (origem)?
 - [ ] O gerador de sequencial foi respeitado (sem IDENTITY)?
+- [ ] Todo enumerado foi conferido contra o legado e o banco, e o código gravado existe no banco (Regra 19)?
 - [ ] A convenção de nomenclatura do legado foi mantida?
 - [ ] Fluxo de validação usa `Result<T>` / `ValidationResult`, não exceções para erros esperados?
 - [ ] Exceções são usadas somente para falhas inesperadas/invariantes?
