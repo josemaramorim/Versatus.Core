@@ -4,6 +4,8 @@ import { BaseCadastroConfig } from '../types/cadastro';
 import type { ISortConfig, CadastroModalMode } from '../types/cadastro';
 import { getApiHeaders } from '../config/api';
 
+export const MSG_GRAVADO = 'Registro gravado com sucesso.';
+
 export function useCrudListState<T>(
   config: BaseCadastroConfig<T>,
   initialRecords: T[] = [],
@@ -229,6 +231,7 @@ export function useCrudListState<T>(
 
       setModalMode('none');
       await fetchRecords();
+      options?.onSuccess?.(MSG_GRAVADO);
     } catch (err: any) {
       console.error(err);
       const msg = err.message || `Erro ao persistir ${config.getTitulo().toLowerCase()}.`;
