@@ -572,7 +572,20 @@
 ### E5-T09b0 · Cadastro de Operação (MOD-02, Regra 18) · tipo: frontend + backend
 - **Objetivo:** migrar o cadastro de Operação (`GLOOPERACAO` e tabelas da operação: `GLOOPERACAOFILIAL`, `GLOOPERACAOCAIXA`, `GLOOPERACAOBANCO`, …) a partir de `aplicativo.acesso.global/FOperacao.cs` (6.032 l): entidade, mapping, serviço, endpoint e tela, com spec `docs/spec_foperacao.md` aprovada antes do código. Resolve a PX-03. Por ser grande, a spec propõe a divisão em subtarefas.
 - **Por quê:** Regra 18 (decisão do usuário, 2026-12-27) — a transferência usa da operação o tipo, o histórico padrão e as operações derivadas; o cadastro tem de existir antes da tela. Usuário (PX-10) e Empresa/Filial (PX-09) ficam como exceção registrada: vêm do login e são usados por quase todas as tabelas.
-- **Branch:** `feat/mod-02-operacao` (ou as das subtarefas) · **Depende de:** —
+- **Escopo e divisão (decisão do usuário, 2026-12-28):** base + abas financeiras. Pela Regra 18, antes da Operação vêm os
+  cadastros que ela usa e que faltam. Cada subtarefa tem spec aprovada antes do código, branch e PR próprios:
+  - **E5-T09b0a — Histórico padrão** (`GLOHISTORICOPADRAO`, `FHistoricoPadrao`, 398 l; resolve a PX-05) · branch `feat/mod-02-historico-padrao`.
+  - **E5-T09b0b — Tipo de documento** (`GLOTIPODOCUMENTO`, `FTipoDocumento`, 268 l; resolve a PX-02, origem do incidente) · branch `feat/mod-02-tipo-documento`.
+  - **E5-T09b0c — Tela do Item financeiro** (`FItemFinanceiro`; o backend é da E5-T04a) · branch `feat/mod-05-e5-frontend-item-financeiro`.
+  - **E5-T09b0d — Operação: parte geral, filial e as 9 abas financeiras** (Caixa, Banco, Contas a receber, Contas a pagar,
+    Cheque recebido, Liquidação a receber e a pagar, Movimento cartão, Liquidação do movimento cartão); a spec propõe a
+    subdivisão · branch `feat/mod-02-operacao`. Depende de: T09b0a, T09b0b, T09b0c.
+- **Fora do escopo, com dono:** as abas dos outros módulos (Estoque, Venda, Compra, Folha, Entrada venda, Saída compra,
+  Produção, Contrato, Transporte, NFS-e) entram quando cada módulo for migrado; como cada aba é uma tabela própria
+  (`GLOOPERACAO<TIPO>`), gravar a parte geral não mexe nelas. **Exceções da Regra 18** (decisão do usuário): Regra de
+  rateio (`GLOOPERACAOFILIAL.IDGLOREGRARATEIO`, vem no épico do rateio, logo depois), Modelo de impressão (PX-15) e
+  Tributo (PX-13, MOD-07) — os campos ficam só leitura, com o valor gravado preservado, até o cadastro chegar.
+- **Depois:** o épico do rateio (decisão do usuário, 2026-12-27), antes de voltar à E5-T09b e antes do E6; checklist na lista RR.
 
 ### E5-T09b · Tela da transferência entre contas · tipo: frontend
 - **Objetivo:** `docs/spec_ftransferenciacontas.md` (Padrão C) + tela React + `schema.test.ts`. As 8 ações com rótulos e filtros por ação, valores padrão por `transferencia/edicao/*`, aviso de data futura (`VAL-E5-67`), confirmação do saldo (`VAL-E5-26`).
@@ -852,6 +865,59 @@
 | # | Pendência | Situação |
 |---|---|---|
 | PX-01 | **Sequencial fora da transação** — `GeradorSequencialService` gravava `GLOSEQUENCIALITEM` por outra conexão (`VersatusDbContext`), sem incremento atômico, e não criava sequencial novo (o INSERT omitia o id, que não é identity). No legado, `GeradorSequencial.SetSequencial` roda na transação do chamador. | **Corrigida** em `fix/sequencial-transacao` (2026-12-27): transação do contexto de escrita do módulo (`IParticipanteTransacao`), `NUMERO = NUMERO + 1` atômico, filtro empresa/filial e criação com `MAX + 1` / `IDTIPO` 230-232, como o legado. |
+
+### Itens deixados para trás — revisar no momento oportuno (RV)
+
+> Pedido do usuário (2026-12-28): tudo o que uma decisão deixa para depois fica gravado aqui, com o gatilho de revisão,
+> para ser revisado no momento oportuno. Complementa as listas PX (FKs sem cadastro) e RR (rateio). Toda tarefa que
+> deixar algo para trás acrescenta a linha na própria tarefa e cita no relatório; ao começar uma tarefa, conferir se
+> algum gatilho desta lista chegou.
+
+| # | Item deixado para trás | Origem (tarefa / decisão) | Revisar quando | Situação |
+|---|---|---|---|---|
+| RV-01 | Operação — aba **Estoque** (`GLOOPERACAOESTOQUE`; FK `ESTTIPOMOVIMENTACAO`) | E5-T09b0 (2026-12-28) | migração do MOD-03 (Material/Estoque) | pendente |
+| RV-02 | Operação — abas **Venda** e **Entrada venda** (`GLOOPERACAOVENDA`, `GLOOPERACAOENTRADAVENDA`) | E5-T09b0 | migração do MOD-04 (Faturamento) | pendente |
+| RV-03 | Operação — abas **Compra** e **Saída compra** (`GLOOPERACAOCOMPRA`, `GLOOPERACAOSAIDACOMPRA`) | E5-T09b0 | migração do MOD-06 (Compra) | pendente |
+| RV-04 | Operação — aba **Folha** (`GLOOPERACAOFOLHA`) | E5-T09b0 | migração do MOD-09 (RH) | pendente |
+| RV-05 | Operação — aba **Movimento produção** (`GLOOPERACAOMOVIMENTOPRODUCAO`; FK `TRBAPLICACAOPRODUTO`) | E5-T09b0 | migração do MOD-12 (Produção) | pendente |
+| RV-06 | Operação — aba **Contrato** (`GLOOPERACAOCONTRATO`) | E5-T09b0 | migração do MOD-10 (Contratos) | pendente |
+| RV-07 | Operação — aba **Transporte** (`GLOOPERACAOTRANSPORTE`) | E5-T09b0 | migração do MOD-13d (Transporte) | pendente |
+| RV-08 | Operação — aba **Nota fiscal serviço** (`GLOOPERACAONOTAFISCALSERVICO`) | E5-T09b0 | migração do MOD-13e (NFS-e) | pendente |
+| RV-09 | Operação — **Regra de rateio** da filial (`GLOOPERACAOFILIAL.IDGLOREGRARATEIO`), só leitura | E5-T09b0 (exceção Regra 18) | épico do rateio (logo depois da Operação) | pendente |
+| RV-10 | Operação — **Modelo de impressão** nas abas de liquidação (`IMPDOCUMENTOIMPRESSAO`, PX-15), só leitura | E5-T09b0 (exceção Regra 18) | migração do módulo de impressão | pendente |
+| RV-11 | Operação — **Tributo** nas abas de contas a receber / a pagar (`GLOOPERACAOTRIBUTO` → `GLOTRIBUTO`, PX-13), só leitura | E5-T09b0 (exceção Regra 18) | cadastro de Tributo (MOD-07) | pendente |
+| RV-12 | Usuário (PX-10) e Empresa/Filial (PX-09) sem tela de cadastro | Regra 18 (exceção, 2026-12-27) | migração dos cadastros do MOD-02 | pendente |
+| RV-13 | Parâmetros de nível **Perfil** (`AcaoPadraoDoctoFinanceiro` → usa Receber; `PermiteAlterarNaturezaMovtoCaixaBanco` → desligado) | E4-T08a, E5-T04b2 | suporte a Perfil no `ParametroRepository` (MOD-02) | pendente |
+| RV-14 | **Comissão** do documento (`CalculoComissao.SetComissao`, `IComissaoGravacaoPorta` → `ComissaoGravacaoPendente`) | E4-T07a1, T07b | migração da comissão (MOD-02) | pendente |
+| RV-15 | Cópia da forma de pagamento a partir da distribuição (`Assimilar(IDistFormaPagto)`) | E5-T04c1 | migração da distribuição de formas (Faturamento) | pendente |
+| RV-16 | Consulta de parcelas: colunas **Dias de atraso**, **Item financeiro** e **Total na data** (`SelecaoDocumento`) | E4-T09b | épico E11 | pendente |
+| RV-17 | Itens do E4 de outros módulos: `VAL-E4-43`, `CALC-E4-12`, montagens de `OP-E4-16` (frota, distribuição, CT-e, NFS-e, contrato), `AssimilarDevolucao` (`OP-E4-24`) | E4 (nota acima do E5) | migração de cada módulo dono | pendente |
+| RV-18 | Transferência: histórico padrão da operação da origem (FT-B3) | E5-T09b (spec) | volta da E5-T09b, para aprovação | pendente |
+| RV-19 | Tela de **Banco** (`FBanco`, PX-12) sem tarefa | levantamento das FKs (2026-12-27) | plano de recuperação das FKs | pendente |
+| RV-20 | `BUICSCODE` (FINCLASSE, PX-16): dono não localizado no legado | levantamento das FKs (2026-12-27) | cadastro de Classe financeira (épico do rateio) | pendente |
+| RV-21 | Segurança: chave do JWT fixa no `Program.cs` (repositório público) | E5-T06b (2026-12-27) | correção de segurança à parte (`fix/`) | pendente |
+| RV-22 | Segurança: senhas expostas no histórico do repositório (`sa`, ICP/VPS) — trocar | sessões anteriores | ação do usuário | pendente |
+| RV-23 | Testes `BancoReal` com falha intermitente por concorrência (uma vez, na E5-T07a) | E5-T07a | se repetir: rodar esses testes em sequência | observar |
+
+### Telas e regras a refazer quando o rateio chegar (RR)
+
+> Pedido do usuário (2026-12-27): toda tela ou regra que no legado tem rateio e que foi feita com o rateio como porta
+> pendente entra aqui, para ser refeita quando o épico do rateio (depois do cadastro de Operação, E5-T09b0) for implementado.
+> Atualizar a cada tarefa nova que encontrar rateio no legado.
+
+| # | Tela / regra | Tarefa que fez | O que falta | Situação |
+|---|---|---|---|---|
+| RR-01 | `FDocumento` — aba **Rateio** do documento | E4-T09a1..a3 | aba Rateio (centro de custo, classe, projeto) e a regravação na manutenção (hoje `alterarRateio = false`) | **refazer** |
+| RR-02 | `FMovimentoCaixaBanco` — aba **Rateio** do lançamento manual | E5-T09a | aba Rateio; a tela envia `rateioInformado = false` | **refazer** |
+| RR-03 | `FTransferenciaContas` — aba **Rateio** e `ReaplicarPercentuaisRateio` ao executar | E5-T09b (spec) | aba Rateio; a spec prevê `rateioInformado = false` | **fazer com o rateio** |
+| RR-04 | `FMovimentoRateio` — tela do rateio financeiro | — (fora da E5-T09) | a tela inteira | **fazer** |
+| RR-05 | Documento: `IRateioDocumentoPorta` → `RateioDocumentoPendente` | E4-T05b, T07a1..c | gravar, excluir, cancelar (movimento invertido) e manter o rateio do documento | **refazer** |
+| RR-06 | Tributo com classe: `IRateioTributoPorta` → `RateioTributoPendente` | E4-T05b | rateio dos tributos por classe | **refazer** |
+| RR-07 | Movimento: `IRateioMovimentoPorta` → `RateioMovimentoPendente`, `VAL-E5-20`, `MsgRateioGravado` / `MsgRateioExclusao` | E5-T04b1, T06b | gravar e excluir o rateio do movimento e da transferência | **refazer** |
+| RR-08 | Saldo do rateio (`SaldoRateioHelper`): `CALC-E5-19..22`, `OP-E5-36, 37`, `DÚVIDA-E5-6` | adiado (DÚVIDA-E5-8) | motor do saldo e o recálculo | **fazer** |
+| RR-09 | Contrapartida do rateio na liquidação (`CALC-E5-23`) | E5-T05b (só o cálculo) | ligar na liquidação (E6) | **fazer no E6** |
+
+Regra: a partir de agora, toda tela nova cujo legado tenha rateio entra nesta lista na própria tarefa, com o que ficou de fora.
 
 ### Cadastros referenciados por FK, sem tela no sistema novo
 
