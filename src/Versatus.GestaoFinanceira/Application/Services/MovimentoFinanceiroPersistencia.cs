@@ -70,6 +70,29 @@ public sealed class MovimentoFinanceiroPersistencia(
     }
 
     /// <summary>
+    /// Factory.SetMovimentoPeriodo inteiro (176-197), como o legado ao instanciar um movimento para a tela (E5-T09a, FM-B1):
+    /// o período logado (como <see cref="AplicarPeriodoNovoAsync"/>) e, em seguida, <c>IdCaixaBanco =
+    /// PeriodosAbertos.RetornarIdCaixaBanco</c> (192-196) — inclusive sem domínio (NaoAplicavel/Fechado). Só quando o
+    /// período aplicável não tem id o legado sai antes (186-187) e a conta não muda. Não usar na gravação: lá a conta
+    /// escolhida pelo usuário já está no movimento.
+    /// </summary>
+    public async Task AplicarMovimentoPeriodoAsync(MovimentoFinanceiro movimento, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(movimento);
+
+        var status = await periodosAbertos.ValidarPeriodoAbertoAsync(cancellationToken);
+        if (status is not (PeriodoStatus.NaoAplicavel or PeriodoStatus.Fechado))
+        {
+            var periodo = await periodosAbertos.RetornarIdPeriodoAsync(cancellationToken);
+            if (!periodo.IsSuccess || periodo.Value is not { } id)
+                return;
+            movimento.IdDominioPeriodo = id;
+        }
+
+        movimento.IdCaixaBanco = await periodosAbertos.RetornarIdCaixaBancoAsync(cancellationToken);
+    }
+
+    /// <summary>
     /// OP-E5-01 (novo) / OP-E5-02 (gravado). <paramref name="controle"/>: <see cref="ControleSaldoMovimento.Novo"/> ou
     /// <see cref="ControleSaldoMovimento.Carregado"/> do movimento como estava gravado.
     /// </summary>

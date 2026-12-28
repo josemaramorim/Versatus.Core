@@ -220,7 +220,7 @@ export function useCrudListState<T>(
         ? { ...selectedRecord, ...recordData }
         : recordData;
 
-      const processedRecord = config.beforeSave(mergedRecord);
+      let processedRecord = config.beforeSave(mergedRecord);
       
       const id = config.getRecordId(processedRecord);
       const url = modalMode === 'edit' 
@@ -228,13 +228,24 @@ export function useCrudListState<T>(
         : config.getApiEndpoint();
 
       const method = modalMode === 'edit' ? 'PUT' : 'POST';
-      const body = config.mapFormToBackend(processedRecord);
-
-      const response = await fetch(url, {
+      const enviar = (registro: T) => fetch(url, {
         method,
         headers: getApiHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify(body)
+        body: JSON.stringify(config.mapFormToBackend(registro))
       });
+
+      let response = await enviar(processedRecord);
+
+      // Confirmação pedida pela API (ex.: VAL-E5-26): pergunta e, se o usuário confirmar, reenvia uma vez.
+      if (!response.ok && response.status === 400) {
+        const primeiroErro = await response.clone().json().catch(() => ({}));
+        const confirmacao = config.getConfirmacaoAposErro(primeiroErro, processedRecord);
+        if (confirmacao) {
+          if (!window.confirm(confirmacao.pergunta)) return;
+          processedRecord = confirmacao.registro;
+          response = await enviar(processedRecord);
+        }
+      }
 
       if (!response.ok) {
         const errData = await response.json().catch(() => ({}));

@@ -109,4 +109,7 @@ public sealed record EdicaoMovimentoNaturezaDto(MovimentoEdicaoDto Movimento, Na
 public sealed record EdicaoMovimentoLancaEntidadeDto(MovimentoEdicaoDto Movimento, bool LancaMovtoEntidade);
 
 /// <summary>Recálculo do saldo financeiro (FRecalculoSaldoFinanceiro).</summary>
+/// <summary>Aba Cheque do lançamento manual (FMovimentoCaixaBanco.AtivarChequeEmitido 1717-1737) — E5-T09a.</summary>
+public sealed record ChequeEmitidoMovimentoDto(int Cheque, DateTime? DataVencimento, string? Nominal);
+
 public sealed record RecalcularSaldoDto(DateTime? Data, int? IdCaixaBanco, bool TodasContasCaixa, bool TodasContasBanco);

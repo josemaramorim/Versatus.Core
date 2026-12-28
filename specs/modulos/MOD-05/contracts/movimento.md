@@ -15,8 +15,9 @@
 | `/` | POST | `GravarMovimentoDto` (`Movimento: MovimentoEdicaoDto`, `ConfirmarSaldo`, `RateioInformado`) | `MovimentoDto` | 201 / 400 | Write | OP-E5-43 → OP-E5-01 |
 | `/{id}` | PUT | `GravarMovimentoDto` | `MovimentoDto` | 200 / 400 / 404 | Write | OP-E5-43 → OP-E5-02 (VAL-E5-95) |
 | `/{id}` | DELETE | — | — | 204 / 400 / 404 | Write | OP-E5-43 → OP-E5-03 |
-| `/edicao/novo` | POST | — | `MovimentoEdicaoDto` | 200 | — (sem gravar) | OP-E5-06 (`SugerirDataAtual`) |
-| `/edicao/caixa-banco` | POST | `EdicaoMovimentoIdDto` (`Movimento`, `Id`) | `MovimentoEdicaoDto` | 200 / 400 | — | OP-E5-05 (`LimparOperacao`) |
+| `/edicao/novo` | POST | — | `MovimentoEdicaoDto` | 200 | — (sem gravar) | OP-E5-06 (`SugerirDataAtual`) + `SetMovimentoPeriodo` (período e caixa do período, FM-B1) |
+| `/edicao/caixa-banco` | POST | `EdicaoMovimentoIdDto` (`Movimento`, `Id`) | `MovimentoEdicaoDto` | 200 / 400 | — | OP-E5-05 (`LimparOperacao`); vínculo com o usuário (`VinculaCaixaBancoUsuario`) e período (FM-B3) |
+| `/{id}/cheque-emitido` | GET | — | `ChequeEmitidoMovimentoDto` (cheque, vencimento, nominal) | 200 / 404 | Read | aba Cheque da `FMovimentoCaixaBanco` (`RetornarChequeEmitido`; só origem cheque emitido) |
 | `/edicao/operacao` | POST | `EdicaoMovimentoIdDto` | `MovimentoEdicaoDto` | 200 / 400 | — | OP-E5-05 (VAL-E5-19, conciliado, histórico, natureza, movimento de entidade) |
 | `/edicao/natureza` | POST | `EdicaoMovimentoNaturezaDto` (`Movimento`, `Natureza`) | `MovimentoEdicaoDto` | 200 / 400 | — | VAL-E5-18 |
 | `/edicao/natureza-entidade` | POST | `EdicaoMovimentoNaturezaDto` | `MovimentoEdicaoDto` | 200 / 400 | — | VAL-E5-18 |
@@ -34,6 +35,7 @@
   mudados; qualquer outro campo diferente do gravado é recusado (VAL-E5-95). O id do corpo tem de ser o da rota.
 - **Valores padrão (`/edicao/*`):** o corpo leva o movimento em edição; a resposta traz o movimento com os padrões
   aplicados. Nada é gravado. A tela da E5-T09 chama ao trocar o campo, como os setters do legado.
+- **Operações da tela (FM-B2):** `GET /api/financeiro/lookups/operacoes?tipoOperacao=1|2` lista só as operações de Caixa (1) ou Banco (2), conforme o tipo da conta escolhida.
 - **Rateio:** `RateioInformado = true` é recusado (porta pendente do MOD-02, VAL-E5-20).
 - **Sem rota:** a atualização só do documento (`OP-E5-08`, `MovimentoFinanceiroUpdate`) é chamada pelos processos donos
   do movimento, não pela tela.

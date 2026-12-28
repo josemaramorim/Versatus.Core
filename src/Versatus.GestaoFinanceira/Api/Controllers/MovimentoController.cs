@@ -29,6 +29,14 @@ public class MovimentoController(IMovimentoFinanceiroConsultaService consultas, 
     public async Task<IActionResult> ObterPorId(int id, CancellationToken cancellationToken)
         => await consultas.ObterPorIdAsync(id, cancellationToken) is { } dto ? Ok(dto) : NotFound();
 
+    /// <summary>Aba Cheque (E5-T09a, DÚVIDA-FM2): o cheque emitido do movimento; 404 se não existe ou não é de cheque emitido.</summary>
+    [HttpGet("{id:int}/cheque-emitido")]
+    public async Task<IActionResult> ObterChequeEmitido(int id, [FromServices] MovimentoFinanceiroService servico,
+        CancellationToken cancellationToken)
+        => await servico.ObterChequeEmitidoAsync(id, cancellationToken) is { } c
+            ? Ok(new ChequeEmitidoMovimentoDto(c.Cheque, c.DataVencimento, c.Nominal))
+            : NotFound();
+
     // ---- Lançamento manual (OP-E5-43 → OP-E5-01/02/03) ------------------------------------------
 
     /// <summary>
@@ -75,13 +83,24 @@ public class MovimentoController(IMovimentoFinanceiroConsultaService consultas, 
 
     /// <summary>Movimento novo do lançamento manual (origem CaixaBanco); com SugerirDataAtual, a data é a do sistema.</summary>
     [HttpPost("edicao/novo")]
-    public async Task<IActionResult> Novo([FromServices] MovimentoFinanceiroService servico, CancellationToken cancellationToken)
-        => Ok(MovimentoDtoMapper.ParaEdicaoDto(await servico.NovoAsync(ProcessoOrigem.CaixaBanco, cancellationToken)));
+    public async Task<IActionResult> Novo([FromServices] MovimentoFinanceiroService servico,
+        [FromServices] MovimentoFinanceiroPersistencia persistencia, CancellationToken cancellationToken)
+    {
+        var movimento = await servico.NovoAsync(ProcessoOrigem.CaixaBanco, cancellationToken);
+        await persistencia.AplicarMovimentoPeriodoAsync(movimento, cancellationToken);                 // FM-B1 (SetMovimentoPeriodo)
+        return Ok(MovimentoDtoMapper.ParaEdicaoDto(movimento));
+    }
 
     /// <summary>Troca da conta: zera a operação que não é do tipo da conta (e os padrões dela).</summary>
     [HttpPost("edicao/caixa-banco")]
-    public Task<IActionResult> CaixaBanco([FromBody] EdicaoMovimentoIdDto dto, [FromServices] MovimentoFinanceiroService s, CancellationToken ct)
-        => Editar(dto?.Movimento, m => s.AlterarCaixaBancoAsync(m, dto!.Id, ct));
+    public async Task<IActionResult> CaixaBanco([FromBody] EdicaoMovimentoIdDto dto, [FromServices] MovimentoFinanceiroService s, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+        var conferencia = await s.ConferirCaixaBancoEscolhidoAsync(dto.Id, ct);                        // FM-B3 (VAL-E5-94, VAL-E3-10)
+        if (!conferencia.IsValid)
+            return Falha(conferencia.Errors);
+        return await Editar(dto.Movimento, m => s.AlterarCaixaBancoAsync(m, dto.Id, ct));
+    }
 
     /// <summary>Troca da operação: VAL-E5-19, conciliação automática, histórico padrão, natureza e movimento de entidade.</summary>
     [HttpPost("edicao/operacao")]

@@ -164,7 +164,7 @@ public sealed partial class MovimentoHandlersTests
         _parametros.Setup(p => p.GetParametroValorAsync(MovimentoFinanceiroService.ParametroSugerirDataAtual, Empresa, Filial,
             It.IsAny<CancellationToken>())).ReturnsAsync("True");
 
-        var dto = Corpo<MovimentoEdicaoDto>(await Controller().Novo(Servico(), default));
+        var dto = Corpo<MovimentoEdicaoDto>(await Controller().Novo(Servico(), Persistencia(Servico()), default));
 
         dto.DataMovimento.Should().Be(DateTime.Today);
         dto.IdProcessoOrigem.Should().Be(ProcessoOrigem.CaixaBanco);

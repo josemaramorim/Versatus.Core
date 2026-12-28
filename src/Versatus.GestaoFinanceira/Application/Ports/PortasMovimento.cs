@@ -43,7 +43,25 @@ public interface IMovimentoCadastroConsulta
 
     /// <summary>FormaPagamento.RetornarFormaTipo (FormaPagamento.cs:883-893): existe forma GLOFORMAPAGAMENTO do tipo.</summary>
     Task<bool> ExisteFormaPagamentoDoTipoAsync(FormaPagtoTipo tipo, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// GestaoFinanceiraFactory.ValidarCaixaBancoUsuario (GestaoFinanceiraFactory.cs:500-526), parte da consulta: a coluna
+    /// USUARIO da VWLCAIXABANCOUSUARIO (filial, conta) contém <c>|{idUsuario}|</c>. Sem linha ou USUARIO vazio = falso.
+    /// </summary>
+    Task<bool> CaixaBancoVinculadoUsuarioAsync(int idCaixaBanco, int idUsuario, CancellationToken cancellationToken = default);
+
+    /// <summary>Usuario.UsuarioLiberado (Usuario.cs:1276-1283): usuário master (id 1) ou NOMEACESSO = 'SUPORTEVERSATUS' (sem caixa).</summary>
+    Task<bool> UsuarioLiberadoAsync(int idUsuario, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// MovimentoFinanceiro.RetornarChequeEmitido (1928-1938) → ChequeEmitidoMovto (FINCHEQUEEMITIDOMOVTO, IDORIGEM do
+    /// movimento) com os dados do talão (CarregarDadosTalaoCheque 427-438: FINTALAOCHEQUE pela conta e pelo cheque).
+    /// </summary>
+    Task<ChequeEmitidoMovimentoInfo?> ObterChequeEmitidoAsync(int idChequeEmitidoMovto, CancellationToken cancellationToken = default);
 }
+
+/// <summary>Os dados do cheque emitido mostrados na aba Cheque do lançamento manual (FMovimentoCaixaBanco.AtivarChequeEmitido).</summary>
+public sealed record ChequeEmitidoMovimentoInfo(int Cheque, DateTime? DataVencimento, string? Nominal);
 
 /// <summary>
 /// Rateio do movimento (RateioMovto, MOD-02 — CLR-01, ainda não migrado). VAL-E5-20: MovimentoFinanceiro.ValidarRateio
