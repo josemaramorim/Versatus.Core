@@ -137,7 +137,6 @@ export interface IEntidadeForm {
   codigo: string;
   razaoSocial: string;
   apelido: string;
-  tipoEspecificoEntidade: string;
   tipoPessoa: number; // 2 = Fisica, 3 = Juridica (igual ao legado GloTipoEnumerado idPai=1)
   isCliente: boolean;
   isFornecedor: boolean;
@@ -400,7 +399,6 @@ export const defaultValues: IEntidadeForm = {
   codigo: '',
   razaoSocial: '',
   apelido: '',
-  tipoEspecificoEntidade: 'Geral',
   tipoPessoa: 2,
   isCliente: false,
   isFornecedor: false,

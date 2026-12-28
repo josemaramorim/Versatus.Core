@@ -150,8 +150,10 @@ export class EntidadeCadastroConfig extends BaseCadastroConfig<IEntidadeForm> {
   }
 
   // Parâmetro CpfCnpjObrigatorio = "Avisar e deixar seguir": o servidor grava e devolve o aviso do legado.
+  // e TipoBloqueioCpfCnpjDuplicado = "Avisar" (spec_entidade_parametros EP-01): os dois avisos juntos, como o legado.
   override getAvisoAposGravar(dados: any): string | null {
-    return dados?.mensagemValidacaoCpfCnpj || null;
+    const avisos = [dados?.mensagemValidacaoCpfCnpj, dados?.avisoBloqueioCpfCnpj].filter(Boolean);
+    return avisos.length ? avisos.join('\r\n') : null;
   }
 
   getColunas(): IColunaConfig<IEntidadeForm>[] {

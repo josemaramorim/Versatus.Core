@@ -151,6 +151,10 @@ public class EntidadeController : ControllerBase
     {
         try
         {
+            var bloqueio = await _entidadeService.MotivoBloqueioAlteracaoAsync(id);
+            if (bloqueio != null)
+                return BadRequest(new { message = bloqueio });
+
             await _entidadeService.ExcluirAsync(id);
             return NoContent();
         }

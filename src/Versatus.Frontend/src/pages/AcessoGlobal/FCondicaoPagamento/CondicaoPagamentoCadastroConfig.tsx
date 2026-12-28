@@ -6,8 +6,22 @@ import type { ICondicaoPagamentoForm, ICondicaoPagtoRegraParceladaForm, ICondica
 import { defaultValues } from './types';
 import { condicaoPagamentoSchema } from './schema';
 import { buildApiEndpoint } from '../../../config/api';
+import { avisoDescontoAcrescimo } from './avisoDescontoAcrescimo';
 
 export class CondicaoPagamentoCadastroConfig extends BaseCadastroConfig<ICondicaoPagamentoForm> {
+  /** @param descontoAcrescimoPelaCondicao parâmetro DescontoAcrescimoCondicaoPagto (EP-06). */
+  private readonly descontoAcrescimoPelaCondicao: boolean;
+
+  constructor(descontoAcrescimoPelaCondicao = false) {
+    super();
+    this.descontoAcrescimoPelaCondicao = descontoAcrescimoPelaCondicao;
+  }
+
+  // EP-06: avisos de "Recebe acréscimo" e "Recebe desconto" quando o parâmetro está desligado.
+  override getAvisoAposGravar(dados: any): string | null {
+    return avisoDescontoAcrescimo(this.descontoAcrescimoPelaCondicao, !!dados?.recebeAcrescimo, !!dados?.recebeDesconto);
+  }
+
   getTitulo(): string {
     return 'Condições de Pagamento';
   }

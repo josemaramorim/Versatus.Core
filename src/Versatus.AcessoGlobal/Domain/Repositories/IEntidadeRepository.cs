@@ -51,4 +51,25 @@ public interface IEntidadeRepository : IRepositorio<Entidade>
     /// Obtém a entidade completa incluindo todas as sub-tabelas vinculadas.
     /// </summary>
     Task<Entidade?> GetCompletoPorIdAsync(int id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Outras entidades com o mesmo CPF (pessoa física) ou CNPJ (jurídica): legado
+    /// AcessoGlobalFactory.GetValidacaoEntidadeDuplicada. Com <paramref name="inscricao"/>, filtra também
+    /// FisicaTipoJuridica e, quando informadas, a inscrição estadual e a municipal.
+    /// </summary>
+    Task<IReadOnlyList<EntidadeCpfCnpjDuplicado>> ListarCpfCnpjDuplicadoAsync(
+        int idEntidade, bool pessoaFisica, string cpfCnpj, FiltroInscricaoDuplicado? inscricao,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Legado AcessoGlobalFactory.VerificarFuncionarioDemitido: o funcionário não tem, na filial, linha em
+    /// GLOFUNCIONARIOFILIAL com situação diferente de Demitido (FuncionarioSituacao 506).
+    /// </summary>
+    Task<bool> FuncionarioDemitidoAsync(int idFuncionario, int idFilial, CancellationToken cancellationToken = default);
 }
+
+public record FiltroInscricaoDuplicado(bool FisicaTipoJuridica, string? InscricaoEstadual, string? InscricaoMunicipal);
+
+public record EntidadeCpfCnpjDuplicado(
+    int IdEntidade, string Nome, string? RazaoSocial, bool Ativo, bool Juridica, bool FisicaTipoJuridica,
+    string? InscricaoEstadual, string? InscricaoMunicipal, bool Funcionario);

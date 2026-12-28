@@ -32,6 +32,8 @@ import { entidadeSchema } from './schema';
 import { DadosGeraisTab } from './tabs/DadosGeraisTab';
 import { InfoGeraisTab } from './tabs/InfoGeraisTab';
 import { PapelEmMigracao } from './tabs/PapelEmMigracao';
+import { useParametro } from '../../../hooks/useParametro';
+import { tipoPessoaPadrao, ehClienteConsumidor, MSG_CLIENTE_CONSUMIDOR } from './parametrosEntidade';
 
 export interface IEntidadeFormViewProps {
   mode: CadastroModalMode;
@@ -82,7 +84,12 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
   const [activeMainTab, setActiveMainTab] = useState(0);
   const [activeInfoTab, setActiveInfoTab] = useState(0);
 
-  const isBrowse = mode === 'delete' || mode === 'view';
+  // EP-04: o cliente consumidor (parâmetro) abre só para consulta.
+  const clienteConsumidor = useParametro('ClienteConsumidor');
+  const bloqueadoConsumidor = mode === 'edit' && ehClienteConsumidor(clienteConsumidor, record?.codigo);
+  const isBrowse = mode === 'delete' || mode === 'view' || bloqueadoConsumidor;
+  // EP-03: o Novo abre com o tipo de pessoa do parâmetro.
+  const parametroTipoPessoa = useParametro('TipoPessoaPadraoEntidade');
 
   const { marcarDirty } = useTabs();
   const tabId = useCurrentTabId();
@@ -98,8 +105,8 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
 
   // Sincronizar record do CRUD com o Form State
   useEffect(() => {
-    reset(record);
-  }, [record, reset]);
+    reset(mode === 'insert' ? { ...record, tipoPessoa: tipoPessoaPadrao(parametroTipoPessoa) } : record);
+  }, [record, reset, mode, parametroTipoPessoa]);
 
   // Sincronizar estado de formulário alterado (dirty) com a aba proprietária
   useEffect(() => {
@@ -178,7 +185,7 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
     switch (tabName) {
       case 'dados_gerais':
         fields = [
-          'razaoSocial', 'apelido', 'tipoEspecificoEntidade', 'tipoPessoa',
+          'razaoSocial', 'apelido', 'tipoPessoa',
           'cpf', 'rg', 'rgEmissor', 'rgEmissao', 'dataNascimento', 'sexo',
           'estadoCivil', 'cidadeNascimento', 'grauInstrucao', 'fisicaTipoJuridica',
           'inscricaoEstadual', 'inscricaoMunicipal', 'inscricaoSuframa', 'inscricaoRural',
@@ -379,6 +386,9 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
 
         <Box sx={{ width: '100%' }}>
           
+          {bloqueadoConsumidor && (
+            <Alert severity="info" sx={{ mb: 2 }}>{MSG_CLIENTE_CONSUMIDOR}</Alert>
+          )}
           {/* Cabeçalho Fixo do Formulário */}
           <Grid container spacing={2.5} sx={{ mb: 3 }}>
             <Grid size={{ xs: 12, sm: 2 }}>
@@ -397,7 +407,7 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
                 )}
               />
             </Grid>
-            <Grid size={{ xs: 12, sm: tipoPessoa === 3 ? 4 : 7 }}>
+            <Grid size={{ xs: 12, sm: tipoPessoa === 3 ? 5 : 10 }}>
               <Controller
                 name="razaoSocial"
                 control={control}
@@ -415,7 +425,7 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
               />
             </Grid>
             {tipoPessoa === 3 && (
-              <Grid size={{ xs: 12, sm: 3 }}>
+              <Grid size={{ xs: 12, sm: 5 }}>
                 <Controller
                   name="apelido"
                   control={control}
@@ -433,29 +443,7 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
                 />
               </Grid>
             )}
-            <Grid size={{ xs: 12, sm: 3 }}>
-              <Controller
-                name="tipoEspecificoEntidade"
-                control={control}
-                render={({ field, fieldState: { error } }) => (
-                  <FormControl fullWidth required disabled={isBrowse} error={!!error}>
-                    <InputLabel>Tipo Específico</InputLabel>
-                    <Select
-                      {...field}
-                      label="Tipo Específico"
-                    >
-                      <MenuItem value="Geral">Geral</MenuItem>
-                      <MenuItem value="ProdutorRural">Produtor Rural</MenuItem>
-                      <MenuItem value="OrgaoPublico">Órgão Público</MenuItem>
-                      <MenuItem value="Microempreendedor">Microempreendedor (MEI)</MenuItem>
-                    </Select>
-                    {error && (
-                      <FormHelperText>{error.message}</FormHelperText>
-                    )}
-                  </FormControl>
-                )}
-              />
-            </Grid>
+            {/* Tipo específico: volta como Lookup com o cadastro PX-23 (spec_entidade_parametros EP-07). */}
             <Grid size={{ xs: 12, sm: 2 }}>
               <Controller
                 name="ativo"
