@@ -898,6 +898,7 @@
 | RV-21 | Segurança: chave do JWT fixa no `Program.cs` (repositório público) | E5-T06b (2026-12-27) | correção de segurança à parte (`fix/`) | pendente |
 | RV-22 | Segurança: senhas expostas no histórico do repositório (`sa`, ICP/VPS) — trocar | sessões anteriores | ação do usuário | pendente |
 | RV-23 | Testes `BancoReal` com falha intermitente por concorrência (uma vez, na E5-T07a) | E5-T07a | se repetir: rodar esses testes em sequência | observar |
+| RV-24 | Auditoria da Regra 19 nos enums já migrados: conferir cada `enum` do SharedKernel e dos módulos usado em coluna (ex.: `ProcessoOrigem`, que não tem 0, 723 e 1490 do `GLOTIPOENUMERADO` pai 129) contra o legado e o banco, e trocar por `int` + lista do banco onde o banco tiver valores a mais | Regra 19 (2026-12-28) | Tarefa própria logo depois da E5-T09b0a; antes, cada tarefa confere os enums que tocar | pendente |
 
 ### Telas e regras a refazer quando o rateio chegar (RR)
 
