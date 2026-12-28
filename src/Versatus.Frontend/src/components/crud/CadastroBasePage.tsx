@@ -27,6 +27,8 @@ export interface ICadastroBasePageProps<T> {
   renderForm: (mode: CadastroModalMode, record: T, onSave: (data: T) => void) => React.ReactNode;
 }
 
+export const MSG_VALIDACAO_TELA = 'Existem campos com erro. Confira os campos destacados em vermelho, inclusive nas outras abas.';
+
 export function CadastroBasePage<T>({
   config,
   initialRecords = [],
@@ -64,7 +66,7 @@ export function CadastroBasePage<T>({
     onSuccess: (msg) => showToast(msg, 'success')
   });
 
-  const [toast, setToast] = React.useState<{ open: boolean; message: string; severity: 'success' | 'error' }>({
+  const [toast, setToast] = React.useState<{ open: boolean; message: string; severity: 'success' | 'error' | 'warning' }>({
     open: false,
     message: '',
     severity: 'success'
@@ -76,11 +78,27 @@ export function CadastroBasePage<T>({
   const clicarNoForm = (id: string) =>
     areaForm.current?.querySelector<HTMLButtonElement>(`#${id}`)?.click();
 
-  const showToast = (message: string, severity: 'success' | 'error') => {
+  // O formulário só chama onSave quando passa na validação da tela. Se o Salvar foi clicado e o onSave
+  // não chegou, a validação recusou: avisa, para o usuário não ficar sem resposta.
+  const aguardandoSalvar = useRef<number | null>(null);
+  const salvar = () => {
+    if (aguardandoSalvar.current) window.clearTimeout(aguardandoSalvar.current);
+    clicarNoForm('crud-submit-btn');
+    aguardandoSalvar.current = window.setTimeout(() => {
+      aguardandoSalvar.current = null;
+      showToast(MSG_VALIDACAO_TELA, 'warning');
+    }, 400);
+  };
+
+  const showToast = (message: string, severity: 'success' | 'error' | 'warning') => {
     setToast({ open: true, message, severity });
   };
 
   const handleSaveWrapper = (data: T) => {
+    if (aguardandoSalvar.current) {
+      window.clearTimeout(aguardandoSalvar.current);
+      aguardandoSalvar.current = null;
+    }
     onSave(data);
   };
 
@@ -131,6 +149,25 @@ export function CadastroBasePage<T>({
     return `${filterConfig.label}: ${value}`;
   };
 
+  // Aviso de gravação (sucesso, erro do servidor, validação da tela): no formulário e na lista.
+  const avisoGravacao = (
+    <Snackbar
+      open={toast.open}
+      autoHideDuration={4000}
+      onClose={() => setToast((prev) => ({ ...prev, open: false }))}
+      anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+    >
+      <Alert
+        onClose={() => setToast((prev) => ({ ...prev, open: false }))}
+        severity={toast.severity}
+        variant="filled"
+        sx={{ width: '100%' }}
+      >
+        {toast.message}
+      </Alert>
+    </Snackbar>
+  );
+
   // ---------------------------------------------------------------------------
   // MODO FORMULÁRIO INLINE: Inserção ('insert') ou Edição ('edit')
   // Renderizado ocupando a área de conteúdo da aba (SEM MODAL / SEM OVERLAY DIALOG)
@@ -143,7 +180,7 @@ export function CadastroBasePage<T>({
         titulo={config.getTitulo()}
         state={cadastroState}
         onAdicionar={onAdicionarClick}
-        onSalvar={() => clicarNoForm('crud-submit-btn')}
+        onSalvar={salvar}
         onDesfazer={() => clicarNoForm('crud-reset-btn')}
         onSair={onModalClose}
         somenteLeitura={config.somenteLeitura()}
@@ -151,6 +188,7 @@ export function CadastroBasePage<T>({
         <div ref={areaForm} style={{ display: 'contents' }}>
           {renderForm(modalMode, selectedRecord, handleSaveWrapper)}
         </div>
+        {avisoGravacao}
       </BaseCadastro>
     );
   }
@@ -339,22 +377,7 @@ export function CadastroBasePage<T>({
         loading={loading}
       />
 
-      {/* Toast de Notificações */}
-      <Snackbar
-        open={toast.open}
-        autoHideDuration={4000}
-        onClose={() => setToast((prev) => ({ ...prev, open: false }))}
-        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-      >
-        <Alert
-          onClose={() => setToast((prev) => ({ ...prev, open: false }))}
-          severity={toast.severity}
-          variant="filled"
-          sx={{ width: '100%' }}
-        >
-          {toast.message}
-        </Alert>
-      </Snackbar>
+      {avisoGravacao}
     </Box>
   );
 }
