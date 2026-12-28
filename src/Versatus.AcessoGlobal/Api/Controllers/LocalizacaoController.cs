@@ -23,16 +23,16 @@ public class LocalizacaoController : ControllerBase
     }
 
     [HttpGet("estados")]
-    public async Task<IActionResult> ListarEstados([FromQuery] int? idPais)
+    public async Task<IActionResult> ListarEstados()
     {
-        var estados = await _localizacaoService.ListarEstadosAsync(idPais);
+        var estados = await _localizacaoService.ListarEstadosAsync();
         return Ok(estados);
     }
 
     [HttpGet("cidades")]
-    public async Task<IActionResult> ListarCidades([FromQuery] int? idEstado)
+    public async Task<IActionResult> ListarCidades([FromQuery] string? uf)
     {
-        var cidades = await _localizacaoService.ListarCidadesAsync(idEstado);
+        var cidades = await _localizacaoService.ListarCidadesAsync(uf);
         return Ok(cidades);
     }
 

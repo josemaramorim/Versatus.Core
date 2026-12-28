@@ -1,36 +1,20 @@
 namespace Versatus.AcessoGlobal.Domain.Location;
 
 /// <summary>
-/// Entidade que representa o Tipo de Logradouro (Rua, Avenida, Praça, etc.).
-/// Mapeada da tabela legada GloTipoLogradouro.
+/// Tipo de logradouro (GLOTIPOLOGRADOURO) — legado acesso.global/TipoLogradouro.cs. Rotina 19 (cadastro dinâmico).
+/// Spec docs/spec_cadastro_dinamico.md.
 /// </summary>
 public class TipoLogradouro
 {
-    /// <summary>
-    /// Identificador único (IdTipoLogradouro).
-    /// </summary>
     public int IdTipoLogradouro { get; set; }
-
-    /// <summary>
-    /// Abreviatura do tipo de logradouro (ex: R., Av., Pç.).
-    /// </summary>
     public string? Abreviacao { get; set; }
-
-    /// <summary>
-    /// Nome descritivo (Descricao no legado).
-    /// </summary>
-    public string Nome { get; set; } = string.Empty;
-
-    /// <summary>
-    /// Define se o tipo de logradouro está ativo.
-    /// </summary>
+    public string Descricao { get; set; } = string.Empty;
     public bool Ativo { get; set; } = true;
 
-    // Metadados de Auditoria
+    // Auditoria (OnBeforeExecutarPersistir)
     public int? IdUsuarioInclusao { get; set; }
     public DateTime? DataInclusao { get; set; }
     public DateTime? HoraInclusao { get; set; }
-    
     public int? IdUsuarioAlteracao { get; set; }
     public DateTime? DataAlteracao { get; set; }
     public DateTime? HoraAlteracao { get; set; }

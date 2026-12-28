@@ -25,19 +25,11 @@ public class LocalizacaoRepository : ILocalizacaoRepository
         => await _context.Paises.FirstOrDefaultAsync(p => p.IdPais == idPais, cancellationToken);
 
     // ── Estado ────────────────────────────────────────────────────────────────
-    public async Task<IEnumerable<Estado>> ListarEstadosAsync(int? idPais = null, CancellationToken cancellationToken = default)
-    {
-        var query = _context.Estados.AsQueryable();
-        if (idPais.HasValue)
-            query = query.Where(e => e.IdPais == idPais.Value);
-        return await query.OrderBy(e => e.Nome).ToListAsync(cancellationToken);
-    }
+    public async Task<IEnumerable<Estado>> ListarEstadosAsync(CancellationToken cancellationToken = default)
+        => await _context.Estados.OrderBy(e => e.Descricao).ToListAsync(cancellationToken);
 
-    public async Task<Estado?> GetEstadoByIdAsync(int idEstado, CancellationToken cancellationToken = default)
-        => await _context.Estados.FirstOrDefaultAsync(e => e.IdEstado == idEstado, cancellationToken);
-
-    public async Task<Estado?> GetEstadoBySiglaAsync(string sigla, CancellationToken cancellationToken = default)
-        => await _context.Estados.FirstOrDefaultAsync(e => e.Sigla == sigla, cancellationToken);
+    public async Task<Estado?> GetEstadoByUfAsync(string uf, CancellationToken cancellationToken = default)
+        => await _context.Estados.FirstOrDefaultAsync(e => e.Uf == uf, cancellationToken);
 
     // ── Cidade ────────────────────────────────────────────────────────────────
     public async Task<IEnumerable<Cidade>> ListarCidadesAsync(string? siglaEstado = null, CancellationToken cancellationToken = default)

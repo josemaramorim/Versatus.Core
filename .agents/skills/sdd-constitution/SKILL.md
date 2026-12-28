@@ -1,6 +1,6 @@
 ---
 name: sdd-constitution
-description: Gera ou atualiza a Constituição de Engenharia (specs/memory/constitution.md) consolidando as 13 Leis do AGENTS.md, as 21 Regras Anti-Alucinação e as decisões DEC-001..006 num gate executável. Use ao iniciar o fluxo SDD num repositório ou quando AGENTS.md / regras / DECs mudarem.
+description: Gera ou atualiza a Constituição de Engenharia (specs/memory/constitution.md) consolidando as 13 Leis do AGENTS.md, as 22 Regras Anti-Alucinação e as decisões DEC-001..006 num gate executável. Use ao iniciar o fluxo SDD num repositório ou quando AGENTS.md / regras / DECs mudarem.
 ---
 
 # Skill: sdd-constitution
@@ -28,7 +28,7 @@ skills `sdd-*` usam como gate.
 ## 2. Entradas obrigatórias (leia na íntegra, sem confiar em memória)
 
 1. `.agents/AGENTS.md` — as 13 Leis.
-2. `specs/03-REGRAS-ANTI-ALUCINACAO.md` — as 21 Regras + glossário.
+2. `specs/03-REGRAS-ANTI-ALUCINACAO.md` — as 22 Regras + glossário.
 3. `specs/decisoes/DEC-001-ORM.md` … `DEC-006-INTEGRACAO-SEGURA.md`.
 4. `specs/04-CONTRATO-DA-IA.md` — Leis de arquitetura + fluxo Git.
 5. Estado **real** do repositório para a Seção 0 (Plataforma):

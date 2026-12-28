@@ -281,6 +281,30 @@ lido pelo código legado que está sendo migrado é levantado, conferido e testa
 
 ---
 
+### REGRA 22 — Cadastro em grade: conferir antes de fazer tela própria
+O componente de cadastro em grade (cadastro dinâmico, `src/Versatus.Frontend/src/components/crud/CadastroDinamico/`,
+spec `docs/spec_cadastro_dinamico.md`) monta o cadastro inteiro (lista, Novo, Editar, Excluir, Ativo e formulário) a
+partir da lista de campos, como o `MostraForm.CriarCadastroDinamico` do legado. Muitos cadastros do legado cabem nele,
+inclusive alguns que têm tela própria.
+- **OBRIGATÓRIO**: antes de escrever a spec de qualquer formulário ou cadastro, conferir se ele cabe no cadastro em
+  grade: rotina do tipo `CadastroDinamico` (136) no `GLOROTINA`, ou tela própria (`Cadastro`, 79) que só tem campos
+  simples (texto, número, data, booleano, enumerado, FK por `Lookup`) e regras de servidor, sem abas, grades filhas ou
+  comportamento de tela que o componente não faz.
+- **OBRIGATÓRIO**: quando couber, a spec diz isso e **pede a aprovação do usuário** para usar o cadastro em grade em vez
+  de uma tela própria, mostrando o que a tela do legado tem e o que o componente faria. Sem aprovação, não se escolhe.
+- **OBRIGATÓRIO**: o que o componente ainda não faz e a tela precisa vira pedido de extensão do componente na mesma
+  spec (para aprovação), e não uma tela própria escondida.
+- **OBRIGATÓRIO — conferência por escrito**: a spec lista, item por item, o que a tela do legado faz (travas de campo,
+  campos que se preenchem sozinhos, mensagens e perguntas de tela, botões extras), e diz como cada item fica no
+  componente. Nada se perde em silêncio.
+- **LIMITE DAS EXTENSÕES**: o componente só ganha uma extensão genérica, que sirva para mais de um cadastro (ex.: travar
+  a edição de registro do sistema, que vale para Cidade e Bairro). Se um cadastro precisar de **mais de duas extensões
+  só dele**, a recomendação passa a ser tela própria, e a spec diz isso. O componente não vira uma tela cheia de exceções.
+- **PROIBIDO**: fazer tela própria para um cadastro que cabe no cadastro em grade sem registrar a conferência na spec.
+- **Origem**: pedido do usuário de 2026-12-28, ao discutir o componente (País, Estado e Tipo de logradouro).
+
+---
+
 ## 3. Checklist de Revisão de Código Gerado por IA
 
 Antes de aceitar qualquer código gerado pela IA, verificar:
@@ -294,6 +318,7 @@ Antes de aceitar qualquer código gerado pela IA, verificar:
 - [ ] Todo enumerado foi conferido contra o legado e o banco, e o código gravado existe no banco (Regra 19)?
 - [ ] Todo campo de FK usa o componente `Lookup`, com o tipo no catálogo (Regra 20)?
 - [ ] Todo parâmetro lido pelo legado migrado está no inventário e na matriz PAR, com teste para cada valor, e `ParametrosConferidosTests` passa (Regra 21)?
+- [ ] A spec conferiu se o cadastro cabe no cadastro em grade e, se cabe, o usuário aprovou usar ou não (Regra 22)?
 - [ ] A convenção de nomenclatura do legado foi mantida?
 - [ ] Fluxo de validação usa `Result<T>` / `ValidationResult`, não exceções para erros esperados?
 - [ ] Exceções são usadas somente para falhas inesperadas/invariantes?

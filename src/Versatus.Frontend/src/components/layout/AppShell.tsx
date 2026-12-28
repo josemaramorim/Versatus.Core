@@ -15,6 +15,9 @@ import { FCondicaoPagamento } from '../../pages/AcessoGlobal/FCondicaoPagamento'
 import { FHistoricoPadrao } from '../../pages/AcessoGlobal/FHistoricoPadrao';
 import { FTipoDocumento } from '../../pages/AcessoGlobal/FTipoDocumento';
 import { FIndiceEconomico } from '../../pages/AcessoGlobal/FIndiceEconomico';
+import { FPais } from '../../pages/AcessoGlobal/FPais';
+import { FEstado } from '../../pages/AcessoGlobal/FEstado';
+import { FTipoLogradouro } from '../../pages/AcessoGlobal/FTipoLogradouro';
 import { FCaixaBanco } from '../../pages/Financeiro/FCaixaBanco';
 import { FDocumento } from '../../pages/Financeiro/FDocumento';
 import { FConsultaParcelaFinanceiro } from '../../pages/Financeiro/FConsultaParcelaFinanceiro';
@@ -32,6 +35,11 @@ const PAGINA_MAP: Record<string, React.ComponentType> = {
   '/acesso-global/tipodocumento': FTipoDocumento,
   // Rotina 36 (GLOROTINA, módulo Acesso Global) → '/acesso-global/indiceeconomico' (E5-T09b0c0).
   '/acesso-global/indiceeconomico': FIndiceEconomico,
+  // Cadastro em grade (spec_cadastro_dinamico, PX-20a): rotinas 48 (FPais), 15 (FEstado) e 19 (CadastroDinamico
+  // ITipoLogradouro → MenuService.FormatRota).
+  '/acesso-global/pais': FPais,
+  '/acesso-global/estado': FEstado,
+  '/acesso-global/itipologradouro': FTipoLogradouro,
   // Rotina 29 (GLOROTINA, RotaWeb NULL) → prefixo do módulo + 'caixabanco' (MenuService.FormatRota).
   '/financeiro/caixabanco': FCaixaBanco,
   // Rotina 44 (GLOROTINA, RotaWeb NULL) → '/financeiro/documento'. As rotinas 325/326 não têm tela própria (DÚVIDA-FD2).

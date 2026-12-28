@@ -10,9 +10,8 @@ public interface ILocalizacaoRepository
     Task<IEnumerable<Pais>> ListarPaisesAsync(CancellationToken cancellationToken = default);
     Task<Pais?> GetPaisByIdAsync(int idPais, CancellationToken cancellationToken = default);
 
-    Task<IEnumerable<Estado>> ListarEstadosAsync(int? idPais = null, CancellationToken cancellationToken = default);
-    Task<Estado?> GetEstadoByIdAsync(int idEstado, CancellationToken cancellationToken = default);
-    Task<Estado?> GetEstadoBySiglaAsync(string sigla, CancellationToken cancellationToken = default);
+    Task<IEnumerable<Estado>> ListarEstadosAsync(CancellationToken cancellationToken = default);
+    Task<Estado?> GetEstadoByUfAsync(string uf, CancellationToken cancellationToken = default);
 
     Task<IEnumerable<Cidade>> ListarCidadesAsync(string? siglaEstado = null, CancellationToken cancellationToken = default);
     Task<Cidade?> GetCidadeByIdAsync(int idCidade, CancellationToken cancellationToken = default);

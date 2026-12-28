@@ -38,6 +38,11 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IOrganizacaoService, OrganizacaoService>();
         services.AddScoped<ICondicaoPagamentoService, CondicaoPagamentoService>();
         services.AddScoped<IHistoricoPadraoService, HistoricoPadraoService>();
+        // Cadastros dinâmicos — docs/spec_cadastro_dinamico.md
+        services.AddScoped<IViolacaoChaveEstrangeira, Versatus.AcessoGlobal.Infrastructure.ViolacaoChaveEstrangeiraSqlServer>();
+        services.AddScoped<IPaisService, PaisService>();
+        services.AddScoped<IEstadoService, EstadoService>();
+        services.AddScoped<ITipoLogradouroService, TipoLogradouroService>();
         services.AddScoped<ITipoDocumentoService, TipoDocumentoService>();
         services.AddScoped<IIndiceEconomicoService, IndiceEconomicoService>();
         services.AddScoped<IMenuService, MenuService>();
