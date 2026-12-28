@@ -595,8 +595,12 @@
     depois). `components/common/Lookup/` (campo, botão ⓘ/F5 que abre o cadastro da FK em diálogo, Novo volta selecionado,
     catálogo com 23 tipos); gravação compartilhada `components/crud/persistirCadastro.ts`; troca em Documento, Lançamento
     manual, Consulta de parcelas, Caixa/banco e Condição de pagamento (grupo e formas eram `Select`).
-  - **E5-T09b0c2 — Entidade com `Lookup` (F1b, RV-29)** · as ~77 opções de FK fixas no código das abas da Entidade viram
-    busca no servidor + `Lookup`; inclui a situação e o recado da entidade (F3). Depende de: T09b0c1. **Pendente.**
+  - **E5-T09b0c2 — Entidade: abas de papel e defeito dos papéis (F1b, RV-29)** · spec `docs/spec_fentidade_lookup.md` (aprovada
+    2026-12-28). A análise mostrou que as abas de papel não eram gravadas pelo servidor: os campos saíram da tela, com aviso
+    "em migração" (EL-02); cada aba volta com o backend do papel (RV-31..RV-37). Corrigido o defeito que zerava a linha do papel
+    ao gravar a entidade (EL-01) e o envio das marcas agência / instituição financeira / intermediador com nomes errados.
+    Caixa dos Papéis sem fundo fixo (EL-04). Situação e recado da entidade (F3) ficam para o papel Cliente (RV-31).
+    Branch `feat/front-entidade-lookup`. **Concluída.**
   - **E5-T09b0c — Tela do Item financeiro** (`FItemFinanceiro`; o backend é da E5-T04a) · branch `feat/mod-05-e5-frontend-item-financeiro`.
     Usa o `Lookup` (Regra 20). Decisões do usuário (2026-12-28, Regra 18): **Operação** entra como exceção registrada (RV-28) — escolhida pela busca
     que já existe no financeiro; o ciclo Item financeiro ↔ Operação (aba Movimento cartão) se resolve na E5-T09b0d. **Classe
@@ -927,8 +931,17 @@
 | RV-26 | `GLOSEQUENCIAL` 140 `Documento13` sem o tipo de documento 13 (sobra de um tipo excluído fora do sistema); o tipo 7 tem "Gerar sequencial" ligado sem a linha `Documento7` (criada no primeiro número) | E5-T09b0b (achado) | Com a base de homologação: conferir se existe lá e se pode ser apagada | pendente |
 | RV-27 | Tela de valores do índice econômico (`FIndiceEconomicoValor`, rotina 37: valores diários/mensais em `GLOINDICEECONOMICOVALOR`, hoje vazia no dev) | E5-T09b0c0 (IE-D2) | antes do primeiro uso real da conversão por índice (E4/E6) | pendente |
 | RV-28 | Tela do Item financeiro escolhe a Operação pela busca do financeiro, sem cadastro de Operação no sistema novo (exceção da Regra 18) | E5-T09b0c (decisão do usuário) | ao concluir a E5-T09b0d: ligar a busca ao cadastro novo | pendente |
-| RV-29 | Tela de Entidade: os `Select` de FK das abas (rota de venda/entrega/cobrança, vendedor, portador, condição de pagamento, centro de custo, projeto, tabela de preço, operação, categorias…) têm ~77 opções **fixas no código** (ex.: "Rota Nordeste"), sem vir do banco — podem gravar códigos inexistentes. Também: os papéis agência, instituição financeira e comissionado no `Lookup` ainda sem cadastro | E5-T09b0c1 (achado) | tarefa E5-T09b0c2 (F1b), antes do Item financeiro | pendente |
+| RV-29 | Tela de Entidade: os `Select` de FK das abas (rota de venda/entrega/cobrança, vendedor, portador, condição de pagamento, centro de custo, projeto, tabela de preço, operação, categorias…) têm ~77 opções **fixas no código** (ex.: "Rota Nordeste"), sem vir do banco — podem gravar códigos inexistentes. Também: os papéis agência, instituição financeira e comissionado no `Lookup` ainda sem cadastro | E5-T09b0c1 (achado) | tarefa E5-T09b0c2 (F1b) | resolvido: as abas saíram da tela (EL-02); as FKs voltam com RV-31..RV-37 |
 | RV-30 | `Lookup` F2: lupa (pesquisa em grade com os filtros da configuração do cadastro, `LookupContainer` do legado) e o menu de várias rotinas no botão Info (`menuRotinas`) | E5-T09b0c1 (escopo) | quando uma tela precisar de pesquisa avançada ou de mais de uma rotina por FK | pendente |
+| RV-31 | Papel **Cliente** (`GLOCLIENTE` + filhas): backend dos campos e tela. FKs: rota de venda/entrega/cobrança, área de venda, categoria, conceito, vendedor (comissionado), portador (PX-17), condição de pagamento, item financeiro; enumerados tipo de frete, meio de publicidade, imóvel, situação SPC (Regra 19). Inclui situação e recado da entidade no `Lookup` (F3) | E5-T09b0c2 (EL-05) | antes da primeira tela que use dados do cliente (venda, financeiro do cliente) | pendente |
+| RV-32 | Papel **Fornecedor** (`GLOFORNECEDOR` + filhas): categoria, condição de pagamento, centro de custo e projeto (rateio, RR), contas e filiais | E5-T09b0c2 (EL-05) | antes da primeira tela de compra | pendente |
+| RV-33 | Papel **Funcionário** (`GLOFUNCIONARIO`): CTPS, CNH, PIS, RAIS; enumerados de salário, situação, conta, raça, deficiência (Regra 19) | E5-T09b0c2 (EL-05) | módulo de folha | pendente |
+| RV-34 | Papel **Transportadora** (`GLOTRANSPORTADORA` + veículos): categoria; enumerados tipo de proprietário, transportador e frete | E5-T09b0c2 (EL-05) | antes da primeira tela de nota/frete | pendente |
+| RV-35 | Papel **Filial**: CNAE e código de serviço fiscal, carteira digital, classificação industrial; regime ISS, perfil SPED, indicador de atividade, emitente MDF-e | E5-T09b0c2 (EL-05) | módulo fiscal | pendente |
+| RV-36 | Papel **Obra**: cliente, tabela de preço, categoria, centro de custo, projeto, operações de atendimento e devolução, situação | E5-T09b0c2 (EL-05) | módulo de obra/contrato | pendente |
+| RV-37 | Papéis comuns (representante, comissionado, agência, inst. financeira, outro, prospecto, intermediador, contador, aluno, professor): categorias, usuário vinculado, agência, cliente responsável, tipo de comissão | E5-T09b0c2 (EL-05) | antes da liquidação/comissão (comissionado) e do cadastro de agência | pendente |
+| RV-38 | Tela de Entidade: endereços enviados com nomes que o `EnderecoDto` não lê (`idEntidadeEndereco`, `tipoEndereco` número) e sem bairro/cidade/UF; contatos, telefones e CNAEs não são enviados. Achado na F1b, fora do escopo aprovado | E5-T09b0c2 (achado) | próxima tarefa na tela de Entidade | pendente |
+| RV-39 | Tela de Entidade, Dados gerais e Informações gerais: campos não enviados ao servidor (sexo, estado civil, grau de instrução, regime tributário, natureza jurídica, enquadramento, contribuinte ICMS, CNAEs, empresas) com valores de enumerado fixos no código — conferir pela Regra 19 quando forem gravados | E5-T09b0c2 (achado) | junto com RV-38 | pendente |
 
 ### Telas e regras a refazer quando o rateio chegar (RR)
 
