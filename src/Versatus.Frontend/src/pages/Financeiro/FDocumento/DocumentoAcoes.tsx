@@ -28,7 +28,7 @@ import {
   Typography,
 } from '@mui/material';
 import { Trash2 } from 'lucide-react';
-import { LookupField } from '../FCaixaBanco/LookupField';
+import { Lookup } from '../../../components/common/Lookup';
 import { LOOKUP, useCampoPorId, useFormasCobranca } from './descricoes';
 import { editar, hoje, paraEdicao } from './edicao';
 import type { IItemFinanceiroEdicao } from './edicao';
@@ -383,7 +383,7 @@ export const ManutencaoDialog: React.FC<IAcaoProps & { tipoSequencial: boolean }
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 3 }}>
-                <LookupField
+                <Lookup tipo="portador"
                   label="Portador"
                   endpoint={LOOKUP.portadores}
                   value={atual.idPortador || null}
@@ -459,7 +459,7 @@ export const ManutencaoDialog: React.FC<IAcaoProps & { tipoSequencial: boolean }
                 itens.map((item, i) => (
                   <TableRow key={item.idItemFinanceiro}>
                     <TableCell sx={{ minWidth: 240 }}>
-                      <LookupField
+                      <Lookup tipo="itemFinanceiro"
                         label="Item"
                         endpoint={LOOKUP.itensFinanceiros}
                         value={item.idItemFinanceiro}
@@ -508,7 +508,7 @@ export const ManutencaoDialog: React.FC<IAcaoProps & { tipoSequencial: boolean }
         </TableContainer>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', maxWidth: 520 }}>
           <Box sx={{ flex: 1 }}>
-            <LookupField label="Incluir item financeiro" endpoint={LOOKUP.itensFinanceiros} value={novoItem} onChange={(id) => setNovoItem(id)} />
+            <Lookup tipo="itemFinanceiro" label="Incluir item financeiro" endpoint={LOOKUP.itensFinanceiros} value={novoItem} onChange={(id) => setNovoItem(id)} />
           </Box>
           <Button variant="outlined" disabled={!novoItem} onClick={() => void incluirItem()}>
             Incluir

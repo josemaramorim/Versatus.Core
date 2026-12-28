@@ -1,5 +1,5 @@
 import { buildApiEndpoint, getApiHeaders } from '../../../config/api';
-import type { IItemLookup } from '../FCaixaBanco/LookupField';
+import type { IItemLookup } from '../../../components/common/Lookup';
 import { CONTA_TIPO, PROCESSO_ORIGEM } from './types';
 import type { IMovimentoEdicao, IMovimentoForm } from './types';
 

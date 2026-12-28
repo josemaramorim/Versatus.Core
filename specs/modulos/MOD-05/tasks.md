@@ -589,10 +589,18 @@
     contar os valores do próprio índice; IE-D2 tela de valores → RV-27; Regra 19: tipo/correção/modo como `int?`, listas pelo
     banco, o 0 do "Real" aceito como "não informado"). Backend no AcessoGlobal (`/api/IndiceEconomico`) e tela
     `pages/AcessoGlobal/FIndiceEconomico` (rota `/acesso-global/indiceeconomico`).
+  - **E5-T09b0c1 — Componente `Lookup` (campo de FK, F1)** · branch `feat/front-componente-lookup`. Criada antes da T09b0c
+    (decisão do usuário, 2026-12-28): **Regra 20** — todo campo de FK usa o componente. **Concluída (2026-12-28):** spec
+    `docs/spec_componente_lookup.md` v1.0 aprovada (LK-D1: o botão Info abre em Alterar; LK-D2: F1b da Entidade logo
+    depois). `components/common/Lookup/` (campo, botão ⓘ/F5 que abre o cadastro da FK em diálogo, Novo volta selecionado,
+    catálogo com 23 tipos); gravação compartilhada `components/crud/persistirCadastro.ts`; troca em Documento, Lançamento
+    manual, Consulta de parcelas, Caixa/banco e Condição de pagamento (grupo e formas eram `Select`).
+  - **E5-T09b0c2 — Entidade com `Lookup` (F1b, RV-29)** · as ~77 opções de FK fixas no código das abas da Entidade viram
+    busca no servidor + `Lookup`; inclui a situação e o recado da entidade (F3). Depende de: T09b0c1. **Pendente.**
   - **E5-T09b0c — Tela do Item financeiro** (`FItemFinanceiro`; o backend é da E5-T04a) · branch `feat/mod-05-e5-frontend-item-financeiro`.
-    Decisões do usuário (2026-12-28, Regra 18): **Operação** entra como exceção registrada (RV-28) — escolhida pela busca
+    Usa o `Lookup` (Regra 20). Decisões do usuário (2026-12-28, Regra 18): **Operação** entra como exceção registrada (RV-28) — escolhida pela busca
     que já existe no financeiro; o ciclo Item financeiro ↔ Operação (aba Movimento cartão) se resolve na E5-T09b0d. **Classe
-    financeira** (aba Disponibilidade, parâmetro UsaClasse) é exceção até o épico do rateio (RR-10). Depende de: T09b0c0.
+    financeira** (aba Disponibilidade, parâmetro UsaClasse) é exceção até o épico do rateio (RR-10). Depende de: T09b0c0, T09b0c2.
   - **E5-T09b0d — Operação: parte geral, filial e as 9 abas financeiras** (Caixa, Banco, Contas a receber, Contas a pagar,
     Cheque recebido, Liquidação a receber e a pagar, Movimento cartão, Liquidação do movimento cartão); a spec propõe a
     subdivisão · branch `feat/mod-02-operacao`. Depende de: T09b0a, T09b0b, T09b0c.
@@ -919,6 +927,8 @@
 | RV-26 | `GLOSEQUENCIAL` 140 `Documento13` sem o tipo de documento 13 (sobra de um tipo excluído fora do sistema); o tipo 7 tem "Gerar sequencial" ligado sem a linha `Documento7` (criada no primeiro número) | E5-T09b0b (achado) | Com a base de homologação: conferir se existe lá e se pode ser apagada | pendente |
 | RV-27 | Tela de valores do índice econômico (`FIndiceEconomicoValor`, rotina 37: valores diários/mensais em `GLOINDICEECONOMICOVALOR`, hoje vazia no dev) | E5-T09b0c0 (IE-D2) | antes do primeiro uso real da conversão por índice (E4/E6) | pendente |
 | RV-28 | Tela do Item financeiro escolhe a Operação pela busca do financeiro, sem cadastro de Operação no sistema novo (exceção da Regra 18) | E5-T09b0c (decisão do usuário) | ao concluir a E5-T09b0d: ligar a busca ao cadastro novo | pendente |
+| RV-29 | Tela de Entidade: os `Select` de FK das abas (rota de venda/entrega/cobrança, vendedor, portador, condição de pagamento, centro de custo, projeto, tabela de preço, operação, categorias…) têm ~77 opções **fixas no código** (ex.: "Rota Nordeste"), sem vir do banco — podem gravar códigos inexistentes. Também: os papéis agência, instituição financeira e comissionado no `Lookup` ainda sem cadastro | E5-T09b0c1 (achado) | tarefa E5-T09b0c2 (F1b), antes do Item financeiro | pendente |
+| RV-30 | `Lookup` F2: lupa (pesquisa em grade com os filtros da configuração do cadastro, `LookupContainer` do legado) e o menu de várias rotinas no botão Info (`menuRotinas`) | E5-T09b0c1 (escopo) | quando uma tela precisar de pesquisa avançada ou de mais de uma rotina por FK | pendente |
 
 ### Telas e regras a refazer quando o rateio chegar (RR)
 
@@ -960,6 +970,9 @@ Regra: a partir de agora, toda tela nova cujo legado tenha rateio entra nesta li
 | PX-14 | `CONPLANOCONTABIL` (FINCAIXABANCO, FINCLASSE) | `Aplicativo.Gestao.Contabil/FPlanoContabil` | MOD-13b | conta contábil do caixa e da classe | **sem tela** |
 | PX-15 | `IMPDOCUMENTOIMPRESSAO` (FINCONTABANCARIA) | `aplicativo.impressao/FDocumentoImpressao` | impressão | modelo de impressão da conta | **sem tela** |
 | PX-16 | `BUICSCODE` (FINCLASSE) | não localizada no legado | ? | classe financeira | **conferir** o dono |
+| PX-17 | `GLOPORTADOR` (FINDOCUMENTOPARCELA, GLOCLIENTEEMPRESA…) | cadastro dinâmico do legado (rotina 39, `IPortador`) | MOD-02 | portador da parcela | **sem tela** (Lookup sem botão Info) |
+| PX-18 | `GLOFORMACOBRANCA` (GLOCONDICAOPAGAMENTO, FINDOCUMENTOPARCELA) | cadastro dinâmico do legado (rotina 100, `IFormaCobranca`) | MOD-02 | forma de cobrança da condição e da parcela | **sem tela** (Lookup sem botão Info) |
+| PX-19 | `GLOGRUPOCONDICAOPAGAMENTO` (GLOCONDICAOPAGAMENTO) | cadastro dinâmico do legado (rotina 358, `IGrupoCondicaoPagamento`) | MOD-02 | grupo da condição de pagamento | **sem tela** (Lookup sem botão Info) |
 
 Já migradas: `GLOENTIDADE` (`FEntidade` — os papéis Cliente, Portador, Agência, Comissionado e Instituição financeira estão na
 tela nova; conferir cada papel quando o épico que o usa for implementado), `GLOCONDICAOPAGAMENTO` e `GLOFORMACOBRANCA`

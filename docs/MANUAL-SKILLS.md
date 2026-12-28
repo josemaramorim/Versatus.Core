@@ -347,7 +347,7 @@ Skill genérica de **análise profunda e estruturada** de qualquer artefato do p
 
 <a id="10-skill-9-sdd-constitution"></a>
 ### 🎯 Propósito
-Etapa 0 do fluxo SDD. Gera/atualiza `specs/memory/constitution.md` consolidando as 13 Leis do `AGENTS.md`, as 19 Regras Anti-Alucinação e as decisões `DEC-001..006` num **gate executável** (checklist `PASS/FAIL`). Não cria regra nova — consolida.
+Etapa 0 do fluxo SDD. Gera/atualiza `specs/memory/constitution.md` consolidando as 13 Leis do `AGENTS.md`, as 20 Regras Anti-Alucinação e as decisões `DEC-001..006` num **gate executável** (checklist `PASS/FAIL`). Não cria regra nova — consolida.
 
 ### 📅 Quando Usar
 Ao iniciar o fluxo SDD num repositório sem `constitution.md`; ou sempre que `AGENTS.md`, `03-REGRAS-ANTI-ALUCINACAO.md` ou algum `DEC-*` mudar; ou ao mudar plataforma (runtime, ORM, convenção de nomes).

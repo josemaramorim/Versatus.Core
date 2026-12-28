@@ -184,6 +184,14 @@ Após a compilação limpa do backend:
       - Exemplo correto `TextField`: `<TextField variant="outlined" label="Descrição" required error={!!errors.descricao} helperText={errors.descricao?.message} />`
       - Exemplo correto `Select`: `<FormControl variant="outlined" fullWidth required error={!!errors.tipo}><InputLabel>Tipo Condição</InputLabel><Select label="Tipo Condição" ...>`
    - **[OBRIGATÓRIO] Sinalização visual de obrigatoriedade:** Todo campo definido como obrigatório na Spec (`✅`) DEVE receber a prop `required` no componente MUI (`TextField`, `FormControl`). O MUI exibirá o asterisco `*` automaticamente no label. Omitir `required` é proibido pela Regra 10 do AGENTS.md.
+   - **[OBRIGATÓRIO] Campo de FK = componente `Lookup` (Regra 20):** todo campo que escolhe um registro de outra tabela
+     usa `<Lookup tipo="..." />` de `components/common/Lookup/`. Se o tipo não está no catálogo (`catalogo.ts`), crie a
+     entrada na mesma tarefa: busca, e, se a FK tem cadastro no sistema novo, a configuração e o formulário do cadastro
+     (para o botão Info abrir o cadastro e o Novo voltar com o código selecionado). FK sem cadastro: entrada sem
+     cadastro e pendência PX (Regra 18). Proibido `Select`/`Autocomplete` solto para FK; enumerados (Regra 19) seguem
+     como `Select` com a lista do banco.
+   - **Exceção — o próprio cadastro em modo diálogo:** o formulário (`[Nome]Form`) não pode depender de estar dentro de
+     uma aba: ele é reaproveitado pelo botão Info do `Lookup` numa janela por cima de outra tela.
    - **[OBRIGATÓRIO] Checklist de Cobertura de Propriedades:** Antes de finalizar o JSX de `index.tsx`, compare a lista de propriedades da interface `I[Nome]Form` com o formulário e garanta que TODAS as propriedades editáveis (como `ativo`/`situacao`, flags, observações) tenham componentes de entrada (TextField, Switch, Checkbox, Select) correspondentes na tela. Omitir campos do DTO na UI é proibido pela Regra 3 do AGENTS.md.
 6. **[OBRIGATÓRIO] Crie os Testes Unitários de Schema Zod (`schema.test.ts`):**
    - Crie `src/Versatus.Frontend/src/pages/[Modulo]/F[Nome]/schema.test.ts`.

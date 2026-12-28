@@ -38,8 +38,8 @@ import { buildApiEndpoint, getApiHeaders } from '../../../config/api';
 import { CadastroBasePage } from '../../../components/crud/CadastroBasePage';
 import type { CadastroModalMode } from '../../../types/cadastro';
 import { CaixaBancoCadastroConfig } from './CaixaBancoCadastroConfig';
-import { LookupField } from './LookupField';
-import type { IItemLookup } from './LookupField';
+import { Lookup } from '../../../components/common/Lookup';
+import type { IItemLookup } from '../../../components/common/Lookup';
 import { caixaBancoSchema, MSG } from './schema';
 import { CONTA_TIPO, TIPO_CONTA_BANCARIA, TIPO_CONTA_CAIXA } from './types';
 import type { ICaixaBancoForm } from './types';
@@ -459,7 +459,7 @@ export const CaixaBancoFormView: React.FC<ICaixaBancoFormViewProps> = ({ mode, r
             </Typography>
             {!somenteLeitura && (
               <Box sx={{ maxWidth: 420, mb: 2 }}>
-                <LookupField
+                <Lookup tipo="usuario"
                   key={chaveNovoUsuario}
                   label="Adicionar usuário"
                   endpoint={LOOKUP.usuarios}
@@ -484,7 +484,7 @@ export const CaixaBancoFormView: React.FC<ICaixaBancoFormViewProps> = ({ mode, r
                     <TableRow key={u.idUsuario}>
                       <TableCell>
                         {/* Linha já salva não troca de usuário (VAL-E3-12): só exibe. */}
-                        <LookupField label="" endpoint={LOOKUP.usuarios} value={u.idUsuario} onChange={() => undefined} disabled />
+                        <Lookup tipo="usuario" label="" endpoint={LOOKUP.usuarios} value={u.idUsuario} onChange={() => undefined} disabled />
                         {errors.usuarios?.[i]?.idUsuario && (
                           <FormHelperText error>{errors.usuarios[i]?.idUsuario?.message}</FormHelperText>
                         )}
@@ -520,7 +520,7 @@ export const CaixaBancoFormView: React.FC<ICaixaBancoFormViewProps> = ({ mode, r
             <Grid container spacing={2}>
               {/* UI-08 — dados da conta só editáveis em Conta corrente. */}
               <Grid size={{ xs: 12, sm: 6 }}>
-                <LookupField
+                <Lookup tipo="agencia"
                   label="Agência"
                   endpoint={LOOKUP.agencias}
                   value={watch('contaBancaria.idAgencia')}
@@ -606,7 +606,7 @@ export const CaixaBancoFormView: React.FC<ICaixaBancoFormViewProps> = ({ mode, r
               {/* UI-11/12 — Conta vinculada só em Investimento; só lista Conta corrente. */}
               {ehInvestimento && (
                 <Grid size={{ xs: 12, sm: 6 }}>
-                  <LookupField
+                  <Lookup tipo="contaCorrente"
                     label="Conta vinculada"
                     endpoint={LOOKUP.contasCorrentes}
                     value={watch('contaBancaria.idContaBancariaVinculada')}
@@ -687,7 +687,7 @@ export const CaixaBancoFormView: React.FC<ICaixaBancoFormViewProps> = ({ mode, r
                     label="Enviar SPED (Bloco 1601)"
                   />
                   <Box sx={{ mt: 1, maxWidth: 520 }}>
-                    <LookupField
+                    <Lookup tipo="instituicaoFinanceira"
                       label="Instituição financeira fiscal"
                       endpoint={LOOKUP.instituicoes}
                       value={watch('contaBancaria.idInstituicaoFinanceira')}
@@ -722,7 +722,7 @@ export const CaixaBancoFormView: React.FC<ICaixaBancoFormViewProps> = ({ mode, r
           // UI-15 — Aba Contábil (só com HabilitaProcessoContabilizacao); plano contábil analítico.
           <Paper variant="outlined" sx={{ p: 3 }}>
             <Box sx={{ maxWidth: 520 }}>
-              <LookupField
+              <Lookup tipo="planoContabil"
                 label="Plano contábil"
                 endpoint={LOOKUP.planosContabeis}
                 value={watch('idPlanoContabil')}

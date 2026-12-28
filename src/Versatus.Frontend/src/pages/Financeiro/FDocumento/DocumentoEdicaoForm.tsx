@@ -32,8 +32,8 @@ import { buildApiEndpoint, getApiHeaders } from '../../../config/api';
 import { useCurrentTabId, useTabs } from '../../../context/TabsContext';
 import { useEnumOptions } from '../../../hooks/useEnums';
 import type { CadastroModalMode } from '../../../types/cadastro';
-import { LookupField } from '../FCaixaBanco/LookupField';
-import type { IItemLookup } from '../FCaixaBanco/LookupField';
+import { Lookup } from '../../../components/common/Lookup';
+import type { IItemLookup } from '../../../components/common/Lookup';
 import { LOOKUP, useFormasCobranca } from './descricoes';
 import { buscarEntidades, porId } from './buscas';
 import {
@@ -379,7 +379,7 @@ export const DocumentoEdicaoForm: React.FC<IDocumentoEdicaoFormProps> = ({ mode,
               </Grid>
               <Grid size={{ xs: 12, sm: 8 }}>
                 {/* UI-D02 — operação filtrada pela ação; trocar aplica os padrões da operação. */}
-                <LookupField
+                <Lookup tipo="operacao"
                   label="Operação"
                   endpoint={`${LOOKUP.operacoes}?${extraAcao}`}
                   value={doc.idOperacao || null}
@@ -392,7 +392,7 @@ export const DocumentoEdicaoForm: React.FC<IDocumentoEdicaoFormProps> = ({ mode,
               </Grid>
               <Grid size={{ xs: 12, sm: 8 }}>
                 {/* UI-D03 — entidade conforme a ação; trocar aplica condição, itens e comissionado padrão. */}
-                <LookupField
+                <Lookup tipo={acaoAtual === PAGAR_RECEBER.MovimentoCartao ? 'instituicaoFinanceira' : 'entidade'}
                   label="Entidade"
                   endpoint={`entidade:${acaoAtual}`}
                   buscar={buscarEntidades(acaoAtual)}
@@ -415,7 +415,7 @@ export const DocumentoEdicaoForm: React.FC<IDocumentoEdicaoFormProps> = ({ mode,
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 5 }}>
-                <LookupField
+                <Lookup tipo="tipoDocumento"
                   label="Tipo"
                   endpoint={`${LOOKUP.tiposDocumento}?${extraAcao}`}
                   value={doc.idTipoDocumento || null}
@@ -480,7 +480,7 @@ export const DocumentoEdicaoForm: React.FC<IDocumentoEdicaoFormProps> = ({ mode,
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
-                <LookupField
+                <Lookup tipo="indiceEconomico"
                   label="Índice econômico"
                   endpoint={LOOKUP.indices}
                   value={doc.idIndiceEconomico || null}
@@ -612,7 +612,7 @@ const AbaParcelaEdicao: React.FC<{
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6 }}>
           {/* OP-E1-08 — a condição gera as parcelas (UI-D08: confirma a perda do boleto). */}
-          <LookupField
+          <Lookup tipo="condicaoPagamento"
             label="Condição de pagamento"
             endpoint="condicao-pagamento"
             buscar={buscarCondicoes}
@@ -624,7 +624,7 @@ const AbaParcelaEdicao: React.FC<{
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 3 }}>
-          <LookupField
+          <Lookup tipo="portador"
             label="Portador"
             endpoint={LOOKUP.portadores}
             value={doc.idPortador || null}
@@ -731,7 +731,7 @@ const AbaTributoEdicao: React.FC<{
           <TableRow key={t.idTributo}>
             <TableCell sx={{ minWidth: 220 }}>
               {/* VAL-E4-15 — o tributo não muda depois de salvo (troca = remover e incluir). */}
-              <LookupField label="Tributo" endpoint={LOOKUP.tributos} value={t.idTributo} disabled onChange={() => undefined} />
+              <Lookup tipo="tributo" label="Tributo" endpoint={LOOKUP.tributos} value={t.idTributo} disabled onChange={() => undefined} />
             </TableCell>
             <TableCell>{t.baseCalculo}</TableCell>
             <TableCell sx={{ minWidth: 120 }}>
@@ -764,7 +764,7 @@ const AbaTributoEdicao: React.FC<{
       </Grade>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', maxWidth: 520 }}>
         <Box sx={{ flex: 1 }}>
-          <LookupField label="Incluir tributo" endpoint={LOOKUP.tributos} value={novo} onChange={(id) => setNovo(id)} />
+          <Lookup tipo="tributo" label="Incluir tributo" endpoint={LOOKUP.tributos} value={novo} onChange={(id) => setNovo(id)} />
         </Box>
         <Button
           variant="outlined"
@@ -810,7 +810,7 @@ const AbaItemEdicao: React.FC<{
         {doc.itensFinanceiros.map((item, i) => (
           <TableRow key={item.idItemFinanceiro}>
             <TableCell sx={{ minWidth: 220 }}>
-              <LookupField label="Item" endpoint={LOOKUP.itensFinanceiros} value={item.idItemFinanceiro} disabled onChange={() => undefined} />
+              <Lookup tipo="itemFinanceiro" label="Item" endpoint={LOOKUP.itensFinanceiros} value={item.idItemFinanceiro} disabled onChange={() => undefined} />
             </TableCell>
             <TableCell>{aplicarRotulos[item.idAplicar] ?? item.idAplicar}</TableCell>
             <TableCell>{aplicacaoRotulos[item.idAplicacao] ?? item.idAplicacao}</TableCell>
@@ -843,7 +843,7 @@ const AbaItemEdicao: React.FC<{
       </Grade>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', maxWidth: 520 }}>
         <Box sx={{ flex: 1 }}>
-          <LookupField label="Incluir item financeiro" endpoint={LOOKUP.itensFinanceiros} value={novo} onChange={(id) => setNovo(id)} />
+          <Lookup tipo="itemFinanceiro" label="Incluir item financeiro" endpoint={LOOKUP.itensFinanceiros} value={novo} onChange={(id) => setNovo(id)} />
         </Box>
         <Button
           variant="outlined"
@@ -878,7 +878,7 @@ const AbaComissionadoEdicao: React.FC<{
           <TableRow key={c.idComissionado}>
             <TableCell sx={{ minWidth: 240 }}>
               {/* VAL-E4-21 — o comissionado não muda depois de salvo. */}
-              <LookupField label="Comissionado" endpoint={LOOKUP.comissionados} value={c.idComissionado} disabled onChange={() => undefined} />
+              <Lookup tipo="comissionado" label="Comissionado" endpoint={LOOKUP.comissionados} value={c.idComissionado} disabled onChange={() => undefined} />
             </TableCell>
             <TableCell sx={{ minWidth: 120 }}>
               <CampoNumero
@@ -905,7 +905,7 @@ const AbaComissionadoEdicao: React.FC<{
       </Grade>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', maxWidth: 520 }}>
         <Box sx={{ flex: 1 }}>
-          <LookupField label="Incluir comissionado" endpoint={LOOKUP.comissionados} value={novo} onChange={(id) => setNovo(id)} />
+          <Lookup tipo="comissionado" label="Incluir comissionado" endpoint={LOOKUP.comissionados} value={novo} onChange={(id) => setNovo(id)} />
         </Box>
         <Button
           variant="outlined"
@@ -932,7 +932,7 @@ const AbaCartaoEdicao: React.FC<{
   return (
     <Grid container spacing={2}>
       <Grid size={{ xs: 12, sm: 6 }}>
-        <LookupField
+        <Lookup tipo="bandeira"
           label="Bandeira"
           endpoint={LOOKUP.bandeiras}
           value={cartao.idBandeiraCartao || null}

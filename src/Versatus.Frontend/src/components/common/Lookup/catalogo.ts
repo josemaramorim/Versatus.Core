@@ -1,0 +1,149 @@
+import { buildApiEndpoint, getApiHeaders } from '../../../config/api';
+import type { BuscaLookup, ICadastroLookup, IEntradaLookup, IItemLookup } from './tipos';
+
+// Catálogo das FKs — docs/spec_componente_lookup.md §3 (Regra 20). Uma linha por tipo: a busca padrão e, quando a FK
+// tem cadastro no sistema novo, a tela que o botão Info abre. FK sem cadastro: `pendencia` (lista PX/RV do tasks.md).
+
+const LK = '/api/financeiro/lookups';
+
+/** Busca por id exato (`GET {rota}/{id}`): resolve a descrição do valor carregado. */
+const porId = async (rota: string, texto: string, campoId: string, campoDescricao: string): Promise<IItemLookup[]> => {
+  if (!/^\d+$/.test(texto.trim())) return [];
+  const r = await fetch(buildApiEndpoint(`${rota}/${texto.trim()}`), { headers: getApiHeaders() }).catch(() => null);
+  if (!r?.ok) return [];
+  const item = await r.json();
+  return item?.[campoId] ? [{ id: item[campoId], descricao: item[campoDescricao] ?? `#${item[campoId]}` }] : [];
+};
+
+/** Busca pela listagem paginada do cadastro + por id exato (o texto pode ser o código). */
+export const buscaPaginada =
+  (rota: string, campoId: string, campoDescricao: string, extra: Record<string, string> = {}, parametro = 'search'): BuscaLookup =>
+  async (texto) => {
+    const params = new URLSearchParams({ page: '1', limit: '20', ...extra, [parametro]: texto });
+    const [r, exato] = await Promise.all([
+      fetch(buildApiEndpoint(`${rota}/paginado?${params.toString()}`), { headers: getApiHeaders() }).catch(() => null),
+      porId(rota, texto, campoId, campoDescricao),
+    ]);
+    const dados = r?.ok ? await r.json() : null;
+    const lista: IItemLookup[] = (dados?.items ?? []).map((x: any) => ({ id: x[campoId], descricao: x[campoDescricao] }));
+    return [...exato, ...lista.filter((x) => !exato.some((e) => e.id === x.id))];
+  };
+
+/** Lista inteira de uma rota (sem busca no servidor), filtrada pelo texto no cliente. */
+export const buscaEmLista =
+  (rota: string, campoId: string, campoDescricao: string): BuscaLookup =>
+  async (texto) => {
+    const r = await fetch(buildApiEndpoint(rota), { headers: getApiHeaders() }).catch(() => null);
+    const dados: any[] = r?.ok ? await r.json() : [];
+    const t = texto.trim().toLowerCase();
+    return dados
+      .map((x) => ({ id: x[campoId], descricao: String(x[campoDescricao] ?? '') }))
+      .filter((x) => !t || String(x.id) === t || x.descricao.toLowerCase().includes(t));
+  };
+
+const CADASTRO_CAIXA_BANCO: ICadastroLookup = {
+  rota: '/financeiro/caixabanco',
+  carregar: async () => {
+    const [c, f] = await Promise.all([
+      import('../../../pages/Financeiro/FCaixaBanco/CaixaBancoCadastroConfig'),
+      import('../../../pages/Financeiro/FCaixaBanco'),
+    ]);
+    return { config: new c.CaixaBancoCadastroConfig(), Form: f.CaixaBancoFormView };
+  },
+};
+
+export const CATALOGO_LOOKUP = {
+  // ── Com cadastro no sistema novo (botão Info) ──
+  tipoDocumento: {
+    busca: `${LK}/tipos-documento`,
+    cadastro: {
+      rota: '/acesso-global/tipodocumento',
+      carregar: async () => {
+        const [c, f] = await Promise.all([
+          import('../../../pages/AcessoGlobal/FTipoDocumento/TipoDocumentoCadastroConfig'),
+          import('../../../pages/AcessoGlobal/FTipoDocumento/TipoDocumentoForm'),
+        ]);
+        return { config: new c.TipoDocumentoCadastroConfig(), Form: f.TipoDocumentoForm };
+      },
+    },
+  },
+  indiceEconomico: {
+    busca: `${LK}/indices-economicos`,
+    cadastro: {
+      rota: '/acesso-global/indiceeconomico',
+      carregar: async () => {
+        const [c, f] = await Promise.all([
+          import('../../../pages/AcessoGlobal/FIndiceEconomico/IndiceEconomicoCadastroConfig'),
+          import('../../../pages/AcessoGlobal/FIndiceEconomico/IndiceEconomicoForm'),
+        ]);
+        return { config: new c.IndiceEconomicoCadastroConfig(), Form: f.IndiceEconomicoForm };
+      },
+    },
+  },
+  historicoPadrao: {
+    busca: buscaPaginada('/api/HistoricoPadrao', 'idHistoricoPadrao', 'descricao'),
+    cadastro: {
+      rota: '/acesso-global/historicopadrao',
+      carregar: async () => {
+        const [c, f] = await Promise.all([
+          import('../../../pages/AcessoGlobal/FHistoricoPadrao/HistoricoPadraoCadastroConfig'),
+          import('../../../pages/AcessoGlobal/FHistoricoPadrao/HistoricoPadraoForm'),
+        ]);
+        return { config: new c.HistoricoPadraoCadastroConfig(), Form: f.HistoricoPadraoForm };
+      },
+    },
+  },
+  condicaoPagamento: {
+    busca: buscaPaginada('/api/CondicaoPagamento', 'idCondicaoPagamento', 'descricao'),
+    cadastro: {
+      rota: '/acesso-global/condicao-pagamento',
+      carregar: async () => {
+        const [c, f] = await Promise.all([
+          import('../../../pages/AcessoGlobal/FCondicaoPagamento/CondicaoPagamentoCadastroConfig'),
+          import('../../../pages/AcessoGlobal/FCondicaoPagamento'),
+        ]);
+        return { config: new c.CondicaoPagamentoCadastroConfig(), Form: f.CondicaoPagamentoFormView };
+      },
+    },
+  },
+  caixaBanco: {
+    busca: buscaPaginada('/api/financeiro/caixa-banco', 'idCaixaBanco', 'descricao', {}, 'texto'),
+    cadastro: CADASTRO_CAIXA_BANCO,
+  },
+  /** Conta bancária vinculada: é um caixa/banco (IDFINCAIXABANCO). */
+  contaCorrente: { busca: `${LK}/contas-correntes`, cadastro: CADASTRO_CAIXA_BANCO },
+  entidade: {
+    busca: buscaPaginada('/api/Entidade', 'idEntidade', 'nome'),
+    cadastro: {
+      rota: '/acesso-global/entidade',
+      carregar: async () => {
+        const [c, f] = await Promise.all([
+          import('../../../pages/AcessoGlobal/FEntidade/EntidadeCadastroConfig'),
+          import('../../../pages/AcessoGlobal/FEntidade'),
+        ]);
+        return { config: new c.EntidadeCadastroConfig(), Form: f.EntidadeFormView };
+      },
+    },
+  },
+
+  // ── Sem cadastro no sistema novo (sem botão Info) ──
+  operacao: { busca: `${LK}/operacoes`, pendencia: 'PX-03' },
+  formaPagamento: { busca: buscaEmLista('/api/financeiro/formas-pagamento', 'idForma', 'nome'), pendencia: 'PX-04' },
+  bandeira: { busca: `${LK}/bandeiras-cartao`, pendencia: 'PX-07' },
+  usuario: { busca: `${LK}/usuarios`, pendencia: 'PX-10' },
+  tributo: { busca: `${LK}/tributos`, pendencia: 'PX-13' },
+  planoContabil: { busca: `${LK}/planos-contabeis`, pendencia: 'PX-14' },
+  portador: { busca: `${LK}/portadores`, pendencia: 'PX-17' },
+  formaCobranca: { busca: buscaEmLista('/api/condicaopagamento/formas-cobranca', 'idFormaCobranca', 'descricao'), pendencia: 'PX-18' },
+  grupoCondicao: {
+    busca: buscaEmLista('/api/condicaopagamento/grupos', 'idGrupoCondicaoPagamento', 'descricao'),
+    pendencia: 'PX-19',
+  },
+  itemFinanceiro: { busca: `${LK}/itens-financeiros`, pendencia: 'E5-T09b0c' },
+  /** Papéis da entidade (tabelas próprias): o cadastro é o da Entidade, com o papel — F1b (RV-29). */
+  agencia: { busca: `${LK}/agencias`, pendencia: 'RV-29' },
+  instituicaoFinanceira: { busca: `${LK}/instituicoes-financeiras`, pendencia: 'RV-29' },
+  comissionado: { busca: `${LK}/comissionados`, pendencia: 'RV-29' },
+} satisfies Record<string, IEntradaLookup>;
+
+export type TipoLookup = keyof typeof CATALOGO_LOOKUP;
