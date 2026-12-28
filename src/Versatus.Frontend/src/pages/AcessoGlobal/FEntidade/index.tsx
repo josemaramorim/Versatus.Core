@@ -31,30 +31,22 @@ import { entidadeSchema } from './schema';
 
 import { DadosGeraisTab } from './tabs/DadosGeraisTab';
 import { InfoGeraisTab } from './tabs/InfoGeraisTab';
-import { ClienteTab } from './tabs/ClienteTab';
-import { FornecedorTab } from './tabs/FornecedorTab';
-import { FuncionarioTab } from './tabs/FuncionarioTab';
-import { TransportadoraTab } from './tabs/TransportadoraTab';
-import { FilialTab } from './tabs/FilialTab';
-import { ObraTab } from './tabs/ObraTab';
-import { 
-  ContadorTab, 
-  RepresentanteTab, 
-  ComissionadoTab, 
-  AgenciaTab, 
-  FinanceiraTab, 
-  OutroTab, 
-  ProspectoTab, 
-  AlunoTab, 
-  ProfessorTab, 
-  IntermediadorTab 
-} from './tabs/CommonRolesTab';
+import { PapelEmMigracao } from './tabs/PapelEmMigracao';
 
 export interface IEntidadeFormViewProps {
   mode: CadastroModalMode;
   record: IEntidadeForm;
   onSave: (data: IEntidadeForm) => void;
 }
+
+
+/** Rótulo de cada papel, igual ao da aba (renderRoleTabs). */
+const NOME_PAPEL: Record<string, string> = {
+  cliente: 'Cliente', fornecedor: 'Fornecedor', funcionario: 'Funcionário', transportadora: 'Transportadora',
+  filial: 'Filial', representante: 'Representante', contador: 'Contador', comissionado: 'Comissionado',
+  agencia: 'Agência', financeira: 'Inst. Financeira', obra: 'Obra', outro: 'Outro', prospecto: 'Prospecto',
+  aluno: 'Aluno', professor: 'Professor', intermediador: 'Intermediador',
+};
 
 export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
   mode,
@@ -89,11 +81,6 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
 
   const [activeMainTab, setActiveMainTab] = useState(0);
   const [activeInfoTab, setActiveInfoTab] = useState(0);
-  const [activeClienteTab, setActiveClienteTab] = useState(0);
-  const [activeFornecedorTab, setActiveFornecedorTab] = useState(0);
-  const [activeFuncionarioTab, setActiveFuncionarioTab] = useState(0);
-  const [activeFilialTab, setActiveFilialTab] = useState(0);
-  const [activeObraTab, setActiveObraTab] = useState(0);
 
   const isBrowse = mode === 'delete' || mode === 'view';
 
@@ -524,8 +511,7 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
                 p: 1.5, 
                 border: '1px solid', 
                 borderColor: (errors.isCliente && !watch('isCliente')) ? 'error.main' : 'divider', 
-                borderRadius: 1.5, 
-                bgcolor: 'background.default' 
+                borderRadius: 1.5
               }}>
                 <Typography variant="caption" sx={{ display: 'block', mb: 1, color: (errors.isCliente && !watch('isCliente')) ? 'error.main' : 'text.secondary', fontWeight: 600 }}>
                   Papéis Corporativos
@@ -609,94 +595,9 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
           )}
 
           {/* -------------------- ABAS DINÂMICAS DE PAPÉIS -------------------- */}
-          {getRoleTabContent(activeMainTab) === 'cliente' && (
-            <ClienteTab
-              isBrowse={isBrowse}
-              activeClienteTab={activeClienteTab}
-              setActiveClienteTab={setActiveClienteTab}
-            />
-          )}
-
-          {getRoleTabContent(activeMainTab) === 'fornecedor' && (
-            <FornecedorTab
-              isBrowse={isBrowse}
-              activeFornecedorTab={activeFornecedorTab}
-              setActiveFornecedorTab={setActiveFornecedorTab}
-            />
-          )}
-
-          {getRoleTabContent(activeMainTab) === 'funcionario' && (
-            <FuncionarioTab
-              isBrowse={isBrowse}
-              activeFuncionarioTab={activeFuncionarioTab}
-              setActiveFuncionarioTab={setActiveFuncionarioTab}
-            />
-          )}
-
-          {getRoleTabContent(activeMainTab) === 'transportadora' && (
-            <TransportadoraTab
-              isBrowse={isBrowse}
-            />
-          )}
-
-          {getRoleTabContent(activeMainTab) === 'filial' && (
-            <FilialTab
-              isBrowse={isBrowse}
-              activeFilialTab={activeFilialTab}
-              setActiveFilialTab={setActiveFilialTab}
-            />
-          )}
-
-          {getRoleTabContent(activeMainTab) === 'obra' && (
-            <ObraTab
-              isBrowse={isBrowse}
-              activeObraTab={activeObraTab}
-              setActiveObraTab={setActiveObraTab}
-            />
-          )}
-
-          {getRoleTabContent(activeMainTab) === 'contador' && (
-            <ContadorTab isBrowse={isBrowse} />
-          )}
-
-          {getRoleTabContent(activeMainTab) === 'representante' && (
-            <RepresentanteTab
-              isBrowse={isBrowse}
-            />
-          )}
-
-          {getRoleTabContent(activeMainTab) === 'comissionado' && (
-            <ComissionadoTab isBrowse={isBrowse} />
-          )}
-
-          {getRoleTabContent(activeMainTab) === 'agencia' && (
-            <AgenciaTab isBrowse={isBrowse} />
-          )}
-
-          {getRoleTabContent(activeMainTab) === 'financeira' && (
-            <FinanceiraTab isBrowse={isBrowse} />
-          )}
-
-          {getRoleTabContent(activeMainTab) === 'outro' && (
-            <OutroTab isBrowse={isBrowse} />
-          )}
-
-          {getRoleTabContent(activeMainTab) === 'prospecto' && (
-            <ProspectoTab isBrowse={isBrowse} />
-          )}
-
-          {getRoleTabContent(activeMainTab) === 'aluno' && (
-            <AlunoTab isBrowse={isBrowse} />
-          )}
-
-          {getRoleTabContent(activeMainTab) === 'professor' && (
-            <ProfessorTab
-              isBrowse={isBrowse}
-            />
-          )}
-
-          {getRoleTabContent(activeMainTab) === 'intermediador' && (
-            <IntermediadorTab isBrowse={isBrowse} />
+          {/* spec_fentidade_lookup EL-02: o backend dos papéis ainda não foi migrado. */}
+          {getRoleTabContent(activeMainTab) !== '' && (
+            <PapelEmMigracao papel={NOME_PAPEL[getRoleTabContent(activeMainTab)] ?? getRoleTabContent(activeMainTab)} />
           )}
         </Box>
       </form>

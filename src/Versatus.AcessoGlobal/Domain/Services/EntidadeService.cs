@@ -766,108 +766,56 @@ public class EntidadeService : IEntidadeService
         };
     }
 
-    private async Task ProcessarPapeisAsync(int id, SalvarEntidadeDto dto, bool isNew, CancellationToken cancellationToken)
+    /// <summary>
+    /// Sincroniza as linhas de papel (GLOCLIENTE, GLOFORNECEDOR, GLOFUNCIONARIO, GLOTRANSPORTADORA)
+    /// com os indicadores da entidade. Papel marcado e inexistente: cria. Papel desmarcado e
+    /// existente: exclui. Papel marcado e já existente: não regrava — a tela da entidade não
+    /// envia os dados do papel, e regravar zerava a linha (spec_fentidade_lookup EL-01).
+    /// </summary>
+    internal async Task ProcessarPapeisAsync(int id, SalvarEntidadeDto dto, bool isNew, CancellationToken cancellationToken)
     {
-        var clienteService = _serviceProvider.GetRequiredService<IClienteService>();
-        var clienteRepo = _serviceProvider.GetRequiredService<IClienteRepository>();
-        var clienteExistente = await clienteRepo.GetByIdAsync(id, cancellationToken);
+        await SincronizarPapelAsync<IClienteRepository, IClienteService, Cliente>(
+            dto.IsCliente, id,
+            (r, ct) => r.GetByIdAsync(id, ct),
+            (s, ct) => s.CriarAsync(new CriarClienteDto { IdEntidade = id, Ativo = true, LimiteCredito = 0 }, ct),
+            (s, ct) => s.ExcluirAsync(id, ct),
+            cancellationToken);
 
-        if (dto.IsCliente)
-        {
-            var clienteDto = new CriarClienteDto
-            {
-                IdEntidade = id,
-                Ativo = true,
-                LimiteCredito = 0
-            };
-            if (clienteExistente == null)
-            {
-                await clienteService.CriarAsync(clienteDto, cancellationToken);
-            }
-            else
-            {
-                await clienteService.AtualizarAsync(id, clienteDto, cancellationToken);
-            }
-        }
-        else if (clienteExistente != null)
-        {
-            await clienteService.ExcluirAsync(id, cancellationToken);
-        }
+        await SincronizarPapelAsync<IFornecedorRepository, IFornecedorService, Fornecedor>(
+            dto.IsFornecedor, id,
+            (r, ct) => r.GetByIdAsync(id, ct),
+            (s, ct) => s.CriarAsync(new CriarFornecedorDto { IdEntidade = id, Ativo = true }, ct),
+            (s, ct) => s.ExcluirAsync(id, ct),
+            cancellationToken);
 
-        var fornecedorService = _serviceProvider.GetRequiredService<IFornecedorService>();
-        var fornecedorRepo = _serviceProvider.GetRequiredService<IFornecedorRepository>();
-        var fornecedorExistente = await fornecedorRepo.GetByIdAsync(id, cancellationToken);
+        await SincronizarPapelAsync<IFuncionarioRepository, IFuncionarioService, Funcionario>(
+            dto.IsFuncionario, id,
+            (r, ct) => r.GetByIdAsync(id, ct),
+            (s, ct) => s.CriarAsync(new CriarFuncionarioDto { IdEntidade = id, Ativo = true }, ct),
+            (s, ct) => s.ExcluirAsync(id, ct),
+            cancellationToken);
 
-        if (dto.IsFornecedor)
-        {
-            var fornecedorDto = new CriarFornecedorDto
-            {
-                IdEntidade = id,
-                Ativo = true
-            };
-            if (fornecedorExistente == null)
-            {
-                await fornecedorService.CriarAsync(fornecedorDto, cancellationToken);
-            }
-            else
-            {
-                await fornecedorService.AtualizarAsync(id, fornecedorDto, cancellationToken);
-            }
-        }
-        else if (fornecedorExistente != null)
-        {
-            await fornecedorService.ExcluirAsync(id, cancellationToken);
-        }
+        await SincronizarPapelAsync<ITransportadoraRepository, ITransportadoraService, Transportadora>(
+            dto.IsTransportadora, id,
+            (r, ct) => r.GetByIdAsync(id, ct),
+            (s, ct) => s.CriarAsync(new CriarTransportadoraDto { IdEntidade = id, Ativo = true }, ct),
+            (s, ct) => s.ExcluirAsync(id, ct),
+            cancellationToken);
+    }
 
-        var funcionarioService = _serviceProvider.GetRequiredService<IFuncionarioService>();
-        var funcionarioRepo = _serviceProvider.GetRequiredService<IFuncionarioRepository>();
-        var funcionarioExistente = await funcionarioRepo.GetByIdAsync(id, cancellationToken);
-
-        if (dto.IsFuncionario)
-        {
-            var funcionarioDto = new CriarFuncionarioDto
-            {
-                IdEntidade = id,
-                Ativo = true
-            };
-            if (funcionarioExistente == null)
-            {
-                await funcionarioService.CriarAsync(funcionarioDto, cancellationToken);
-            }
-            else
-            {
-                await funcionarioService.AtualizarAsync(id, funcionarioDto, cancellationToken);
-            }
-        }
-        else if (funcionarioExistente != null)
-        {
-            await funcionarioService.ExcluirAsync(id, cancellationToken);
-        }
-
-        var transportadoraService = _serviceProvider.GetRequiredService<ITransportadoraService>();
-        var transportadoraRepo = _serviceProvider.GetRequiredService<ITransportadoraRepository>();
-        var transportadoraExistente = await transportadoraRepo.GetByIdAsync(id, cancellationToken);
-
-        if (dto.IsTransportadora)
-        {
-            var transportadoraDto = new CriarTransportadoraDto
-            {
-                IdEntidade = id,
-                Ativo = true
-            };
-            if (transportadoraExistente == null)
-            {
-                await transportadoraService.CriarAsync(transportadoraDto, cancellationToken);
-            }
-            else
-            {
-                await transportadoraService.AtualizarAsync(id, transportadoraDto, cancellationToken);
-            }
-        }
-        else if (transportadoraExistente != null)
-        {
-            await transportadoraService.ExcluirAsync(id, cancellationToken);
-        }
+    private async Task SincronizarPapelAsync<TRepo, TService, TPapel>(
+        bool marcado, int id,
+        Func<TRepo, CancellationToken, Task<TPapel?>> obter,
+        Func<TService, CancellationToken, Task> criar,
+        Func<TService, CancellationToken, Task> excluir,
+        CancellationToken cancellationToken)
+        where TRepo : notnull where TService : notnull where TPapel : class
+    {
+        var existente = await obter(_serviceProvider.GetRequiredService<TRepo>(), cancellationToken);
+        if (marcado && existente == null)
+            await criar(_serviceProvider.GetRequiredService<TService>(), cancellationToken);
+        else if (!marcado && existente != null)
+            await excluir(_serviceProvider.GetRequiredService<TService>(), cancellationToken);
     }
 }
 
