@@ -546,13 +546,8 @@ public class EntidadeService : IEntidadeService
             if (entidade.PessoaFisica != null) entidade.PessoaFisica.IdEntidade = entidade.IdEntidade;
             if (entidade.PessoaJuridica != null) entidade.PessoaJuridica.IdEntidade = entidade.IdEntidade;
 
-            var defaultCidadeId = await _context.Cidades.Select(c => c.IdCidade).FirstOrDefaultAsync(cancellationToken);
-            if (defaultCidadeId == 0) defaultCidadeId = 1;
-
-            var defaultLogradouroId = await _context.TiposLogradouro.Select(t => t.IdTipoLogradouro).FirstOrDefaultAsync(cancellationToken);
-            if (defaultLogradouroId == 0) defaultLogradouroId = 1;
-
-            SincronizarEnderecos(entidade, dto.Enderecos, defaultCidadeId, defaultLogradouroId);
+            // Endereços, telefones, contatos e CNAEs não são gravados por aqui até o RV-38:
+            // os já gravados ficam como estão.
 
             var validation = await ValidarEntidadeAsync(entidade, isNew: true, cancellationToken);
             if (!validation.IsValid)
@@ -647,13 +642,8 @@ public class EntidadeService : IEntidadeService
                 entidade.PessoaFisica = null;
             }
 
-            var defaultCidadeId = await _context.Cidades.Select(c => c.IdCidade).FirstOrDefaultAsync(cancellationToken);
-            if (defaultCidadeId == 0) defaultCidadeId = 1;
-
-            var defaultLogradouroId = await _context.TiposLogradouro.Select(t => t.IdTipoLogradouro).FirstOrDefaultAsync(cancellationToken);
-            if (defaultLogradouroId == 0) defaultLogradouroId = 1;
-
-            SincronizarEnderecos(entidade, dto.Enderecos, defaultCidadeId, defaultLogradouroId);
+            // Endereços, telefones, contatos e CNAEs não são gravados por aqui até o RV-38:
+            // os já gravados ficam como estão.
 
             var validation = await ValidarEntidadeAsync(entidade, isNew: false, cancellationToken);
             if (!validation.IsValid)
@@ -713,63 +703,6 @@ public class EntidadeService : IEntidadeService
             _logger.LogError(ex, "Erro ao excluir entidade {IdEntidade}. Rollback executado.", id);
             throw;
         }
-    }
-
-    private void SincronizarEnderecos(Entidade entidade, List<EnderecoDto>? incomingDtos, int defaultCidadeId, int defaultLogradouroId)
-    {
-        var dbEnderecos = _context.EntidadeEnderecos.Where(ee => ee.IdEntidade == entidade.IdEntidade).ToList();
-        var incomingList = incomingDtos ?? new List<EnderecoDto>();
-
-        var keysToKeep = incomingList.Select(x => x.Id).ToHashSet();
-        var itemsToRemove = dbEnderecos.Where(item => !keysToKeep.Contains(item.IdEntidadeEndereco)).ToList();
-        foreach (var item in itemsToRemove)
-        {
-            _context.EntidadeEnderecos.Remove(item);
-        }
-
-        foreach (var dto in incomingList)
-        {
-            var dbItem = dbEnderecos.FirstOrDefault(item => item.IdEntidadeEndereco == dto.Id && dto.Id > 0);
-            if (dbItem == null)
-            {
-                var novoEnd = new EntidadeEndereco
-                {
-                    IdEntidade = entidade.IdEntidade,
-                    IdCidade = defaultCidadeId,
-                    IdTipoLogradouro = defaultLogradouroId,
-                    Logradouro = dto.Logradouro,
-                    Numero = int.TryParse(dto.Numero, out var num) ? num : null,
-                    Cep = dto.Cep,
-                    Complemento = string.Empty,
-                    Bairro = null,
-                    Ativo = true,
-                    Padrao = false,
-                    TipoEndereco = ParseEnderecoTipo(dto.Tipo)
-                };
-                _context.EntidadeEnderecos.Add(novoEnd);
-            }
-            else
-            {
-                dbItem.Logradouro = dto.Logradouro;
-                dbItem.Numero = int.TryParse(dto.Numero, out var num) ? num : null;
-                dbItem.Cep = dto.Cep;
-                dbItem.TipoEndereco = ParseEnderecoTipo(dto.Tipo);
-                _context.EntidadeEnderecos.Update(dbItem);
-            }
-        }
-    }
-
-    private EnderecoTipo ParseEnderecoTipo(string tipo)
-    {
-        if (string.IsNullOrWhiteSpace(tipo)) return EnderecoTipo.ComercialResidencial;
-        return tipo.ToLower() switch
-        {
-            "comercial" => EnderecoTipo.Comercial,
-            "residencial" => EnderecoTipo.Residencial,
-            "entrega" => EnderecoTipo.Entrega,
-            "cobrança" or "cobranca" => EnderecoTipo.Cobranca,
-            _ => EnderecoTipo.ComercialResidencial
-        };
     }
 
     /// <summary>

@@ -92,17 +92,13 @@ export class EntidadeCadastroConfig extends BaseCadastroConfig<IEntidadeForm> {
       emailCompras: backend.emailCompras || backend.emailCompra || '',
       homePage: backend.homePage || '',
       enderecos: (backend.enderecos || []).map((end: any) => ({
-        id: end.id || end.idEntidadeEndereco,
-        tipo: end.tipo || (end.tipoEndereco === 1 ? 'ComercialResidencial' :
-              end.tipoEndereco === 2 ? 'Comercial' :
-              end.tipoEndereco === 3 ? 'Residencial' :
-              end.tipoEndereco === 4 ? 'Entrega' :
-              end.tipoEndereco === 5 ? 'Cobranca' : 'Outro'),
+        id: end.idEntidadeEndereco,
+        tipo: Number(end.tipoEndereco),
         logradouro: end.logradouro || '',
         numero: String(end.numero || ''),
         bairro: end.bairro?.nome || end.bairro || '',
         cidade: end.cidade?.nome || end.cidade || '',
-        uf: end.cidade?.estado?.sigla || end.uf || '',
+        uf: end.cidade?.siglaEstado || '',
         cep: end.cep || ''
       })),
     } as IEntidadeForm;
@@ -149,13 +145,7 @@ export class EntidadeCadastroConfig extends BaseCadastroConfig<IEntidadeForm> {
       isAluno: form.isAluno || false,
       isProfessor: form.isProfessor || false,
       isIntermediador: form.isIntermediador || false,
-      enderecos: (form.enderecos || []).map((end: any) => ({
-        idEntidadeEndereco: end.id || 0,
-        tipoEndereco: end.tipo === 'ComercialResidencial' ? 1 : end.tipo === 'Comercial' ? 2 : end.tipo === 'Residencial' ? 3 : end.tipo === 'Entrega' ? 4 : 5,
-        logradouro: end.logradouro || '',
-        numero: end.numero || '',
-        cep: end.cep || ''
-      }))
+      // Endereços não são enviados até o RV-38: o servidor não mexe nos endereços gravados.
     };
   }
 

@@ -2,14 +2,16 @@ using Versatus.AcessoGlobal.Domain.Location;
 
 namespace Versatus.AcessoGlobal.Domain.Entities;
 
+/// <summary>
+/// Tipo de endereço (GLOENTIDADEENDERECO.IDTIPOENDERECO, FK para GLOTIPOENUMERADO, pai 9).
+/// Códigos iguais ao enum EnderecoTipo do legado (geral/tipoenumerado.cs) — Regra 19.
+/// </summary>
 public enum EnderecoTipo
 {
-    ComercialResidencial = 1,
-    Comercial = 2,
-    Residencial = 3,
-    Entrega = 4,
-    Cobranca = 5,
-    Outro = 6
+    ComercialResidencial = 10,
+    Cobranca = 11,
+    Entrega = 12,
+    Correspondencia = 327
 }
 
 /// <summary>
