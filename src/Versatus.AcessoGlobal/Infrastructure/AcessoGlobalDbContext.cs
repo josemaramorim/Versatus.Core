@@ -65,6 +65,7 @@ public class AcessoGlobalDbContext : DbContext
     public DbSet<TipoEnumerado> TiposEnumerados => Set<TipoEnumerado>();
     public DbSet<HistoricoPadrao> HistoricosPadrao => Set<HistoricoPadrao>();
     public DbSet<TipoDocumento> TiposDocumento => Set<TipoDocumento>();
+    public DbSet<IndiceEconomico> IndicesEconomicos => Set<IndiceEconomico>();
 
     public DbSet<GloModulo> Modulos => Set<GloModulo>();
     public DbSet<GloMenu> Menus => Set<GloMenu>();

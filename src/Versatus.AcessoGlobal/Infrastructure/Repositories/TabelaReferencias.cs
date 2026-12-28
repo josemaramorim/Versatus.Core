@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
@@ -27,7 +28,11 @@ public sealed class TabelaReferencias : ITabelaReferencias
         _read = read;
     }
 
-    public async Task<bool> EmUsoAsync(string tabela, int id, CancellationToken cancellationToken = default)
+    public Task<bool> EmUsoAsync(string tabela, int id, CancellationToken cancellationToken = default)
+        => EmUsoAsync(tabela, id, [], cancellationToken);
+
+    public async Task<bool> EmUsoAsync(string tabela, int id, IReadOnlyCollection<string> ignorar,
+        CancellationToken cancellationToken = default)
     {
         DbConnection conexao = _read.Database.GetDbConnection();
         bool abriu = conexao.State != System.Data.ConnectionState.Open;
@@ -49,6 +54,9 @@ public sealed class TabelaReferencias : ITabelaReferencias
 
             foreach (var (tabelaFilha, coluna) in colunas)
             {
+                if (ignorar.Contains(tabelaFilha, System.StringComparer.OrdinalIgnoreCase))
+                    continue;
+
                 await using var cmd = conexao.CreateCommand();
                 // Nomes vêm do catálogo do banco; QUOTENAME evita qualquer injeção.
                 cmd.CommandText =

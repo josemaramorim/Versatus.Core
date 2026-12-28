@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -12,4 +13,7 @@ public interface ITabelaReferencias
 {
     /// <param name="tabela">A tabela referenciada (ex.: GLOTIPODOCUMENTO); as FKs são lidas do próprio banco.</param>
     Task<bool> EmUsoAsync(string tabela, int id, CancellationToken cancellationToken = default);
+
+    /// <param name="ignorar">Tabelas filhas que não contam como uso (ex.: os valores do próprio índice econômico, IE-D1).</param>
+    Task<bool> EmUsoAsync(string tabela, int id, IReadOnlyCollection<string> ignorar, CancellationToken cancellationToken = default);
 }
