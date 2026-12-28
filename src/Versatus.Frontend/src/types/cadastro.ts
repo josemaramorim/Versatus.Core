@@ -114,4 +114,9 @@ export abstract class BaseCadastroConfig<T> {
   getConfirmacaoAposErro(_erro: any, _record: T): { pergunta: string; registro: T } | null {
     return null;
   }
+
+  /** Aviso que o servidor devolve com a gravação bem-sucedida (ex.: CpfCnpjObrigatorio = Avisar). */
+  getAvisoAposGravar(_dados: any): string | null {
+    return null;
+  }
 }

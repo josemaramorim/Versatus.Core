@@ -41,6 +41,12 @@ public class Entidade
     public bool IsProfessor { get; set; }
     public bool IsIntermediadorComercial { get; set; }
 
+    /// <summary>
+    /// Aviso do parâmetro CpfCnpjObrigatorio = "Avisar e deixar seguir" (legado: Entidade.MensagemValidacaoCpfCnpj,
+    /// preenchido em EntidadeFisica/EntidadeJuridica.Validate). Não é coluna; a tela mostra depois de gravar.
+    /// </summary>
+    public string? MensagemValidacaoCpfCnpj { get; set; }
+
     public EntidadeTipoPessoa TipoPessoa { get; set; }
     public IndicadorContribuinteICMS ContribuinteICMS { get; set; }
     public StatusCnpjCpf StatusCnpjCpf { get; set; }

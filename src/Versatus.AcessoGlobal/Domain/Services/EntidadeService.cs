@@ -270,8 +270,10 @@ public class EntidadeService : IEntidadeService
         // 3. Validação de Obrigatoriedade (CPFCNPJOBRIGATORIO)
         var paramObrigatorio = await _parametroRepository.GetParametroValorAsync("CPFCNPJOBRIGATORIO", cancellationToken)
             ?? await _parametroRepository.GetParametroValorAsync("CpfCnpjObrigatorio", cancellationToken);
-        var obrigatorioBloquear = paramObrigatorio == "BloquearSalvar";
-        var obrigatorioAvisar = paramObrigatorio == "Avisar";
+        // Valores do enumerado TipoValidacaoCampo (GLOTIPOENUMERADO 1159): NaoValidar, Avisar, BloquearSalvar.
+        var obrigatorioBloquear = string.Equals(paramObrigatorio, "BloquearSalvar", StringComparison.OrdinalIgnoreCase);
+        var obrigatorioAvisar = string.Equals(paramObrigatorio, "Avisar", StringComparison.OrdinalIgnoreCase);
+        entidade.MensagemValidacaoCpfCnpj = null;
 
         var cpfCnpjInformado = false;
         string? cpf = null;
@@ -300,7 +302,10 @@ public class EntidadeService : IEntidadeService
             }
             else if (obrigatorioAvisar)
             {
-                _logger.LogWarning("AVISO: Para a entidade é aconselhável preenchimento do {Campo}.", sCampo);
+                // Legado GlobalUtil.ValidarCpfCnpjObrigatorio: grava e devolve o aviso para a tela.
+                var rotuloTipo = sCampo == "CNPJ" ? "Juridica" : "Fisica"; // GLOTIPOENUMERADO 3 / 2
+                entidade.MensagemValidacaoCpfCnpj =
+                    $"Para a entidade do tipo '{rotuloTipo}' é aconselhável preenchimento do {sCampo}.";
             }
             return errors.Count > 0 ? ValidationResult.Fail(errors.ToArray()) : ValidationResult.Ok();
         }
@@ -308,7 +313,8 @@ public class EntidadeService : IEntidadeService
         // 4. Validação Matemática de Dígitos (ACEITACNPJCPFINVALIDO)
         var paramAceitaInvalido = await _parametroRepository.GetParametroValorAsync("ACEITACNPJCPFINVALIDO", cancellationToken)
             ?? await _parametroRepository.GetParametroValorAsync("AceitaCnpjCpfInvalido", cancellationToken);
-        var aceitaInvalido = paramAceitaInvalido == "true" || paramAceitaInvalido == "1";
+        // O banco grava "True"/"False" (GLOPARAMETROVALOR.VALOR); a comparação não depende de maiúsculas.
+        var aceitaInvalido = string.Equals(paramAceitaInvalido, "true", StringComparison.OrdinalIgnoreCase) || paramAceitaInvalido == "1";
 
         if (!aceitaInvalido)
         {

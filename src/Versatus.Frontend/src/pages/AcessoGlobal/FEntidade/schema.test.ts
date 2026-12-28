@@ -60,22 +60,16 @@ describe('FEntidade Schema Zod Validation Tests', () => {
     }
   });
 
-  it('deve recusar Pessoa Física com CPF inválido', () => {
-    const data = { ...baseValida, tipoPessoa: 2, cpf: '12345678900', cnpj: '' };
-    const res = entidadeSchema.safeParse(data);
-    expect(res.success).toBe(false);
-    if (!res.success) {
-      expect(res.error.issues.some(i => i.message.includes('CPF inválido'))).toBe(true);
-    }
+  // CPF/CNPJ: obrigatoriedade e dígitos são do servidor (parâmetros CpfCnpjObrigatorio e
+  // AceitaCnpjCpfInvalido), como no legado; o schema da tela não decide mais.
+  it('não recusa Pessoa Física sem CPF nem com CPF inválido (o servidor decide pelo parâmetro)', () => {
+    expect(entidadeSchema.safeParse({ ...baseValida, tipoPessoa: 2, cpf: '', cnpj: '' }).success).toBe(true);
+    expect(entidadeSchema.safeParse({ ...baseValida, tipoPessoa: 2, cpf: '12345678900', cnpj: '' }).success).toBe(true);
   });
 
-  it('deve recusar Pessoa Jurídica com CNPJ inválido', () => {
-    const data = { ...baseValida, tipoPessoa: 3, cnpj: '11111111111111' };
-    const res = entidadeSchema.safeParse(data);
-    expect(res.success).toBe(false);
-    if (!res.success) {
-      expect(res.error.issues.some(i => i.message.includes('CNPJ inválido'))).toBe(true);
-    }
+  it('não recusa Pessoa Jurídica sem CNPJ nem com CNPJ inválido (o servidor decide pelo parâmetro)', () => {
+    expect(entidadeSchema.safeParse({ ...baseValida, tipoPessoa: 3, cnpj: '' }).success).toBe(true);
+    expect(entidadeSchema.safeParse({ ...baseValida, tipoPessoa: 3, cnpj: '11111111111111' }).success).toBe(true);
   });
 
   it('deve recusar Filial Pessoa Física sem característica jurídica', () => {

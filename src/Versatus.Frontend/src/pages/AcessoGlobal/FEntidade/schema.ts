@@ -472,39 +472,12 @@ export const entidadeSchema = z.object({
     });
   }
 
-  // 1. Validação Condicional de CPF (se Pessoa Física)
-  if (data.tipoPessoa === 2) {
-    if (!data.cpf) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'CPF é obrigatório para Pessoa Física',
-        path: ['cpf'],
-      });
-    } else if (!isValidCPF(data.cpf)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'CPF inválido',
-        path: ['cpf'],
-      });
-    }
-  }
+  // CPF/CNPJ: obrigatoriedade (parâmetro CpfCnpjObrigatorio) e dígitos (AceitaCnpjCpfInvalido) são
+  // decididos pelo servidor, como no legado (EntidadeFisica/Juridica.Validate). A tela só pergunta ao
+  // sair do campo quando o parâmetro aceita inválido (cpfCnpj.ts).
 
-  // 2. Validação Condicional de CNPJ (se Pessoa Jurídica)
+  // Pessoa Jurídica
   if (data.tipoPessoa === 3) {
-    if (!data.cnpj) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'CNPJ é obrigatório para Pessoa Jurídica',
-        path: ['cnpj'],
-      });
-    } else if (!isValidCNPJ(data.cnpj)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'CNPJ inválido',
-        path: ['cnpj'],
-      });
-    }
-
     if (!data.apelido || data.apelido.trim().length === 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

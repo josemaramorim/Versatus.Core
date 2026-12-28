@@ -13,6 +13,7 @@ export async function persistirCadastro<T>(
   modo: 'insert' | 'edit',
   registro: T,
   confirmar: (pergunta: string) => boolean = (p) => window.confirm(p),
+  avisar: (mensagem: string) => void = (m) => window.alert(m),
 ): Promise<ResultadoGravacao> {
   let processado = config.beforeSave(registro);
   const id = config.getRecordId(processado);
@@ -45,6 +46,9 @@ export async function persistirCadastro<T>(
   }
 
   const dados = await resposta.json().catch(() => null);
+  // Aviso do servidor com a gravação feita (legado: mensagem exibida depois de gravar, sem impedir).
+  const aviso = dados ? config.getAvisoAposGravar(dados) : null;
+  if (aviso) avisar(aviso);
   const idGravado = (dados && config.getRecordId(config.mapBackendToForm(dados))) || id;
   return { ok: true, dados, id: idGravado };
 }

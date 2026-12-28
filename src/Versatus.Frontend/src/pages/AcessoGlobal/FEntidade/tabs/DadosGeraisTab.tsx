@@ -16,9 +16,16 @@ import {
 import { useFormContext, Controller } from 'react-hook-form';
 import type { IEntidadeForm, ITabProps } from '../types';
 import { CPFMask, CNPJMask } from '../../../../components/common/TextMasks';
+import { useParametroBool } from '../../../../hooks/useParametro';
+import { deveLimparCpfCnpj } from '../cpfCnpj';
 
 export const DadosGeraisTab: React.FC<ITabProps> = ({ isBrowse }) => {
-  const { register, control, watch, formState: { errors } } = useFormContext<IEntidadeForm>();
+  const { register, control, watch, setValue, formState: { errors } } = useFormContext<IEntidadeForm>();
+  // Legado VerificaEntidade.EmitirMsgCpfCnpjInvalido: pergunta ao sair do campo só se o parâmetro aceita inválido.
+  const aceitaCpfCnpjInvalido = useParametroBool('ACEITACNPJCPFINVALIDO');
+  const conferirCpfCnpj = (campo: 'cpf' | 'cnpj', valor: string) => {
+    if (deveLimparCpfCnpj(valor, aceitaCpfCnpjInvalido, (p) => window.confirm(p))) setValue(campo, '');
+  };
 
   // Observar em tempo real os campos que controlam visualização condicional
   const tipoPessoa = watch('tipoPessoa');
@@ -37,8 +44,8 @@ export const DadosGeraisTab: React.FC<ITabProps> = ({ isBrowse }) => {
                 render={({ field, fieldState: { error } }) => (
                   <TextField 
                     {...field}
+                    onBlur={() => { field.onBlur(); conferirCpfCnpj('cpf', String(field.value ?? '')); }}
                     fullWidth 
-                    required
                     label="CPF" 
                     disabled={isBrowse} 
                     error={!!error}
@@ -284,8 +291,8 @@ export const DadosGeraisTab: React.FC<ITabProps> = ({ isBrowse }) => {
                 render={({ field, fieldState: { error } }) => (
                   <TextField 
                     {...field}
+                    onBlur={() => { field.onBlur(); conferirCpfCnpj('cnpj', String(field.value ?? '')); }}
                     fullWidth 
-                    required
                     label="CNPJ" 
                     disabled={isBrowse} 
                     error={!!error}
