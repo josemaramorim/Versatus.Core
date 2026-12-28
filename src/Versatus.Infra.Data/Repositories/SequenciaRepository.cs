@@ -22,7 +22,7 @@ namespace Versatus.Infra.Data.Repositories;
 /// O incremento é o <c>UPDATE ... SET Numero = Numero + 1</c> do legado: a trava da linha segura o número até o fim
 /// da transação, então dois usuários não recebem o mesmo número. Valores vão por parâmetro, não por texto.
 /// </summary>
-public class SequenciaRepository : ISequenciaRepository
+public class SequenciaRepository : ISequenciaRepository, ISequencialManutencao
 {
     // SequencialTipo do legado (GLOTIPOENUMERADO): Sistema 230, Empresa 231, Filial 232 — GLOSEQUENCIAL.IDTIPO.
     private const int TipoSistema = 230, TipoEmpresa = 231, TipoFilial = 232;
@@ -44,27 +44,75 @@ public class SequenciaRepository : ISequenciaRepository
         CancellationToken cancellationToken = default)
         => ExecutarAsync(nomeObjeto, tipo, idEmpresa, idFilial, valor, cancellationToken);
 
-    private async Task<int> ExecutarAsync(string nomeObjeto, SequencialTipo tipo, int? idEmpresa, int? idFilial, int? valorManual,
+    private Task<int> ExecutarAsync(string nomeObjeto, SequencialTipo tipo, int? idEmpresa, int? idFilial, int? valorManual,
         CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(nomeObjeto);
+        return NaTransacaoAsync(nomeObjeto,
+            t => SetSequencialAsync(t, nomeObjeto, tipo, idEmpresa, idFilial, valorManual, cancellationToken), cancellationToken);
+    }
 
+    // ---------- ISequencialManutencao (TD-B1, E5-T09b0b: TipoDocumento.UpdateSequencial / RemoverSequencial) ----------
+
+    public Task GarantirAsync(string nomeObjeto, SequencialTipo tipo, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(nomeObjeto);
+        return NaTransacaoAsync(nomeObjeto, async t =>
+        {
+            var conexao = t.Connection ?? throw new InvalidOperationException("A transação do sequencial não tem conexão.");
+            return await GetSequencialPaiAsync(conexao, t, nomeObjeto, tipo, cancellationToken);
+        }, cancellationToken);
+    }
+
+    // ObjectMaster.ExecutarExcluir: remove as listas filhas (GLOSEQUENCIALITEM) antes do pai; a FK é NO ACTION.
+    public Task RemoverAsync(string nomeObjeto, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(nomeObjeto);
+        return NaTransacaoAsync(nomeObjeto, async t =>
+        {
+            var conexao = t.Connection ?? throw new InvalidOperationException("A transação do sequencial não tem conexão.");
+            await ExecutarAsync(conexao, t,
+                "DELETE FROM GLOSEQUENCIALITEM WHERE IDGLOSEQUENCIAL IN (SELECT IDGLOSEQUENCIAL FROM GLOSEQUENCIAL WHERE NOMEOBJETO = @nome)",
+                cancellationToken, [("@nome", nomeObjeto)]);
+            return await ExecutarAsync(conexao, t, "DELETE FROM GLOSEQUENCIAL WHERE NOMEOBJETO = @nome",
+                cancellationToken, [("@nome", nomeObjeto)]);
+        }, cancellationToken);
+    }
+
+    // RetornarSequencialIniciado: o primeiro item do sequencial com NUMERO > 0 (sem a linha, ou sem itens, não iniciado)
+    public Task<bool> IniciadoAsync(string nomeObjeto, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(nomeObjeto);
+        return NaTransacaoAsync(nomeObjeto, async t =>
+        {
+            var conexao = t.Connection ?? throw new InvalidOperationException("A transação do sequencial não tem conexão.");
+            var numero = await EscalarAsync(conexao, t,
+                "SELECT TOP 1 i.NUMERO FROM GLOSEQUENCIALITEM i JOIN GLOSEQUENCIAL s ON s.IDGLOSEQUENCIAL = i.IDGLOSEQUENCIAL " +
+                "WHERE s.NOMEOBJETO = @nome ORDER BY i.IDGLOSEQUENCIALITEM",
+                cancellationToken, [("@nome", nomeObjeto)]);
+            return numero is not null and not DBNull && Convert.ToInt32(numero) > 0;
+        }, cancellationToken);
+    }
+
+    // A transação aberta do chamador (um participante), senão a do contexto do framework, senão uma própria.
+    private async Task<T> NaTransacaoAsync<T>(string nomeObjeto, Func<DbTransaction, Task<T>> acao, CancellationToken cancellationToken)
+    {
         var ativas = _participantes.Select(p => p.TransacaoAtiva).Where(t => t is not null).Distinct().ToList();
         if (ativas.Count > 1)
             throw new InvalidOperationException(
                 $"Sequencial '{nomeObjeto}': há mais de uma transação aberta na requisição; não é possível saber em qual gravar o número.");
 
         if (ativas.Count == 1)
-            return await SetSequencialAsync(ativas[0]!, nomeObjeto, tipo, idEmpresa, idFilial, valorManual, cancellationToken);
+            return await acao(ativas[0]!);
 
         // Sem transação do chamador: o contexto do framework, na transação dele se houver, senão numa própria
         if (_context.Database.CurrentTransaction is { } atual)
-            return await SetSequencialAsync(atual.GetDbTransaction(), nomeObjeto, tipo, idEmpresa, idFilial, valorManual, cancellationToken);
+            return await acao(atual.GetDbTransaction());
 
         await using var propria = await _context.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
-        var numero = await SetSequencialAsync(propria.GetDbTransaction(), nomeObjeto, tipo, idEmpresa, idFilial, valorManual, cancellationToken);
+        var resultado = await acao(propria.GetDbTransaction());
         await propria.CommitAsync(cancellationToken);
-        return numero;
+        return resultado;
     }
 
     private static async Task<int> SetSequencialAsync(DbTransaction transacao, string nomeObjeto, SequencialTipo tipo, int? idEmpresa,

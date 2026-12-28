@@ -90,7 +90,7 @@ public class HistoricoPadraoBancoRealTests
         await using var read = Leitura();
         var idUsuario = await IdUsuarioAsync(context);
         var proximo = await context.HistoricosPadrao.MaxAsync(h => h.IdHistoricoPadrao) + 1000;
-        var service = NovoServico(context, read, idUsuario, proximo, new HistoricoPadraoReferencias(read));
+        var service = NovoServico(context, read, idUsuario, proximo, new HistoricoPadraoReferencias(new TabelaReferencias(read)));
 
         await using var transacao = await context.Database.BeginTransactionAsync();
         var criado = await service.CriarAsync(new SalvarHistoricoPadraoDto("Teste rollback", true, 196, "Debito no caixa {CaixaBanco}"));
@@ -112,7 +112,7 @@ public class HistoricoPadraoBancoRealTests
     public async Task HP_D1_Referencias_ReconheceHistoricoUsadoPorUmaOperacao()
     {
         await using var read = Leitura();
-        var referencias = new HistoricoPadraoReferencias(read);
+        var referencias = new HistoricoPadraoReferencias(new TabelaReferencias(read));
         var usado = await read.Database
             .SqlQueryRaw<int>("SELECT TOP 1 IDGLOHISTORICOPADRAO AS Value FROM GLOOPERACAOCAIXA WHERE IDGLOHISTORICOPADRAO IS NOT NULL")
             .ToListAsync();

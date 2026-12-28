@@ -19,6 +19,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IParametroRepository, ParametroRepository>();
         services.AddScoped<ILocalizacaoRepository, LocalizacaoRepository>();
         services.AddScoped<IOrganizacaoRepository, OrganizacaoRepository>();
+        services.AddScoped<ITabelaReferencias, TabelaReferencias>();
         services.AddScoped<IHistoricoPadraoReferencias, HistoricoPadraoReferencias>();
 
 
@@ -36,6 +37,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IOrganizacaoService, OrganizacaoService>();
         services.AddScoped<ICondicaoPagamentoService, CondicaoPagamentoService>();
         services.AddScoped<IHistoricoPadraoService, HistoricoPadraoService>();
+        services.AddScoped<ITipoDocumentoService, TipoDocumentoService>();
         services.AddScoped<IMenuService, MenuService>();
 
         return services;
