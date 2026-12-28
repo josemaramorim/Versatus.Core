@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { 
   Box, 
   Card, 
@@ -70,6 +70,12 @@ export function CadastroBasePage<T>({
     severity: 'success'
   });
 
+  // As abas ficam montadas (escondidas) no AppShell: o botão escondido do formulário é procurado
+  // só dentro desta tela, nunca com document.getElementById, que acharia o de outra aba aberta.
+  const areaForm = useRef<HTMLDivElement>(null);
+  const clicarNoForm = (id: string) =>
+    areaForm.current?.querySelector<HTMLButtonElement>(`#${id}`)?.click();
+
   const showToast = (message: string, severity: 'success' | 'error') => {
     setToast({ open: true, message, severity });
   };
@@ -137,22 +143,14 @@ export function CadastroBasePage<T>({
         titulo={config.getTitulo()}
         state={cadastroState}
         onAdicionar={onAdicionarClick}
-        onSalvar={() => {
-          const submitBtn = document.getElementById('crud-submit-btn');
-          if (submitBtn) {
-            submitBtn.click();
-          }
-        }}
-        onDesfazer={() => {
-          const resetBtn = document.getElementById('crud-reset-btn');
-          if (resetBtn) {
-            resetBtn.click();
-          }
-        }}
+        onSalvar={() => clicarNoForm('crud-submit-btn')}
+        onDesfazer={() => clicarNoForm('crud-reset-btn')}
         onSair={onModalClose}
         somenteLeitura={config.somenteLeitura()}
       >
-        {renderForm(modalMode, selectedRecord, handleSaveWrapper)}
+        <div ref={areaForm} style={{ display: 'contents' }}>
+          {renderForm(modalMode, selectedRecord, handleSaveWrapper)}
+        </div>
       </BaseCadastro>
     );
   }
