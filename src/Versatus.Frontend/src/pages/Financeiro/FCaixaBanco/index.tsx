@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useParametroBool } from '../../../hooks/useParametro';
 import {
   Alert,
   Box,
@@ -60,22 +61,6 @@ const MSG_SEM_USUARIOS = // FCaixaBanco.cs:3009 (LanguageManager item 1) — UI-
 
 const MSG_VINCULADA_CORRENTE = // FCaixaBanco.cs:2431 — UI-12
   "Para conta vinculada, deve ser informada uma conta bancária do tipo 'Conta corrente'.";
-
-/** Valor booleano de um parâmetro do sistema (GET /api/parametro/{chave}); ausente = false. */
-const useParametroBool = (chave: string): boolean => {
-  const [valor, setValor] = useState(false);
-  useEffect(() => {
-    let ativo = true;
-    fetch(buildApiEndpoint(`/api/parametro/${chave}`), { headers: getApiHeaders() })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => ativo && setValor(String(d?.valor ?? '').toLowerCase() === 'true'))
-      .catch(() => ativo && setValor(false));
-    return () => {
-      ativo = false;
-    };
-  }, [chave]);
-  return valor;
-};
 
 const numeroOuNull = (v: string): number | null => (v.trim() === '' || Number.isNaN(Number(v)) ? null : Number(v));
 

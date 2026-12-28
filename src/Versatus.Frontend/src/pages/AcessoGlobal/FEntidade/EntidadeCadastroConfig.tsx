@@ -159,6 +159,11 @@ export class EntidadeCadastroConfig extends BaseCadastroConfig<IEntidadeForm> {
     };
   }
 
+  // Parâmetro CpfCnpjObrigatorio = "Avisar e deixar seguir": o servidor grava e devolve o aviso do legado.
+  override getAvisoAposGravar(dados: any): string | null {
+    return dados?.mensagemValidacaoCpfCnpj || null;
+  }
+
   getColunas(): IColunaConfig<IEntidadeForm>[] {
     return [
       {

@@ -50,6 +50,7 @@ public class EntidadeMapping : IEntityTypeConfiguration<Entidade>
         builder.Property(e => e.IsAluno).HasColumnName("Aluno").IsRequired();
         builder.Property(e => e.IsProfessor).HasColumnName("Professor").IsRequired();
         builder.Property(e => e.IsIntermediadorComercial).HasColumnName("IntermediadorComercial").IsRequired();
+        builder.Ignore(e => e.MensagemValidacaoCpfCnpj); // aviso, não é coluna
 
         builder.Property(e => e.TipoPessoa).HasColumnName("IdFisicaJuridica").IsRequired();
         builder.Property(e => e.ContribuinteICMS).HasColumnName("IDINDICADORCONTRIBUINTEICMS").IsRequired();
