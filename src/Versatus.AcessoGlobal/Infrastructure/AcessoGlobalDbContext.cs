@@ -63,6 +63,7 @@ public class AcessoGlobalDbContext : DbContext
     public DbSet<Parametro> Parametros => Set<Parametro>();
     public DbSet<ParametroValor> ParametroValores => Set<ParametroValor>();
     public DbSet<TipoEnumerado> TiposEnumerados => Set<TipoEnumerado>();
+    public DbSet<HistoricoPadrao> HistoricosPadrao => Set<HistoricoPadrao>();
 
     public DbSet<GloModulo> Modulos => Set<GloModulo>();
     public DbSet<GloMenu> Menus => Set<GloMenu>();

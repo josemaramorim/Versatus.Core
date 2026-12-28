@@ -61,6 +61,7 @@ public class RealDatabaseSchemaTests
         await context.SeriesDocumento.FirstOrDefaultAsync();
         await context.SeriesDocumentoFilial.FirstOrDefaultAsync();
         await context.Parametros.FirstOrDefaultAsync();
+        await context.HistoricosPadrao.FirstOrDefaultAsync();
         await context.ParametroValores.FirstOrDefaultAsync();
     }
 }

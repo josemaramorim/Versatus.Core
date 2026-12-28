@@ -575,6 +575,9 @@
 - **Escopo e divisão (decisão do usuário, 2026-12-28):** base + abas financeiras. Pela Regra 18, antes da Operação vêm os
   cadastros que ela usa e que faltam. Cada subtarefa tem spec aprovada antes do código, branch e PR próprios:
   - **E5-T09b0a — Histórico padrão** (`GLOHISTORICOPADRAO`, `FHistoricoPadrao`, 398 l; resolve a PX-05) · branch `feat/mod-02-historico-padrao`.
+    **Concluída (2026-12-28):** spec `docs/spec_fhistoricopadrao.md` v1.0 aprovada (HP-B1 catálogo estático, HP-D1 exclusão
+    em uso recusada, HP-D2 frota 878/1438; Regra 19: `IDPROCESSO` como `int?`, lista pelo banco e VAL-HP-04). Backend no
+    AcessoGlobal (`/api/HistoricoPadrao`) e tela `pages/AcessoGlobal/FHistoricoPadrao` (rota `/acesso-global/historicopadrao`).
   - **E5-T09b0b — Tipo de documento** (`GLOTIPODOCUMENTO`, `FTipoDocumento`, 268 l; resolve a PX-02, origem do incidente) · branch `feat/mod-02-tipo-documento`.
   - **E5-T09b0c — Tela do Item financeiro** (`FItemFinanceiro`; o backend é da E5-T04a) · branch `feat/mod-05-e5-frontend-item-financeiro`.
   - **E5-T09b0d — Operação: parte geral, filial e as 9 abas financeiras** (Caixa, Banco, Contas a receber, Contas a pagar,
@@ -899,6 +902,7 @@
 | RV-22 | Segurança: senhas expostas no histórico do repositório (`sa`, ICP/VPS) — trocar | sessões anteriores | ação do usuário | pendente |
 | RV-23 | Testes `BancoReal` com falha intermitente por concorrência (uma vez, na E5-T07a) | E5-T07a | se repetir: rodar esses testes em sequência | observar |
 | RV-24 | Auditoria da Regra 19 nos enums já migrados: conferir cada `enum` do SharedKernel e dos módulos usado em coluna (ex.: `ProcessoOrigem`, que não tem 0, 723 e 1490 do `GLOTIPOENUMERADO` pai 129) contra o legado e o banco, e trocar por `int` + lista do banco onde o banco tiver valores a mais | Regra 19 (2026-12-28) | Tarefa própria logo depois da E5-T09b0a; antes, cada tarefa confere os enums que tocar | pendente |
+| RV-25 | `RealDatabaseSchemaTests` (AcessoGlobal) falha ao ler `Usuarios`: o banco de dev não tem a coluna `GLOUSUARIO.TemaModo` do mapeamento novo; a rodada padrão exclui esse teste | E5-T09b0a (achado) | Quando a coluna for criada no banco (script do tema) ou o mapeamento for revisto | pendente |
 
 ### Telas e regras a refazer quando o rateio chegar (RR)
 
