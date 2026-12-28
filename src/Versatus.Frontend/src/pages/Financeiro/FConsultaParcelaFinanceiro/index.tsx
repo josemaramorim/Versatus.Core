@@ -30,7 +30,8 @@ import {
 import { Eraser, FileSearch, Search } from 'lucide-react';
 import { useEnumOptions } from '../../../hooks/useEnums';
 import { getApiHeaders } from '../../../config/api';
-import { LookupField } from '../FCaixaBanco/LookupField';
+import { PAGAR_RECEBER } from '../FDocumento/types';
+import { Lookup } from '../../../components/common/Lookup';
 import { DocumentoConsulta } from '../FDocumento/DocumentoConsulta';
 import { DocumentoCadastroConfig } from '../FDocumento/DocumentoCadastroConfig';
 import { buscarEntidades } from '../FDocumento/buscas';
@@ -152,7 +153,7 @@ export const FConsultaParcelaFinanceiro: React.FC = () => {
               </FormControl>
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
-              <LookupField
+              <Lookup tipo={filtros.pagarReceber === PAGAR_RECEBER.MovimentoCartao ? 'instituicaoFinanceira' : 'entidade'}
                 key={filtros.pagarReceber}
                 label="Entidade"
                 endpoint={`entidade:${filtros.pagarReceber}`}

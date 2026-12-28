@@ -31,8 +31,8 @@ import { useForm, FormProvider, Controller, useFieldArray } from 'react-hook-for
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEnumOptions } from '../../../hooks/useEnums';
 import { useTabs, useCurrentTabId } from '../../../context/TabsContext';
-import { buildApiEndpoint, getApiHeaders } from '../../../config/api';
 
+import { Lookup } from '../../../components/common/Lookup';
 import { CadastroBasePage } from '../../../components/crud/CadastroBasePage';
 import { CondicaoPagamentoCadastroConfig } from './CondicaoPagamentoCadastroConfig';
 import type { CadastroModalMode } from '../../../types/cadastro';
@@ -98,31 +98,6 @@ export const CondicaoPagamentoFormView: React.FC<ICondicaoPagamentoFormViewProps
     control,
     name: 'faixas'
   });
-
-  // Lookups do backend
-  const [grupos, setGrupos] = useState<{ idGrupoCondicaoPagamento: number; descricao: string }[]>([]);
-  const [formasCobranca, setFormasCobranca] = useState<{ idFormaCobranca: number; descricao: string }[]>([]);
-  const [formasPagamento, setFormasPagamento] = useState<{ idForma: number; nome: string }[]>([]);
-
-  useEffect(() => {
-    // Buscar Grupos
-    fetch(buildApiEndpoint('/api/condicaopagamento/grupos'), { headers: getApiHeaders() })
-      .then(res => res.json())
-      .then(data => setGrupos(data))
-      .catch(() => console.error('Erro ao buscar grupos de condição de pagamento.'));
-
-    // Buscar Formas de Cobrança
-    fetch(buildApiEndpoint('/api/condicaopagamento/formas-cobranca'), { headers: getApiHeaders() })
-      .then(res => res.json())
-      .then(data => setFormasCobranca(data))
-      .catch(() => console.error('Erro ao buscar formas de cobrança.'));
-
-    // Buscar Formas de Pagamento
-    fetch(buildApiEndpoint('/api/financeiro/formas-pagamento'), { headers: getApiHeaders() })
-      .then(res => res.json())
-      .then(data => setFormasPagamento(data))
-      .catch(() => console.error('Erro ao buscar formas de pagamento.'));
-  }, []);
 
   // Sincronizar record do CRUD com o Form State
   useEffect(() => {
@@ -443,87 +418,51 @@ export const CondicaoPagamentoFormView: React.FC<ICondicaoPagamentoFormViewProps
                 </Grid>
 
                 <Grid size={{ xs: 12, sm: 3 }}>
-                  <FormControl fullWidth size="small">
-                    <InputLabel id="grupo-label">Grupo Condição</InputLabel>
-                    <Controller
-                      name="idGrupoCondicaoPagamento"
-                      control={control}
-                      render={({ field }) => (
-                        <Select
-                          labelId="grupo-label"
-                          {...field}
-                          value={field.value || ''}
-                          disabled={isBrowse}
-                          label="Grupo Condição"
-                        >
-                          <MenuItem value="">
-                            <em>Nenhum</em>
-                          </MenuItem>
-                          {grupos.map((g) => (
-                            <MenuItem key={g.idGrupoCondicaoPagamento} value={g.idGrupoCondicaoPagamento}>
-                              {g.descricao}
-                            </MenuItem>
-                          ))}
-                        </Select>
-                      )}
-                    />
-                  </FormControl>
+                  <Controller
+                    name="idGrupoCondicaoPagamento"
+                    control={control}
+                    render={({ field }) => (
+                      <Lookup
+                        tipo="grupoCondicao"
+                        label="Grupo Condição"
+                        value={field.value ?? null}
+                        onChange={(id) => field.onChange(id ?? undefined)}
+                        disabled={isBrowse}
+                      />
+                    )}
+                  />
                 </Grid>
 
                 <Grid size={{ xs: 12, sm: 4 }}>
-                  <FormControl fullWidth size="small">
-                    <InputLabel id="forma-cobranca-label">Forma de Cobrança</InputLabel>
-                    <Controller
-                      name="idFormaCobranca"
-                      control={control}
-                      render={({ field }) => (
-                        <Select
-                          labelId="forma-cobranca-label"
-                          {...field}
-                          value={field.value || ''}
-                          disabled={isBrowse}
-                          label="Forma de Cobrança"
-                        >
-                          <MenuItem value="">
-                            <em>Nenhuma</em>
-                          </MenuItem>
-                          {formasCobranca.map((f) => (
-                            <MenuItem key={f.idFormaCobranca} value={f.idFormaCobranca}>
-                              {f.descricao}
-                            </MenuItem>
-                          ))}
-                        </Select>
-                      )}
-                    />
-                  </FormControl>
+                  <Controller
+                    name="idFormaCobranca"
+                    control={control}
+                    render={({ field }) => (
+                      <Lookup
+                        tipo="formaCobranca"
+                        label="Forma de Cobrança"
+                        value={field.value ?? null}
+                        onChange={(id) => field.onChange(id ?? undefined)}
+                        disabled={isBrowse}
+                      />
+                    )}
+                  />
                 </Grid>
 
                 <Grid size={{ xs: 12, sm: 4 }}>
-                  <FormControl fullWidth size="small">
-                    <InputLabel id="forma-pagto-label">Forma de Pagamento</InputLabel>
-                    <Controller
-                      name="idFormaPagamento"
-                      control={control}
-                      render={({ field }) => (
-                        <Select
-                          labelId="forma-pagto-label"
-                          {...field}
-                          value={field.value || ''}
-                          disabled={isBrowse}
-                          label="Forma de Pagamento"
-                        >
-                          <MenuItem value="">
-                            <em>Nenhuma</em>
-                          </MenuItem>
-                          {formasPagamento.map((f) => (
-                            <MenuItem key={f.idForma} value={f.idForma}>
-                              {f.nome}
-                            </MenuItem>
-                          ))}
-                        </Select>
-                      )}
-                    />
-                  </FormControl>
+                  <Controller
+                    name="idFormaPagamento"
+                    control={control}
+                    render={({ field }) => (
+                      <Lookup
+                        tipo="formaPagamento"
+                        label="Forma de Pagamento"
+                        value={field.value ?? null}
+                        onChange={(id) => field.onChange(id ?? undefined)}
+                        disabled={isBrowse}
+                      />
+                    )}
+                  />
                 </Grid>
 
                 <Grid size={{ xs: 12, sm: 2 }}>
@@ -896,31 +835,19 @@ export const CondicaoPagamentoFormView: React.FC<ICondicaoPagamentoFormViewProps
                 </Grid>
 
                 <Grid size={{ xs: 12, sm: 6 }}>
-                  <FormControl fullWidth size="small">
-                    <InputLabel id="forma-vista-label">Forma de pagamento padrão da 1ª parcela</InputLabel>
-                    <Controller
-                      name="idFormaPagamentoVista"
-                      control={control}
-                      render={({ field }) => (
-                        <Select
-                          labelId="forma-vista-label"
-                          {...field}
-                          value={field.value || ''}
-                          disabled={isBrowse || !primeiraParcelaAVista}
-                          label="Forma de pagamento padrão da 1ª parcela"
-                        >
-                          <MenuItem value="">
-                            <em>Nenhuma</em>
-                          </MenuItem>
-                          {formasPagamento.map((f) => (
-                            <MenuItem key={f.idForma} value={f.idForma}>
-                              {f.nome}
-                            </MenuItem>
-                          ))}
-                        </Select>
-                      )}
-                    />
-                  </FormControl>
+                  <Controller
+                    name="idFormaPagamentoVista"
+                    control={control}
+                    render={({ field }) => (
+                      <Lookup
+                        tipo="formaPagamento"
+                        label="Forma de pagamento padrão da 1ª parcela"
+                        value={field.value ?? null}
+                        onChange={(id) => field.onChange(id ?? undefined)}
+                        disabled={isBrowse || !primeiraParcelaAVista}
+                      />
+                    )}
+                  />
                 </Grid>
 
                 <Grid size={{ xs: 12, sm: 6 }}>

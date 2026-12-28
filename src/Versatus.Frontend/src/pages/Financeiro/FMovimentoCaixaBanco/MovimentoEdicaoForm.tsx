@@ -24,8 +24,8 @@ import { buildApiEndpoint, getApiHeaders } from '../../../config/api';
 import { useCurrentTabId, useTabs } from '../../../context/TabsContext';
 import { useEnumOptions } from '../../../hooks/useEnums';
 import type { CadastroModalMode } from '../../../types/cadastro';
-import { LookupField } from '../FCaixaBanco/LookupField';
-import type { IItemLookup } from '../FCaixaBanco/LookupField';
+import { Lookup } from '../../../components/common/Lookup';
+import type { IItemLookup } from '../../../components/common/Lookup';
 import { porId } from '../FDocumento/buscas';
 import { formatarData } from '../FDocumento/formatacao';
 import {
@@ -120,7 +120,7 @@ const Evento: React.FC<{ titulo: string; usuario: number | null; data: string | 
     </Typography>
     <Grid container spacing={2}>
       <Grid size={{ xs: 12, sm: 6 }}>
-        <LookupField label="Usuário" endpoint={USUARIOS} value={usuario} disabled onChange={() => undefined} />
+        <Lookup tipo="usuario" label="Usuário" endpoint={USUARIOS} value={usuario} disabled onChange={() => undefined} />
       </Grid>
       <Grid size={{ xs: 6, sm: 3 }}>
         <Leitura label="Data" valor={formatarData(data)} />
@@ -283,7 +283,7 @@ export const MovimentoEdicaoForm: React.FC<IMovimentoEdicaoFormProps> = ({ mode,
           <Grid container spacing={2}>
             <Grid size={{ xs: 12, sm: 6 }}>
               {/* UI-M01 / FM-B3 — conta recusada (vínculo do usuário, período) volta ao valor anterior. */}
-              <LookupField
+              <Lookup tipo="caixaBanco"
                 label="Caixa/banco"
                 endpoint="caixa-banco"
                 buscar={buscarCaixasBanco}
@@ -300,7 +300,7 @@ export const MovimentoEdicaoForm: React.FC<IMovimentoEdicaoFormProps> = ({ mode,
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               {/* UI-M02 — só operações do tipo da conta; trocar aplica os padrões da operação. */}
-              <LookupField
+              <Lookup tipo="operacao"
                 label="Operação"
                 endpoint={`/api/financeiro/lookups/operacoes?tipoOperacao=${tipoOperacaoDaConta(tipoConta)}`}
                 value={mov.idOperacao || null}
@@ -447,7 +447,7 @@ export const MovimentoEdicaoForm: React.FC<IMovimentoEdicaoFormProps> = ({ mode,
               </Grid>
               <Grid size={{ xs: 12, sm: 8 }}>
                 {/* UI-M06 — com movimento de entidade, a busca filtra pelo papel do tipo. */}
-                <LookupField
+                <Lookup tipo="entidade"
                   label="Entidade"
                   endpoint={`entidade:${mov.lancaMovtoEntidade ? mov.tipoEntidade ?? '' : ''}`}
                   buscar={buscarEntidades(mov.lancaMovtoEntidade ? PAPEL_POR_TIPO_ENTIDADE[mov.tipoEntidade ?? 0] : undefined)}

@@ -1,3 +1,4 @@
+import { persistirCadastro } from '../components/crud/persistirCadastro';
 import { useState, useEffect, useCallback } from 'react';
 import { BaseCadastroConfig } from '../types/cadastro';
 import type { ISortConfig, CadastroModalMode } from '../types/cadastro';
@@ -220,41 +221,10 @@ export function useCrudListState<T>(
         ? { ...selectedRecord, ...recordData }
         : recordData;
 
-      let processedRecord = config.beforeSave(mergedRecord);
-      
-      const id = config.getRecordId(processedRecord);
-      const url = modalMode === 'edit' 
-        ? `${config.getApiEndpoint()}/${id}`
-        : config.getApiEndpoint();
-
-      const method = modalMode === 'edit' ? 'PUT' : 'POST';
-      const enviar = (registro: T) => fetch(url, {
-        method,
-        headers: getApiHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify(config.mapFormToBackend(registro))
-      });
-
-      let response = await enviar(processedRecord);
-
-      // Confirmação pedida pela API (ex.: VAL-E5-26): pergunta e, se o usuário confirmar, reenvia uma vez.
-      if (!response.ok && response.status === 400) {
-        const primeiroErro = await response.clone().json().catch(() => ({}));
-        const confirmacao = config.getConfirmacaoAposErro(primeiroErro, processedRecord);
-        if (confirmacao) {
-          if (!window.confirm(confirmacao.pergunta)) return;
-          processedRecord = confirmacao.registro;
-          response = await enviar(processedRecord);
-        }
-      }
-
-      if (!response.ok) {
-        const errData = await response.json().catch(() => ({}));
-        const mainMessage = errData.message || `Erro ao persistir ${config.getTitulo().toLowerCase()}.`;
-        const techDetail = errData.error || '';
-        const combinedMessage = techDetail 
-          ? `${mainMessage}\n\n[Detalhe técnico para o suporte: ${techDetail}]`
-          : mainMessage;
-        throw new Error(combinedMessage);
+      const resultado = await persistirCadastro(config, modalMode === 'edit' ? 'edit' : 'insert', mergedRecord as T);
+      if (!resultado.ok) {
+        if (resultado.cancelado) return;
+        throw new Error(resultado.mensagem);
       }
 
       setModalMode('none');

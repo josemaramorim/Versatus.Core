@@ -56,3 +56,6 @@ export const useMenu = (): MenuContextState => {
   }
   return context;
 };
+
+/** Menu do usuário, ou `undefined` fora do MenuProvider (componentes reaproveitáveis, ex.: Lookup). */
+export const useMenuOpcional = (): MenuContextState | undefined => useContext(MenuContext);

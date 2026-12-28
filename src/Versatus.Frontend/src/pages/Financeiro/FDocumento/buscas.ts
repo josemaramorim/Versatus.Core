@@ -1,10 +1,10 @@
 import { buildApiEndpoint, getApiHeaders } from '../../../config/api';
-import type { IItemLookup } from '../FCaixaBanco/LookupField';
+import type { IItemLookup } from '../../../components/common/Lookup';
 import { PAGAR_RECEBER } from './types';
 
 // Buscas dos lookups de entidade — usadas pela edição do documento (E4-T09a2) e pela pesquisa de parcelas (E4-T09b).
 
-/** Busca por id (o LookupField resolve a descrição do valor carregado buscando o próprio id). */
+/** Busca por id (o Lookup resolve a descrição do valor carregado buscando o próprio id). */
 export const porId = async (rota: string, texto: string, campoId: string, campoDescricao: string): Promise<IItemLookup[]> => {
   if (!/^\d+$/.test(texto.trim())) return [];
   const r = await fetch(buildApiEndpoint(`${rota}/${texto.trim()}`), { headers: getApiHeaders() });

@@ -241,6 +241,20 @@ nunca se grava um código de enum errado.
   (Projeção de fluxo de caixa, comentado no legado), o 1490 (Referência documento fiscal) e o 0 (Não informado),
   usado por 9 históricos.
 
+### REGRA 20 — Campo de FK: sempre o componente `Lookup`
+Todo campo de tela que escolhe um registro de outra tabela (FK) usa o componente `Lookup`
+(`src/Versatus.Frontend/src/components/common/Lookup/`), com o tipo registrado no catálogo de lookups. Isso substitui
+o `LookupEdit` do legado e faz com que toda FK tenha o mesmo comportamento: digitar o código ou a descrição, botão Info
+(ícone ⓘ ou F5) que abre o cadastro da FK por cima da tela atual, e Novo que, ao gravar, volta com o código já
+selecionado.
+- **OBRIGATÓRIO**: o campo de FK é `<Lookup tipo="..." />`. Se o tipo ainda não existe no catálogo, ele é criado na
+  mesma tarefa, apontando para a busca e para a configuração de cadastro da FK.
+- **OBRIGATÓRIO**: uma FK sem cadastro no sistema novo entra no catálogo sem cadastro (o botão Info não aparece) e é
+  registrada como pendência (lista PX), conforme a Regra 18.
+- **PROIBIDO**: `Select`, `Autocomplete` ou campo numérico solto para escolher FK. Listas de enumerado (Regra 19) não
+  são FK de cadastro e continuam como `Select` com a lista do banco.
+- **Origem**: pedido do usuário de 2026-12-28, ao aprovar o componente (spec `docs/spec_componente_lookup.md`).
+
 ---
 
 ## 3. Checklist de Revisão de Código Gerado por IA
@@ -254,6 +268,7 @@ Antes de aceitar qualquer código gerado pela IA, verificar:
 - [ ] O código tem comentários de rastreabilidade (origem)?
 - [ ] O gerador de sequencial foi respeitado (sem IDENTITY)?
 - [ ] Todo enumerado foi conferido contra o legado e o banco, e o código gravado existe no banco (Regra 19)?
+- [ ] Todo campo de FK usa o componente `Lookup`, com o tipo no catálogo (Regra 20)?
 - [ ] A convenção de nomenclatura do legado foi mantida?
 - [ ] Fluxo de validação usa `Result<T>` / `ValidationResult`, não exceções para erros esperados?
 - [ ] Exceções são usadas somente para falhas inesperadas/invariantes?
