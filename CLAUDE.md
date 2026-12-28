@@ -19,7 +19,7 @@ Pattern**: o legado nunca é desligado, um módulo é migrado por completo antes
    Handoff)** — ela diz exatamente onde o trabalho parou, qual a branch ativa e qual o
    próximo passo. Nunca reinicie trabalho já concluído nem ignore decisões já tomadas ali.
 2. Leia `specs/00-INDICE-GERAL.md` para o status atual de cada módulo.
-3. Leia `specs/03-REGRAS-ANTI-ALUCINACAO.md` (17 regras) e `.agents/AGENTS.md` (13 leis)
+3. Leia `specs/03-REGRAS-ANTI-ALUCINACAO.md` (18 regras) e `.agents/AGENTS.md` (13 leis)
    antes de gerar ou alterar qualquer código.
 4. Antes de propor uma decisão de arquitetura, confira se ela já não foi tomada em
    `specs/decisoes/` (DEC-001 a DEC-006).
@@ -32,6 +32,9 @@ Pattern**: o legado nunca é desligado, um módulo é migrado por completo antes
 - **Fidelidade ao legado**: nomes de tabelas/colunas são sagrados; não adicionar nem
   remover campos sem autorização explícita; não refatorar regra de negócio só porque
   parece possível simplificar.
+- **FK primeiro (Regra 18)**: antes de criar uma classe ou formulário, toda FK dele precisa ter a classe
+  completa no sistema novo (backend e tela de cadastro). Se faltar, a FK vira tarefa anterior; exceção só com
+  decisão explícita do usuário, registrada como pendência.
 - **Domínio puro**: entidades em `Domain/` são POCOs sem DataAnnotations; todo mapeamento
   é Fluent API em `Infrastructure/`.
 - **Result Pattern**: nunca `throw` para validação de negócio esperada — sempre
