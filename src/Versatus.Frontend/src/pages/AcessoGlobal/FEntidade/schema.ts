@@ -83,14 +83,15 @@ export function isValidSuframa(suframa: string): boolean {
 }
 
 // Sub-schemas para tabelas vinculadas
+// Endereços só para consulta até o RV-38: não são gravados, então não são validados.
 export const enderecoSchema = z.object({
-  tipo: z.string(),
-  logradouro: z.string().min(1, 'Logradouro é obrigatório'),
-  numero: z.string().min(1, 'Nº é obrigatório'),
-  bairro: z.string().min(1, 'Bairro é obrigatório'),
-  cidade: z.string().min(1, 'Cidade é obrigatória'),
-  uf: z.string().length(2, 'UF deve ter 2 caracteres'),
-  cep: z.string().min(1, 'CEP é obrigatório'),
+  tipo: z.coerce.number(),
+  logradouro: z.string().default(''),
+  numero: z.string().default(''),
+  bairro: z.string().default(''),
+  cidade: z.string().default(''),
+  uf: z.string().default(''),
+  cep: z.string().default(''),
 });
 
 export const telefoneSchema = z.object({

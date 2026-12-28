@@ -1,7 +1,7 @@
 
 export interface IEndereco {
   key?: string;
-  tipo: string;
+  tipo: number; // código do GLOTIPOENUMERADO (enderecoTipo.ts)
   logradouro: string;
   numero: string;
   bairro: string;

@@ -33,9 +33,9 @@ public class EntidadeEnderecoMapping : IEntityTypeConfiguration<EntidadeEndereco
 
         builder.Property(e => e.Numero).HasColumnName("Numero");
         builder.Property(e => e.Cep).HasColumnName("Cep").HasMaxLength(8);
-        builder.Property(e => e.Logradouro).HasColumnName("Logradouro").HasMaxLength(100);
-        builder.Property(e => e.Complemento).HasColumnName("Complemento").HasMaxLength(100);
-        builder.Property(e => e.CaixaPostal).HasColumnName("CaixaPostal").HasMaxLength(20);
+        builder.Property(e => e.Logradouro).HasColumnName("Logradouro").HasMaxLength(60);
+        builder.Property(e => e.Complemento).HasColumnName("Complemento").HasMaxLength(60);
+        builder.Property(e => e.CaixaPostal).HasColumnName("CaixaPostal").HasMaxLength(10);
         
         builder.Property(e => e.Ativo).HasColumnName("Ativo").IsRequired();
         builder.Property(e => e.Padrao).HasColumnName("Padrao").IsRequired();

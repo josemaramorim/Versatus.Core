@@ -36,7 +36,8 @@ public class EntidadeRepository : AcessoGlobalRepositorioBase<Entidade>, IEntida
         return await ReadContext.Entidades
             .Include(e => e.PessoaFisica)
             .Include(e => e.PessoaJuridica)
-            .Include(e => e.Enderecos)
+            .Include(e => e.Enderecos).ThenInclude(en => en.Cidade)
+            .Include(e => e.Enderecos).ThenInclude(en => en.Bairro)
             .FirstOrDefaultAsync(e => e.IdEntidade == (int)id, cancellationToken);
     }
 

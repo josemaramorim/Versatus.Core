@@ -40,47 +40,4 @@ public record SalvarEntidadeDto
     public bool IsAluno { get; init; }
     public bool IsProfessor { get; init; }
     public bool IsIntermediador { get; init; }
-
-    // Listas filhas
-    public List<EnderecoDto>? Enderecos { get; init; }
-    public List<ContatoDto>? Contatos { get; init; }
-    public List<CnaeDto>? Cnaes { get; init; }
-    public List<TelefoneDto>? Telefones { get; init; }
-}
-
-public record EnderecoDto
-{
-    public int Id { get; init; }
-    public string Tipo { get; init; } = string.Empty;
-    public string Logradouro { get; init; } = string.Empty;
-    public string Numero { get; init; } = string.Empty;
-    public string Bairro { get; init; } = string.Empty;
-    public string Cidade { get; init; } = string.Empty;
-    public string Uf { get; init; } = string.Empty;
-    public string Cep { get; init; } = string.Empty;
-}
-
-public record ContatoDto
-{
-    public int Id { get; init; }
-    public string Nome { get; init; } = string.Empty;
-    public string Cargo { get; init; } = string.Empty;
-    public string Email { get; init; } = string.Empty;
-    public string Celular { get; init; } = string.Empty;
-}
-
-public record CnaeDto
-{
-    public int Id { get; init; }
-    public string Codigo { get; init; } = string.Empty;
-    public string Descricao { get; init; } = string.Empty;
-    public bool Principal { get; init; }
-}
-
-public record TelefoneDto
-{
-    public int Id { get; init; }
-    public string Tipo { get; init; } = string.Empty;
-    public string Numero { get; init; } = string.Empty;
-    public string Contato { get; init; } = string.Empty;
 }
