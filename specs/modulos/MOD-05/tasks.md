@@ -583,7 +583,16 @@
     TD-D1 exclusão em uso recusada, TD-D2 sequencial iniciado não desliga; Regra 19: as 4 disponibilidades conferidas,
     lista pelo banco e VAL-TD-05). Backend no AcessoGlobal (`/api/TipoDocumento`; `ISequencialManutencao` no framework;
     conferência de uso genérica `ITabelaReferencias`) e tela `pages/AcessoGlobal/FTipoDocumento` (rota `/acesso-global/tipodocumento`).
+  - **E5-T09b0c0 — Índice econômico** (`GLOINDICEECONOMICO`, `FIndiceEconomico`, 346 l, rotina 36; resolve a PX-06) · branch
+    `feat/mod-02-indice-economico`. Criada antes da T09b0c pela Regra 18 (decisão do usuário, 2026-12-28).
+    **Concluída (2026-12-28):** spec `docs/spec_findiceeconomico.md` v1.0 aprovada (IE-D1 exclusão em uso recusada, sem
+    contar os valores do próprio índice; IE-D2 tela de valores → RV-27; Regra 19: tipo/correção/modo como `int?`, listas pelo
+    banco, o 0 do "Real" aceito como "não informado"). Backend no AcessoGlobal (`/api/IndiceEconomico`) e tela
+    `pages/AcessoGlobal/FIndiceEconomico` (rota `/acesso-global/indiceeconomico`).
   - **E5-T09b0c — Tela do Item financeiro** (`FItemFinanceiro`; o backend é da E5-T04a) · branch `feat/mod-05-e5-frontend-item-financeiro`.
+    Decisões do usuário (2026-12-28, Regra 18): **Operação** entra como exceção registrada (RV-28) — escolhida pela busca
+    que já existe no financeiro; o ciclo Item financeiro ↔ Operação (aba Movimento cartão) se resolve na E5-T09b0d. **Classe
+    financeira** (aba Disponibilidade, parâmetro UsaClasse) é exceção até o épico do rateio (RR-10). Depende de: T09b0c0.
   - **E5-T09b0d — Operação: parte geral, filial e as 9 abas financeiras** (Caixa, Banco, Contas a receber, Contas a pagar,
     Cheque recebido, Liquidação a receber e a pagar, Movimento cartão, Liquidação do movimento cartão); a spec propõe a
     subdivisão · branch `feat/mod-02-operacao`. Depende de: T09b0a, T09b0b, T09b0c.
@@ -908,6 +917,8 @@
 | RV-24 | Auditoria da Regra 19 nos enums já migrados: conferir cada `enum` do SharedKernel e dos módulos usado em coluna (ex.: `ProcessoOrigem`, que não tem 0, 723 e 1490 do `GLOTIPOENUMERADO` pai 129) contra o legado e o banco, e trocar por `int` + lista do banco onde o banco tiver valores a mais | Regra 19 (2026-12-28) | Tarefa própria logo depois da E5-T09b0a; antes, cada tarefa confere os enums que tocar | pendente |
 | RV-25 | `RealDatabaseSchemaTests` (AcessoGlobal) falha ao ler `Usuarios`: o banco de dev não tem a coluna `GLOUSUARIO.TemaModo` do mapeamento novo; a rodada padrão exclui esse teste | E5-T09b0a (achado) | Quando a coluna for criada no banco (script do tema) ou o mapeamento for revisto | pendente |
 | RV-26 | `GLOSEQUENCIAL` 140 `Documento13` sem o tipo de documento 13 (sobra de um tipo excluído fora do sistema); o tipo 7 tem "Gerar sequencial" ligado sem a linha `Documento7` (criada no primeiro número) | E5-T09b0b (achado) | Com a base de homologação: conferir se existe lá e se pode ser apagada | pendente |
+| RV-27 | Tela de valores do índice econômico (`FIndiceEconomicoValor`, rotina 37: valores diários/mensais em `GLOINDICEECONOMICOVALOR`, hoje vazia no dev) | E5-T09b0c0 (IE-D2) | antes do primeiro uso real da conversão por índice (E4/E6) | pendente |
+| RV-28 | Tela do Item financeiro escolhe a Operação pela busca do financeiro, sem cadastro de Operação no sistema novo (exceção da Regra 18) | E5-T09b0c (decisão do usuário) | ao concluir a E5-T09b0d: ligar a busca ao cadastro novo | pendente |
 
 ### Telas e regras a refazer quando o rateio chegar (RR)
 
@@ -926,6 +937,7 @@
 | RR-07 | Movimento: `IRateioMovimentoPorta` → `RateioMovimentoPendente`, `VAL-E5-20`, `MsgRateioGravado` / `MsgRateioExclusao` | E5-T04b1, T06b | gravar e excluir o rateio do movimento e da transferência | **refazer** |
 | RR-08 | Saldo do rateio (`SaldoRateioHelper`): `CALC-E5-19..22`, `OP-E5-36, 37`, `DÚVIDA-E5-6` | adiado (DÚVIDA-E5-8) | motor do saldo e o recálculo | **fazer** |
 | RR-09 | Contrapartida do rateio na liquidação (`CALC-E5-23`) | E5-T05b (só o cálculo) | ligar na liquidação (E6) | **fazer no E6** |
+| RR-10 | Item financeiro — aba Disponibilidade, coluna Classe (parâmetro UsaClasse): escolhida pela busca de classes analíticas, sem cadastro de Classe | E5-T09b0c (decisão do usuário) | ligar ao cadastro de Classe financeira do épico do rateio | **refazer com o rateio** |
 
 Regra: a partir de agora, toda tela nova cujo legado tenha rateio entra nesta lista na própria tarefa, com o que ficou de fora.
 
@@ -937,7 +949,7 @@ Regra: a partir de agora, toda tela nova cujo legado tenha rateio entra nesta li
 | PX-03 | `GLOOPERACAO`, `GLOOPERACAOFILIAL` (FINDOCUMENTO, FINMOVIMENTO, FINITEMFINANCEIRO, FINITEMFINANCEIROOPERACAO, …) | `aplicativo.acesso.global/FOperacao` | MOD-02 | tipo, natureza, histórico padrão, regra de rateio, movimento de entidade | **sem tela** |
 | PX-04 | `GLOFORMAPAGAMENTO` (FINDOMINIOPERIODOFORMAPAGTO, FINFORMAPAGTOCONDICAOPAGTO, FINLIQUIDACAOESTORNOFORMAPAGTO) | `aplicativo.acesso.global/FFormaPagamento` | MOD-02 | formas do período e da liquidação (E2, E5, E6) | **sem tela** |
 | PX-05 | `GLOHISTORICOPADRAO` (FINITEMFINANCEIROOPERACAO) | `aplicativo.acesso.global/FHistoricoPadrao` | MOD-02 | histórico padrão do documento e do movimento | **resolvida** (E5-T09b0a, 2026-12-28) |
-| PX-06 | `GLOINDICEECONOMICO` (FINDOCUMENTO, FINDOCUMENTOPARCELA, FINITEMFINANCEIRO, …) | `aplicativo.acesso.global/FIndiceEconomico` | MOD-02 | conversão por índice (E3, E4) | **sem tela** |
+| PX-06 | `GLOINDICEECONOMICO` (FINDOCUMENTO, FINDOCUMENTOPARCELA, FINITEMFINANCEIRO, …) | `aplicativo.acesso.global/FIndiceEconomico` | MOD-02 | conversão por índice (E3, E4) | **resolvida** (E5-T09b0c0, 2026-12-28) |
 | PX-07 | `GLOBANDEIRACARTAO` (FINDOCUMENTOCARTAO, FINLIQUIDACAOESTORNOFORMAPAGTO) | `aplicativo.acesso.global/FBandeiraCartao` | MOD-02 | taxa por bandeira, movimento de cartão | **sem tela** |
 | PX-08 | `GLOCENTROCUSTO`, `GLOPROJETO` (FINRATEIO, FINMOVIMENTORATEIO, FINSALDORATEIO, FINADTOACERTODISTRIBUICAO) | `aplicativo.acesso.global/FCentroCusto`, `FProjeto` | MOD-02 | rateio (porta pendente D2) | **sem tela** |
 | PX-09 | `GLOEMPRESA`, `GLOFILIAL` (17 tabelas) | `aplicativo.acesso.global/FEmpresa`, `FFilial` | MOD-02 | escopo de tudo | **sem tela** |

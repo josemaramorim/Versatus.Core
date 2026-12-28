@@ -14,6 +14,7 @@ import { FParametro } from '../../pages/AcessoGlobal/FParametro';
 import { FCondicaoPagamento } from '../../pages/AcessoGlobal/FCondicaoPagamento';
 import { FHistoricoPadrao } from '../../pages/AcessoGlobal/FHistoricoPadrao';
 import { FTipoDocumento } from '../../pages/AcessoGlobal/FTipoDocumento';
+import { FIndiceEconomico } from '../../pages/AcessoGlobal/FIndiceEconomico';
 import { FCaixaBanco } from '../../pages/Financeiro/FCaixaBanco';
 import { FDocumento } from '../../pages/Financeiro/FDocumento';
 import { FConsultaParcelaFinanceiro } from '../../pages/Financeiro/FConsultaParcelaFinanceiro';
@@ -29,6 +30,8 @@ const PAGINA_MAP: Record<string, React.ComponentType> = {
   '/acesso-global/historicopadrao': FHistoricoPadrao,
   // Rotina 5 (GLOROTINA, RotaWeb NULL, módulo Acesso Global) → '/acesso-global/tipodocumento' (E5-T09b0b).
   '/acesso-global/tipodocumento': FTipoDocumento,
+  // Rotina 36 (GLOROTINA, módulo Acesso Global) → '/acesso-global/indiceeconomico' (E5-T09b0c0).
+  '/acesso-global/indiceeconomico': FIndiceEconomico,
   // Rotina 29 (GLOROTINA, RotaWeb NULL) → prefixo do módulo + 'caixabanco' (MenuService.FormatRota).
   '/financeiro/caixabanco': FCaixaBanco,
   // Rotina 44 (GLOROTINA, RotaWeb NULL) → '/financeiro/documento'. As rotinas 325/326 não têm tela própria (DÚVIDA-FD2).
@@ -46,6 +49,7 @@ const ROTA_TITULO_MAP: Record<string, string> = {
   '/acesso-global/condicao-pagamento': 'Condições de Pagamento',
   '/acesso-global/historicopadrao': 'Histórico padrão',
   '/acesso-global/tipodocumento': 'Tipo de documento',
+  '/acesso-global/indiceeconomico': 'Índice econômico',
   '/financeiro/caixabanco': 'Caixa / Banco',
   '/financeiro/documento': 'Documento financeiro',
   '/financeiro/consultaparcelafinanceiro': 'Pesquisa parcela doc. financeiro',
