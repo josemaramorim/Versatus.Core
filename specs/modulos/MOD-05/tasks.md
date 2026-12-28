@@ -579,6 +579,10 @@
     em uso recusada, HP-D2 frota 878/1438; Regra 19: `IDPROCESSO` como `int?`, lista pelo banco e VAL-HP-04). Backend no
     AcessoGlobal (`/api/HistoricoPadrao`) e tela `pages/AcessoGlobal/FHistoricoPadrao` (rota `/acesso-global/historicopadrao`).
   - **E5-T09b0b — Tipo de documento** (`GLOTIPODOCUMENTO`, `FTipoDocumento`, 268 l; resolve a PX-02, origem do incidente) · branch `feat/mod-02-tipo-documento`.
+    **Concluída (2026-12-28):** spec `docs/spec_ftipodocumento.md` v1.0 aprovada (TD-B1 sequencial do tipo na transação,
+    TD-D1 exclusão em uso recusada, TD-D2 sequencial iniciado não desliga; Regra 19: as 4 disponibilidades conferidas,
+    lista pelo banco e VAL-TD-05). Backend no AcessoGlobal (`/api/TipoDocumento`; `ISequencialManutencao` no framework;
+    conferência de uso genérica `ITabelaReferencias`) e tela `pages/AcessoGlobal/FTipoDocumento` (rota `/acesso-global/tipodocumento`).
   - **E5-T09b0c — Tela do Item financeiro** (`FItemFinanceiro`; o backend é da E5-T04a) · branch `feat/mod-05-e5-frontend-item-financeiro`.
   - **E5-T09b0d — Operação: parte geral, filial e as 9 abas financeiras** (Caixa, Banco, Contas a receber, Contas a pagar,
     Cheque recebido, Liquidação a receber e a pagar, Movimento cartão, Liquidação do movimento cartão); a spec propõe a
@@ -903,6 +907,7 @@
 | RV-23 | Testes `BancoReal` com falha intermitente por concorrência (uma vez, na E5-T07a) | E5-T07a | se repetir: rodar esses testes em sequência | observar |
 | RV-24 | Auditoria da Regra 19 nos enums já migrados: conferir cada `enum` do SharedKernel e dos módulos usado em coluna (ex.: `ProcessoOrigem`, que não tem 0, 723 e 1490 do `GLOTIPOENUMERADO` pai 129) contra o legado e o banco, e trocar por `int` + lista do banco onde o banco tiver valores a mais | Regra 19 (2026-12-28) | Tarefa própria logo depois da E5-T09b0a; antes, cada tarefa confere os enums que tocar | pendente |
 | RV-25 | `RealDatabaseSchemaTests` (AcessoGlobal) falha ao ler `Usuarios`: o banco de dev não tem a coluna `GLOUSUARIO.TemaModo` do mapeamento novo; a rodada padrão exclui esse teste | E5-T09b0a (achado) | Quando a coluna for criada no banco (script do tema) ou o mapeamento for revisto | pendente |
+| RV-26 | `GLOSEQUENCIAL` 140 `Documento13` sem o tipo de documento 13 (sobra de um tipo excluído fora do sistema); o tipo 7 tem "Gerar sequencial" ligado sem a linha `Documento7` (criada no primeiro número) | E5-T09b0b (achado) | Com a base de homologação: conferir se existe lá e se pode ser apagada | pendente |
 
 ### Telas e regras a refazer quando o rateio chegar (RR)
 
@@ -928,10 +933,10 @@ Regra: a partir de agora, toda tela nova cujo legado tenha rateio entra nesta li
 
 | # | Tabela (FK de) | Tela do legado | Módulo dono | Uso no MOD-05 | Situação |
 |---|---|---|---|---|---|
-| PX-02 | `GLOTIPODOCUMENTO` (FINDOCUMENTO) | `aplicativo.acesso.global/FTipoDocumento` | MOD-02 | flag sequencial (número do documento), padrões do tipo | **sem tela**; o financeiro só lê |
+| PX-02 | `GLOTIPODOCUMENTO` (FINDOCUMENTO) | `aplicativo.acesso.global/FTipoDocumento` | MOD-02 | flag sequencial (número do documento), padrões do tipo | **resolvida** (E5-T09b0b, 2026-12-28) |
 | PX-03 | `GLOOPERACAO`, `GLOOPERACAOFILIAL` (FINDOCUMENTO, FINMOVIMENTO, FINITEMFINANCEIRO, FINITEMFINANCEIROOPERACAO, …) | `aplicativo.acesso.global/FOperacao` | MOD-02 | tipo, natureza, histórico padrão, regra de rateio, movimento de entidade | **sem tela** |
 | PX-04 | `GLOFORMAPAGAMENTO` (FINDOMINIOPERIODOFORMAPAGTO, FINFORMAPAGTOCONDICAOPAGTO, FINLIQUIDACAOESTORNOFORMAPAGTO) | `aplicativo.acesso.global/FFormaPagamento` | MOD-02 | formas do período e da liquidação (E2, E5, E6) | **sem tela** |
-| PX-05 | `GLOHISTORICOPADRAO` (FINITEMFINANCEIROOPERACAO) | `aplicativo.acesso.global/FHistoricoPadrao` | MOD-02 | histórico padrão do documento e do movimento | **sem tela** |
+| PX-05 | `GLOHISTORICOPADRAO` (FINITEMFINANCEIROOPERACAO) | `aplicativo.acesso.global/FHistoricoPadrao` | MOD-02 | histórico padrão do documento e do movimento | **resolvida** (E5-T09b0a, 2026-12-28) |
 | PX-06 | `GLOINDICEECONOMICO` (FINDOCUMENTO, FINDOCUMENTOPARCELA, FINITEMFINANCEIRO, …) | `aplicativo.acesso.global/FIndiceEconomico` | MOD-02 | conversão por índice (E3, E4) | **sem tela** |
 | PX-07 | `GLOBANDEIRACARTAO` (FINDOCUMENTOCARTAO, FINLIQUIDACAOESTORNOFORMAPAGTO) | `aplicativo.acesso.global/FBandeiraCartao` | MOD-02 | taxa por bandeira, movimento de cartão | **sem tela** |
 | PX-08 | `GLOCENTROCUSTO`, `GLOPROJETO` (FINRATEIO, FINMOVIMENTORATEIO, FINSALDORATEIO, FINADTOACERTODISTRIBUICAO) | `aplicativo.acesso.global/FCentroCusto`, `FProjeto` | MOD-02 | rateio (porta pendente D2) | **sem tela** |

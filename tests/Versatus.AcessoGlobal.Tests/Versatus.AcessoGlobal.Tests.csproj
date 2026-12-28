@@ -25,6 +25,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Versatus.AcessoGlobal\Versatus.AcessoGlobal.csproj" />
     <ProjectReference Include="..\..\src\Versatus.Framework\Versatus.Framework.csproj" />
+    <ProjectReference Include="..\..\src\Versatus.Infra.Data\Versatus.Infra.Data.csproj" />
   </ItemGroup>
 
 </Project>

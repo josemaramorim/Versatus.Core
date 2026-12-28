@@ -18,6 +18,7 @@ public static class ServiceCollectionExtensions
             options.UseSqlServer(connectionString));
 
         services.AddScoped<ISequenciaRepository, SequenciaRepository>();
+        services.AddScoped<ISequencialManutencao>(sp => (SequenciaRepository)sp.GetRequiredService<ISequenciaRepository>());
 
         return services;
     }
