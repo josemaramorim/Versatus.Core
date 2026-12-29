@@ -1,21 +1,8 @@
 
 import type { IEndereco } from './enderecos';
+import type { IContato, ITelefone } from './telefonesContatos';
 export type { IEndereco } from './enderecos';
-
-export interface ITelefone {
-  key?: string;
-  tipo: string;
-  numero: string;
-  contato: string;
-}
-
-export interface IContato {
-  key?: string;
-  nome: string;
-  cargo: string;
-  email: string;
-  celular: string;
-}
+export type { IContato, ITelefone } from './telefonesContatos';
 
 export interface ICnae {
   key?: string;

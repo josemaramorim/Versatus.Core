@@ -435,7 +435,7 @@ public class EntidadeService : IEntidadeService
         return $"{campo} já informado para a(s) seguinte(s) entidade(s):\r\n\r\n{linhas}";
     }
 
-    private static bool ValidarCPF(string cpf)
+    internal static bool ValidarCPF(string cpf)
     {
         if (string.IsNullOrWhiteSpace(cpf)) return false;
 
@@ -597,7 +597,7 @@ public class EntidadeService : IEntidadeService
             if (entidade.PessoaFisica != null) entidade.PessoaFisica.IdEntidade = entidade.IdEntidade;
             if (entidade.PessoaJuridica != null) entidade.PessoaJuridica.IdEntidade = entidade.IdEntidade;
 
-            // Endereços (spec_entidade_enderecos OP-EN-12). Telefones, contatos e CNAEs ainda não (RV-38b/c).
+            // Endereços (spec_entidade_enderecos OP-EN-12). CNAEs ainda não (RV-38c).
             var enderecos = await PrepararEnderecosAsync(entidade.IdEntidade, dto.Enderecos ?? [], [], cancellationToken);
             if (enderecos.Erros.Count > 0)
             {
@@ -606,6 +606,16 @@ public class EntidadeService : IEntidadeService
             }
             entidade.DefinirEnderecos(enderecos.Lista);
             entidade.AvisoBairro = enderecos.Aviso;
+
+            // Telefones e contatos (spec_entidade_telefones_contatos OP-TE-03 / OP-CO-03).
+            var fones = await PrepararTelefonesContatosAsync(entidade.IdEntidade, dto.Telefones ?? [], dto.Contatos ?? [], [], [], cancellationToken);
+            if (fones.Erros.Count > 0)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result<Entidade>.Fail(fones.Erros.ToArray());
+            }
+            entidade.DefinirTelefones(fones.Telefones);
+            entidade.DefinirContatos(fones.Contatos);
 
             var validation = await ValidarEntidadeAsync(entidade, isNew: true, cancellationToken);
             if (!validation.IsValid)
@@ -709,7 +719,7 @@ public class EntidadeService : IEntidadeService
             }
 
             // Endereços (spec_entidade_enderecos OP-EN-12): sem lista, os gravados ficam e são conferidos.
-            // Telefones, contatos e CNAEs ainda não (RV-38b/c).
+            // CNAEs ainda não (RV-38c).
             var gravados = entidade.Enderecos.ToList();
             var listaDto = dto.Enderecos ?? gravados.Select(ParaDto).ToList();
             var enderecos = await PrepararEnderecosAsync(id, listaDto, gravados, cancellationToken);
@@ -721,6 +731,23 @@ public class EntidadeService : IEntidadeService
             RastrearEnderecos(id, enderecos.Lista, enderecos.Excluir, gravados);
             entidade.DefinirEnderecos(enderecos.Lista);
             entidade.AvisoBairro = enderecos.Aviso;
+
+            // Telefones e contatos (spec_entidade_telefones_contatos OP-TE-03 / OP-CO-03): sem lista, os gravados
+            // ficam e são conferidos.
+            var fonesGravados = entidade.Telefones.ToList();
+            var contatosGravados = entidade.Contatos.ToList();
+            var fones = await PrepararTelefonesContatosAsync(id,
+                dto.Telefones ?? fonesGravados.Select(EntidadeTelefoneContatoService.ParaDto).ToList(),
+                dto.Contatos ?? contatosGravados.Select(EntidadeTelefoneContatoService.ParaDto).ToList(),
+                fonesGravados, contatosGravados, cancellationToken);
+            if (fones.Erros.Count > 0)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result<Entidade>.Fail(fones.Erros.ToArray());
+            }
+            RastrearTelefonesContatos(id, fones, fonesGravados, contatosGravados);
+            entidade.DefinirTelefones(fones.Telefones);
+            entidade.DefinirContatos(fones.Contatos);
 
             var validation = await ValidarEntidadeAsync(entidade, isNew: false, cancellationToken, cpfCnpjAnterior);
             if (!validation.IsValid)
@@ -806,6 +833,64 @@ public class EntidadeService : IEntidadeService
         }
         foreach (var idExcluir in excluir) // stub: não prende cidade/bairro no contexto
             _context.EntidadeEnderecos.Remove(new EntidadeEndereco { IdEntidadeEndereco = idExcluir, IdEntidade = idEntidade });
+    }
+
+    /// <summary>Telefones e contatos como vão ficar, os ids gravados que saem e os erros.</summary>
+    internal sealed record TelefonesContatos(List<EntidadeTelefone> Telefones, List<EntidadeContato> Contatos,
+        List<int> ExcluirTelefones, List<int> ExcluirContatos, List<ValidationError> Erros);
+
+    /// <summary>
+    /// OP-TE-02/03, OP-CO-02/03, VAL-TE-01..02 e VAL-CO-01..06 (spec_entidade_telefones_contatos). Item com id que não é
+    /// desta entidade conta como novo; novo recebe o id pelos sequenciais EntidadeTelefone e EntidadeContato.
+    /// </summary>
+    internal async Task<TelefonesContatos> PrepararTelefonesContatosAsync(int idEntidade,
+        IReadOnlyList<SalvarEntidadeTelefoneDto> telefonesDto, IReadOnlyList<SalvarEntidadeContatoDto> contatosDto,
+        IReadOnlyList<EntidadeTelefone> telefonesGravados, IReadOnlyList<EntidadeContato> contatosGravados, CancellationToken ct)
+    {
+        var regras = _serviceProvider.GetRequiredService<EntidadeTelefoneContatoService>();
+        var idsTel = telefonesGravados.Select(g => g.IdEntidadeTelefone).ToHashSet();
+        var idsCont = contatosGravados.Select(g => g.IdEntidadeContato).ToHashSet();
+        var telefones = telefonesDto.Select(d => EntidadeTelefoneContatoService.ParaEntidade(idEntidade,
+            d.IdEntidadeTelefone is int i && idsTel.Contains(i) ? d : d with { IdEntidadeTelefone = null })).ToList();
+        var contatos = contatosDto.Select(d => EntidadeTelefoneContatoService.ParaEntidade(idEntidade,
+            d.IdEntidadeContato is int i && idsCont.Contains(i) ? d : d with { IdEntidadeContato = null })).ToList();
+
+        var erros = EntidadeTelefoneContatoService.ValidarTelefones(telefones);
+        erros.AddRange(await regras.ValidarContatosAsync(contatos, ct));
+        if (erros.Count > 0) return new(telefones, contatos, [], [], erros);
+
+        foreach (var t in telefones.Where(t => t.IdEntidadeTelefone <= 0))
+            t.IdEntidadeTelefone = await _geradorSequencial.ProximoAsync("EntidadeTelefone", SequencialTipo.Geral, ct);
+        foreach (var c in contatos.Where(c => c.IdEntidadeContato <= 0))
+            c.IdEntidadeContato = await _geradorSequencial.ProximoAsync("EntidadeContato", SequencialTipo.Geral, ct);
+
+        var ficamTel = telefones.Select(t => t.IdEntidadeTelefone).ToHashSet();
+        var ficamCont = contatos.Select(c => c.IdEntidadeContato).ToHashSet();
+        return new(telefones, contatos, idsTel.Where(i => !ficamTel.Contains(i)).ToList(),
+            idsCont.Where(i => !ficamCont.Contains(i)).ToList(), []);
+    }
+
+    /// <summary>OP-TE-03 / OP-CO-03 na alteração: gravado fica Update, novo Add, tirado da lista Remove (stub).</summary>
+    internal void RastrearTelefonesContatos(int idEntidade, TelefonesContatos lista,
+        IEnumerable<EntidadeTelefone> telefonesGravados, IEnumerable<EntidadeContato> contatosGravados)
+    {
+        var idsTel = telefonesGravados.Select(g => g.IdEntidadeTelefone).ToHashSet();
+        foreach (var t in lista.Telefones)
+        {
+            if (idsTel.Contains(t.IdEntidadeTelefone)) _context.EntidadeTelefones.Update(t);
+            else _context.EntidadeTelefones.Add(t);
+        }
+        foreach (var i in lista.ExcluirTelefones)
+            _context.EntidadeTelefones.Remove(new EntidadeTelefone { IdEntidadeTelefone = i, IdEntidade = idEntidade });
+
+        var idsCont = contatosGravados.Select(g => g.IdEntidadeContato).ToHashSet();
+        foreach (var c in lista.Contatos) // montados do dto: sem a navegação do tipo de contato
+        {
+            if (idsCont.Contains(c.IdEntidadeContato)) _context.EntidadeContatos.Update(c);
+            else _context.EntidadeContatos.Add(c);
+        }
+        foreach (var i in lista.ExcluirContatos)
+            _context.EntidadeContatos.Remove(new EntidadeContato { IdEntidadeContato = i, IdEntidade = idEntidade });
     }
 
     public async Task ExcluirAsync(int id, CancellationToken cancellationToken = default)

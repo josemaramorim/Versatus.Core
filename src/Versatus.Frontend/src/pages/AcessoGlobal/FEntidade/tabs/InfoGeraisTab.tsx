@@ -3,6 +3,8 @@ import { Box, Tabs, Tab } from '@mui/material';
 import type { IInfoGeraisTabProps } from '../types';
 import { PapelEmMigracao } from './PapelEmMigracao';
 import { EnderecosGrade } from './EnderecosGrade';
+import { TelefonesGrade } from './TelefonesGrade';
+import { ContatosGrade } from './ContatosGrade';
 
 export const InfoGeraisTab: React.FC<IInfoGeraisTabProps> = ({
   isBrowse,
@@ -27,9 +29,11 @@ export const InfoGeraisTab: React.FC<IInfoGeraisTabProps> = ({
       {/* Info Geral Subtab 1: Endereços (spec_entidade_enderecos) */}
       {activeInfoTab === 0 && <EnderecosGrade isBrowse={isBrowse} />}
 
-      {/* Telefones, contatos, CNAE e empresas: ainda em migração (RV-38/RV-39) */}
-      {activeInfoTab === 1 && <PapelEmMigracao papel="telefones" />}
-      {activeInfoTab === 2 && <PapelEmMigracao papel="contatos" />}
+      {/* Telefones e contatos (spec_entidade_telefones_contatos) */}
+      {activeInfoTab === 1 && <TelefonesGrade isBrowse={isBrowse} />}
+      {activeInfoTab === 2 && <ContatosGrade isBrowse={isBrowse} />}
+
+      {/* CNAE e empresas: ainda em migração (RV-38c) */}
       {activeInfoTab === 3 && <PapelEmMigracao papel="CNAE" />}
       {activeInfoTab === 4 && <PapelEmMigracao papel="empresas vinculadas" />}
     </Box>
