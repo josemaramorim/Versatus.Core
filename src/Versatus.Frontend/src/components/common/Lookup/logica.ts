@@ -1,7 +1,7 @@
 import type { ModuloMenuDto } from '../../../types/menu';
 import { montarCaminhoRotina } from '../../../hooks/caminhoRotina';
 import type { CadastroModalMode } from '../../../types/cadastro';
-import type { ChaveLookup, IEntradaLookup } from './tipos';
+import type { ChaveLookup, IEntradaLookup, IItemLookup } from './tipos';
 
 // Regras do componente Lookup — docs/spec_componente_lookup.md §2 (LookupHelper.SetButtonInfo / ExecutarRotina).
 
@@ -33,6 +33,16 @@ export function normalizarChave(id: unknown): ChaveLookup {
   if (typeof id === 'number') return id;
   const t = String(id ?? '').trim();
   return /^\d+$/.test(t) ? Number(t) : t;
+}
+
+/**
+ * Itens devolvidos por uma rota própria da tela (`endpoint`): a chave passa por `normalizarChave`, como na busca do
+ * catálogo — as rotas do Acesso Global devolvem o id como texto, e sem isso a descrição do valor gravado não era achada
+ * (aparecia "#46038" no Bairro do endereço) e a escolha gravava o id como texto.
+ */
+export function itensDaRota(dados: unknown): IItemLookup[] {
+  if (!Array.isArray(dados)) return [];
+  return dados.map((x: any) => ({ ...x, id: normalizarChave(x?.id), descricao: String(x?.descricao ?? '') }));
 }
 
 /** F5 = Informação (LookupHelper:657-658). */

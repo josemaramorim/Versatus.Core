@@ -7,7 +7,7 @@ import type { CadastroModalMode } from '../../../types/cadastro';
 import { CATALOGO_LOOKUP } from './catalogo';
 import type { TipoLookup } from './catalogo';
 import { CadastroDialogo } from './CadastroDialogo';
-import { ehTeclaInfo, modoDoCadastro, mostrarBotaoInfo, temValor } from './logica';
+import { ehTeclaInfo, itensDaRota, modoDoCadastro, mostrarBotaoInfo, temValor } from './logica';
 import type { BuscaLookup, ChaveLookup, IEntradaLookup, IItemLookup } from './tipos';
 
 // Campo de FK (Regra 20) — substitui o LookupEdit do legado. docs/spec_componente_lookup.md v1.0 §2.
@@ -33,7 +33,7 @@ const buscarNaRota = async (rota: string, texto: string): Promise<IItemLookup[]>
   const separador = rota.includes('?') ? '&' : '?';
   const url = `${buildApiEndpoint(rota)}${separador}texto=${encodeURIComponent(texto)}`;
   const resposta = await fetch(url, { headers: getApiHeaders({ Accept: 'application/json' }) });
-  return resposta.ok ? ((await resposta.json()) as IItemLookup[]) : [];
+  return resposta.ok ? itensDaRota(await resposta.json()) : [];
 };
 
 export function Lookup<K extends ChaveLookup = number>({

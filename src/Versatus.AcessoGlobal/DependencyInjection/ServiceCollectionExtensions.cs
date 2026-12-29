@@ -50,8 +50,11 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITipoEspecificoEntidadeService, TipoEspecificoEntidadeService>();
         services.AddScoped<INaturezaJuridicaService, NaturezaJuridicaService>();
         services.AddScoped<IGrauInstrucaoService, GrauInstrucaoService>();
-        services.AddScoped<ICidadeService, CidadeService>();
-        services.AddScoped<IBairroService, BairroService>();
+        services.AddScoped<CidadeService>();
+        services.AddScoped<ICidadeService>(sp => sp.GetRequiredService<CidadeService>());
+        services.AddScoped<BairroService>();
+        services.AddScoped<IBairroService>(sp => sp.GetRequiredService<BairroService>());
+        services.AddScoped<CadastroCidadeBairroService>();                                          // RV-38a2
         services.AddScoped<ITipoDocumentoService, TipoDocumentoService>();
         services.AddScoped<IIndiceEconomicoService, IndiceEconomicoService>();
         services.AddScoped<IMenuService, MenuService>();

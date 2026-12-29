@@ -168,14 +168,22 @@ public class BairroService : IBairroService
         b.Ativo = dto.Ativo;
     }
 
-    /// <summary>Base.Validate (obrigatório e tamanho) e ValidarBairro, na ordem; o primeiro erro interrompe.</summary>
-    internal async Task<ValidationError?> ValidarAsync(Bairro b, CancellationToken ct)
+    /// <summary>
+    /// Base.Validate (obrigatório e tamanho) e ValidarBairro, na ordem; o primeiro erro interrompe. <paramref name="cidadeNova"/>:
+    /// a cidade do cadastro rápido, ainda não gravada (CR-D1) — não tem bairros, então não há repetição a conferir.
+    /// </summary>
+    internal async Task<ValidationError?> ValidarAsync(Bairro b, CancellationToken ct, Cidade? cidadeNova = null)
     {
         var erro = CadastroRegras.Obrigatorio("Descricao", "Descrição", b.Descricao)                      // VAL-BA-01/02
             ?? CadastroRegras.Tamanho("Descricao", "Descrição", b.Descricao, 100)
-            ?? (b.IdCidade <= 0 ? new ValidationError("IdCidade", CadastroRegras.MsgObrigatorio("Cidade")) : null);
+            ?? (cidadeNova == null && b.IdCidade <= 0 ? new ValidationError("IdCidade", CadastroRegras.MsgObrigatorio("Cidade")) : null);
         if (erro != null)
             return erro;
+
+        if (cidadeNova != null)
+            return TextoLegado.ReplaceClearString(b.Descricao, true, true, true).Length < 2
+                ? new ValidationError("Descricao", MsgDescricaoMinimo)                                    // VAL-BA-03
+                : null;
 
         var cidade = await _read.Cidades.AsNoTracking().FirstOrDefaultAsync(c => c.IdCidade == b.IdCidade, ct);
         if (cidade == null)
