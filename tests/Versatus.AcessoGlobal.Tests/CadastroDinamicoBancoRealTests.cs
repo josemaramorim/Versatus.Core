@@ -11,6 +11,8 @@ using Versatus.AcessoGlobal.Domain.Services;
 using Versatus.AcessoGlobal.Infrastructure;
 using Versatus.Framework.Context;
 using Versatus.Framework.Sequences;
+using Versatus.Infra.Data.Context;
+using Versatus.Infra.Data.Repositories;
 using Xunit;
 
 namespace Versatus.AcessoGlobal.Tests;
@@ -42,6 +44,7 @@ public class CadastroDinamicoBancoRealTests
     [InlineData(typeof(Bairro))]
     [InlineData(typeof(TipoContato))] // spec_cadastro_tipo_contato §4
     [InlineData(typeof(Cnae))]        // spec_cadastro_cnae §4
+    [InlineData(typeof(TipoEspecificoEntidade))] // spec_cadastro_tipo_especifico §4
     public async Task Mapping_TamanhoENulidade_BatemComOBanco(Type tipo)
     {
         await using var context = Escrita();
@@ -64,7 +67,8 @@ public class CadastroDinamicoBancoRealTests
         Assert.Equal(entidade.FindPrimaryKey()!.Properties.Single().GetColumnName().ToUpper(),
             tipo == typeof(Estado) ? "UF" : tipo == typeof(Pais) ? "IDGLOPAIS" : tipo == typeof(Cidade) ? "IDGLOCIDADE"
             : tipo == typeof(Bairro) ? "IDGLOBAIRRO" : tipo == typeof(TipoContato) ? "IDGLOTIPOCONTATO"
-            : tipo == typeof(Cnae) ? "IDGLOCNAE" : "IDGLOTIPOLOGRADOURO");
+            : tipo == typeof(Cnae) ? "IDGLOCNAE" : tipo == typeof(TipoEspecificoEntidade) ? "IDGLOTIPOESPECIFICOENTIDADE"
+            : "IDGLOTIPOLOGRADOURO");
     }
 
     [Theory]
@@ -264,6 +268,55 @@ public class CadastroDinamicoBancoRealTests
         var c = new Mock<IContextoExecucao>();
         c.Setup(x => x.IdUsuario).Returns(idUsuario);
         return c.Object;
+    }
+
+    [Fact]
+    public async Task TipoEspecifico_SequencialNaPrimeiraInclusao_CrudEExclusaoEmUso_ComRollback()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        await using var framework = new VersatusDbContext(new DbContextOptionsBuilder<VersatusDbContext>().UseSqlServer(ConnectionString).Options);
+        var gerador = new GeradorSequencialService(
+            new SequenciaRepository(framework, [new ParticipanteTransacaoEf<AcessoGlobalDbContext>(context)]), Contexto(0));
+        var service = new TipoEspecificoEntidadeService(context, read, gerador, Contexto(await IdUsuarioAsync(read)),
+            new ViolacaoChaveEstrangeiraSqlServer());
+        var maximo = await read.Database.SqlQueryRaw<int>(
+            "SELECT ISNULL(MAX(IDGLOTIPOESPECIFICOENTIDADE), 0) AS Value FROM GLOTIPOESPECIFICOENTIDADE").SingleAsync();
+        var idEntidade = await read.Database.SqlQueryRaw<int>("SELECT MIN(IDGLOENTIDADE) AS Value FROM GLOENTIDADE").SingleAsync();
+
+        await using var transacao = await context.Database.BeginTransactionAsync();
+        var criado = await service.CriarAsync(new SalvarTipoEspecificoEntidadeDto("Teste rollback", true, 3, true));
+        var id = criado.Value!.IdTipoEspecificoEntidade;
+        var alterado = await service.AtualizarAsync(id, new SalvarTipoEspecificoEntidadeDto("Teste rollback 2", true, 2, true));
+        context.ChangeTracker.Clear();
+        var gravado = await context.TiposEspecificoEntidade.AsNoTracking().SingleAsync(t => t.IdTipoEspecificoEntidade == id);
+        var outro = await service.CriarAsync(new SalvarTipoEspecificoEntidadeDto("Teste rollback 3", true, 2, false));
+        var numero = await context.Database.SqlQueryRaw<int>(
+            "SELECT i.NUMERO AS Value FROM GLOSEQUENCIAL s JOIN GLOSEQUENCIALITEM i ON i.IDGLOSEQUENCIAL = s.IDGLOSEQUENCIAL WHERE s.NOMEOBJETO = 'TipoEspecificoEntidade'")
+            .ToListAsync();
+        var excluido = await service.ExcluirAsync(outro.Value!.IdTipoEspecificoEntidade);
+        var outroExiste = await context.TiposEspecificoEntidade.AnyAsync(t => t.IdTipoEspecificoEntidade == outro.Value.IdTipoEspecificoEntidade);
+        // Por último: o erro 547 desfaz a transação do teste.
+        await context.Database.ExecuteSqlRawAsync(
+            "UPDATE GLOENTIDADE SET IDGLOTIPOESPECIFICOENTIDADE = {0} WHERE IDGLOENTIDADE = {1}", id, idEntidade);
+        var emUso = await service.ExcluirAsync(id);
+        await transacao.RollbackAsync();
+
+        Assert.True(criado.IsSuccess);
+        Assert.False(criado.Value.AutoMarcarEntidadeFisicaJuridica); // OP-TE-03: Jurídica
+        Assert.True(id > maximo);
+        Assert.True(alterado.IsSuccess);
+        Assert.Equal("Teste rollback 2", gravado.Descricao);
+        Assert.True(gravado.AutoMarcarEntidadeFisicaJuridica);
+        Assert.Equal(id + 1, outro.Value.IdTipoEspecificoEntidade);
+        Assert.Equal(id + 1, Assert.Single(numero)); // a linha do sequencial existe e acompanha o id
+        Assert.True(excluido.IsSuccess);
+        Assert.False(outroExiste);
+        Assert.False(emUso.IsSuccess);
+        Assert.Equal(CadastroRegras.MsgEmUso, emUso.Errors[0].Mensagem);
+        Assert.False(await read.TiposEspecificoEntidade.AnyAsync(t => t.IdTipoEspecificoEntidade == id));
+        Assert.Equal(0, await read.Database.SqlQueryRaw<int>(
+            "SELECT COUNT(*) AS Value FROM GLOENTIDADE WHERE IDGLOTIPOESPECIFICOENTIDADE IS NOT NULL").SingleAsync());
     }
 
     private static async Task<int> IdUsuarioAsync(AcessoGlobalReadDbContext read) =>

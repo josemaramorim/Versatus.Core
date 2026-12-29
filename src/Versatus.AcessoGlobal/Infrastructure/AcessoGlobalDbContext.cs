@@ -31,6 +31,7 @@ public class AcessoGlobalDbContext : DbContext
     public DbSet<TipoLogradouro> TiposLogradouro => Set<TipoLogradouro>();
     public DbSet<TipoContato> TiposContato => Set<TipoContato>();
     public DbSet<Cnae> Cnaes => Set<Cnae>();
+    public DbSet<TipoEspecificoEntidade> TiposEspecificoEntidade => Set<TipoEspecificoEntidade>();
     public DbSet<Endereco> Enderecos => Set<Endereco>();
 
     public DbSet<Grupo> Grupos => Set<Grupo>();

@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Box, Card, CardContent, Checkbox, FormControlLabel, Grid, TextField } from '@mui/material';
+import { Alert, Box, Card, CardContent, Checkbox, FormControlLabel, Grid, MenuItem, TextField } from '@mui/material';
 import { useCurrentTabId, useTabs } from '../../../context/TabsContext';
 import type { CadastroModalMode } from '../../../types/cadastro';
 import { Lookup } from '../../common/Lookup';
-import { alterarCampo, aplicarValor, bloqueado, chaveEhCampo, editavel, mensagemBloqueio, modoEfetivo, MSG, validarRegistro } from './logica';
+import { alterarCampo, aplicarValor, bloqueado, chaveEhCampo, editavel, mensagemBloqueio, modoEfetivo, MSG, rotuloOpcao, validarRegistro, visivelNo } from './logica';
 import type { ICampoDinamico, IDescricaoCadastroDinamico, RegistroDinamico } from './tipos';
 
 // Formulário do cadastro em grade — docs/spec_cadastro_dinamico.md §2 (FBaseCadastro do legado): campo principal e
@@ -54,9 +54,32 @@ export const CadastroDinamicoForm: React.FC<ICadastroDinamicoFormProps> = ({ des
   const erroDo = (c: ICampoDinamico) =>
     erros.find((m) => m === MSG.obrigatorio(c.titulo) || (c.tamanho && m === MSG.tamanho(c.titulo, c.tamanho)));
 
-  const campo = (c: ICampoDinamico, larguraSm: number) => (
+  const campo = (c: ICampoDinamico, larguraSm: number) => !visivelNo(c, dados) ? null : (
     <Grid key={c.campo} size={{ xs: 12, sm: larguraSm }}>
-      {c.tipo === 'fk' && c.lookup ? (
+      {c.tipo === 'enumerado' ? (
+        <TextField
+          select
+          label={c.titulo}
+          // E5: valor fora das opções aparece vazio (sem o aviso de valor fora da lista do MUI)
+          value={rotuloOpcao(c, dados[c.campo]) ? String(dados[c.campo]) : ''}
+          onChange={(e) => {
+            const o = c.opcoes?.find((x) => String(x.valor) === e.target.value);
+            trocar(c.campo, o ? o.valor : null);
+          }}
+          size="small"
+          fullWidth
+          required={c.obrigatorio}
+          disabled={!editavel(c, mode)}
+          error={Boolean(erroDo(c))}
+          helperText={erroDo(c)}
+        >
+          {(c.opcoes ?? []).map((o) => (
+            <MenuItem key={String(o.valor)} value={String(o.valor)}>
+              {o.rotulo}
+            </MenuItem>
+          ))}
+        </TextField>
+      ) : c.tipo === 'fk' && c.lookup ? (
         <Lookup<any>
           tipo={c.lookup}
           label={c.titulo}
@@ -91,7 +114,7 @@ export const CadastroDinamicoForm: React.FC<ICadastroDinamicoFormProps> = ({ des
   );
 
   const somenteLeitura = mode === 'view' || mode === 'delete';
-  const tamanhoSm = (c: ICampoDinamico) => (c.tipo === 'booleano' || c.tipo === 'fk' ? 6 : (c.tamanho ?? 50) <= 5 ? 3 : 6);
+  const tamanhoSm = (c: ICampoDinamico) => (c.tipo !== 'texto' ? 6 : (c.tamanho ?? 50) <= 5 ? 3 : 6);
 
   return (
     <Box component="form" onSubmit={enviar} noValidate>

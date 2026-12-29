@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { alterarCampo, bloqueado, chaveEhCampo, doBackend, editavel, modoEfetivo, MSG, paraBackend, validarRegistro, valoresIniciais } from './logica';
+import { alterarCampo, bloqueado, chaveEhCampo, doBackend, editavel, modoEfetivo, MSG, paraBackend, rotuloOpcao, validarRegistro, valoresIniciais, visivelNo } from './logica';
 import { CadastroDinamicoConfig } from './CadastroDinamicoConfig';
 import type { IDescricaoCadastroDinamico } from './tipos';
 
@@ -176,5 +176,38 @@ describe('cadastro em grade — extensões E1..E4', () => {
   it('E4 — sem campoPermiteAlterar nada fica travado', () => {
     expect(bloqueado(D, { idTeste: 1, permiteAlterar: false })).toBe(false);
     expect(new CadastroDinamicoConfig(D).getBloqueioExclusao({ idTeste: 1 })).toBeNull();
+  });
+});
+
+describe('cadastro em grade — extensões E5 e E6', () => {
+  const E: IDescricaoCadastroDinamico = {
+    titulo: 'Teste',
+    api: '/api/Teste',
+    campoId: 'idTeste',
+    campoPrincipal: { campo: 'descricao', titulo: 'Descrição', tipo: 'texto', obrigatorio: true },
+    campos: [
+      { campo: 'tipo', titulo: 'Tipo', tipo: 'enumerado', obrigatorio: true, opcoes: [{ valor: 2, rotulo: 'Física' }, { valor: 3, rotulo: 'Jurídica' }] },
+      { campo: 'extra', titulo: 'Extra', tipo: 'texto', obrigatorio: true, visivel: (r) => r.tipo === 2 },
+    ],
+    temAtivo: false,
+  };
+
+  it('E5 — enumerado: começa nulo, só aceita uma das opções, vai ao servidor com o valor', () => {
+    expect(valoresIniciais(E).tipo).toBeNull();
+    expect(validarRegistro(E, { ...valoresIniciais(E), descricao: 'A' }, 'insert')).toEqual([MSG.obrigatorio('Tipo')]);
+    expect(validarRegistro(E, { ...valoresIniciais(E), descricao: 'A', tipo: 9 }, 'insert')).toEqual([MSG.obrigatorio('Tipo')]);
+    expect(validarRegistro(E, { ...valoresIniciais(E), descricao: 'A', tipo: 3 }, 'insert')).toEqual([]);
+    expect(paraBackend(E, { ...valoresIniciais(E), descricao: 'A', tipo: 3 }).tipo).toBe(3);
+    expect(paraBackend(E, { ...valoresIniciais(E), descricao: 'A', tipo: '' }).tipo).toBeNull();
+    expect(doBackend(E, { idTeste: 1, descricao: 'A', tipo: 2 }).tipo).toBe(2);
+    expect(rotuloOpcao(E.campos[0], 3)).toBe('Jurídica');
+    expect(rotuloOpcao(E.campos[0], 7)).toBe('');
+  });
+
+  it('E6 — campo escondido não aparece nem é conferido', () => {
+    expect(visivelNo(E.campos[1], { tipo: 3 })).toBe(false);
+    expect(visivelNo(E.campos[0], {})).toBe(true);
+    expect(validarRegistro(E, { ...valoresIniciais(E), descricao: 'A', tipo: 3 }, 'insert')).toEqual([]);
+    expect(validarRegistro(E, { ...valoresIniciais(E), descricao: 'A', tipo: 2 }, 'insert')).toEqual([MSG.obrigatorio('Extra')]);
   });
 });

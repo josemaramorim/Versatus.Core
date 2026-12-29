@@ -60,6 +60,10 @@ interface IDescricaoCadastroDinamico {
   opcional `aoAlterar(campo, valor, registro)` da descrição.
 - Cada cadastro tem a sua pasta `pages/AcessoGlobal/F<Nome>/` com a descrição, o `schema.ts` (regras de §4 que a tela
   confere antes de enviar) e o `schema.test.ts`.
+- **Extensões genéricas já feitas** (cada uma aprovada na spec do primeiro cadastro que a usou): E1 campo de FK com o
+  `Lookup`, E2 campo só de leitura, E3 `aoAlterar` que pode consultar o servidor, E4 trava de registro
+  (spec_cadastro_cidade_bairro); E5 campo enumerado com lista fixa de opções (`tipo: 'enumerado'`, `opcoes`) e E6 campo
+  visível por condição (`visivel(registro)`; escondido, não é conferido) (spec_cadastro_tipo_especifico).
 - **Regra 22:** todo formulário ou cadastro novo é conferido contra este componente antes da spec, mesmo com tela
   própria no legado; quando couber, a spec pede a aprovação do usuário para usá-lo.
 - Os outros 21 cadastros dinâmicos do legado (Portador, Forma de cobrança, Grupo da condição — PX-17..19 —, Categoria,

@@ -35,6 +35,14 @@ public sealed record TipoContatoResponseDto(
     int? IdUsuarioInclusao, DateTime? DataInclusao, DateTime? HoraInclusao,
     int? IdUsuarioAlteracao, DateTime? DataAlteracao, DateTime? HoraAlteracao);
 
+/// <summary>Tipo específico de entidade (rotina 417) — spec_cadastro_tipo_especifico. FisicaJuridica: 2 ou 3 (VAL-TE-02).</summary>
+public sealed record SalvarTipoEspecificoEntidadeDto(string? Descricao, bool Ativo, int? FisicaJuridica, bool AutoMarcarEntidadeFisicaJuridica);
+
+public sealed record TipoEspecificoEntidadeResponseDto(
+    int IdTipoEspecificoEntidade, string Descricao, bool Ativo, int FisicaJuridica, bool AutoMarcarEntidadeFisicaJuridica,
+    int? IdUsuarioInclusao, DateTime? DataInclusao, DateTime? HoraInclusao,
+    int? IdUsuarioAlteracao, DateTime? DataAlteracao, DateTime? HoraAlteracao);
+
 /// <summary>CNAE (rotina 14) — spec_cadastro_cnae. A Classificação anterior não é gravada pela tela (OP-CN-03).</summary>
 public sealed record SalvarCnaeDto(string? Descricao, string? Classificacao, bool Ativo);
 

@@ -62,13 +62,13 @@ não conferido; fica no RV indicado até ser fechado.
 | PAR-45 | `TipoDimensaoMedida1` | `TipoDimensaoMedida1` | Lookup | Empresa | IMedidaDimensao | (sem valor) | GlobalUtil.cs:92 | lacuna | — | RV-44 |
 | PAR-46 | `TipoDimensaoMedida2` | `TipoDimensaoMedida2` | Lookup | Empresa | IMedidaDimensao | (sem valor) | GlobalUtil.cs:97 | lacuna | — | RV-44 |
 | PAR-47 | `TipoDimensaoMedida3` | `TipoDimensaoMedida3` | Lookup | Empresa | IMedidaDimensao | (sem valor) | GlobalUtil.cs:102 | lacuna | — | RV-44 |
-| PAR-48 | `TipoEspecificoEntidadeFisica` | `TipoEspecificoEntidadeFisica` | Lookup | Empresa | ITipoEspecificoEntidade | (sem valor) | Entidade.cs:614 | lacuna | — | PX-23 |
-| PAR-49 | `TipoEspecificoEntidadeJuridica` | `TipoEspecificoEntidadeJuridica` | Lookup | Empresa | ITipoEspecificoEntidade | (sem valor) | Entidade.cs:618 | lacuna | — | PX-23 |
+| PAR-48 | `TipoEspecificoEntidadeFisica` | `TipoEspecificoEntidadeFisica` | Lookup | Empresa | ITipoEspecificoEntidade | (sem valor) | Entidade.cs:614 | lacuna | — | RV-39 |
+| PAR-49 | `TipoEspecificoEntidadeJuridica` | `TipoEspecificoEntidadeJuridica` | Lookup | Empresa | ITipoEspecificoEntidade | (sem valor) | Entidade.cs:618 | lacuna | — | RV-39 |
 | PAR-50 | `TipoPessoaPadraoEntidade` | `TipoPessoaPadraoEntidade` | Tipo enumerado | Empresa | EntidadeFisicaJuridica | (sem valor) | Entidade.cs:201 | coberto | parametrosEntidade.test.ts | RV-40 |
 | PAR-51 | `TipoValidacaoInscricaoEstadual` | `TipoValidacaoInscricaoEstadual` | Tipo enumerado | Empresa | TipoValidacaoCampo | (sem valor) | Entidade.cs:345 | lacuna | — | RV-39 |
-| PAR-52 | `TipoValidacaoTipoEspecificoEntidade` | `TipoValidacaoTipoEspecificoEntidade` | Tipo enumerado | Empresa | TipoValidacaoCampo | (sem valor) | FEntidade.cs:19297 | lacuna | — | PX-23 |
-| PAR-53 | `TipoValidacaoTipoEspecificoEntidadeCliente` | `TipoValidacaoTipoEspecificoEntidadeCliente` | Tipo enumerado | Empresa | TipoValidacaoCampo | (sem valor) | FEntidade.cs:19302 | lacuna | — | PX-23 |
-| PAR-54 | `TipoValidacaoTipoEspecificoEntidadeFornecedor` | `TipoValidacaoTipoEspecificoEntidadeFornecedor` | Tipo enumerado | Empresa | TipoValidacaoCampo | (sem valor) | FEntidade.cs:19310 | lacuna | — | PX-23 |
+| PAR-52 | `TipoValidacaoTipoEspecificoEntidade` | `TipoValidacaoTipoEspecificoEntidade` | Tipo enumerado | Empresa | TipoValidacaoCampo | (sem valor) | FEntidade.cs:19297 | lacuna | — | RV-39 |
+| PAR-53 | `TipoValidacaoTipoEspecificoEntidadeCliente` | `TipoValidacaoTipoEspecificoEntidadeCliente` | Tipo enumerado | Empresa | TipoValidacaoCampo | (sem valor) | FEntidade.cs:19302 | lacuna | — | RV-39 |
+| PAR-54 | `TipoValidacaoTipoEspecificoEntidadeFornecedor` | `TipoValidacaoTipoEspecificoEntidadeFornecedor` | Tipo enumerado | Empresa | TipoValidacaoCampo | (sem valor) | FEntidade.cs:19310 | lacuna | — | RV-39 |
 | PAR-55 | `TrabalhaComDominio` | `TrabalhaComDominio` | Booleano (SmallInt) | Filial | — | (sem valor) | CaixaBanco.cs:804; Dominio.cs:1041; DominioPeriodo.cs:479; PeriodosAbertos.cs:210,254 | lacuna | — | RV-41 |
 | PAR-56 | `UsaCentroCusto` | `UsaCentroCusto` | Booleano (SmallInt) | Filial | — | (sem valor) | FEntidade.cs:15292; FDocumento.cs:1754; FDocumentoManutencao.cs:445; FMovimentoCaixaBanco.cs:1699; OperacaoDocumentoBase.cs:576; SaldoRateio.cs:346 | lacuna | — | RV-42 |
 | PAR-57 | `UsaClasse` | `UsaClasse` | Booleano (SmallInt) | Filial | — | (sem valor) | FEntidade.cs:15294; FDocumento.cs:1600,1755; FDocumentoManutencao.cs:446; FItemFinanceiro.cs:621; FMovimentoCaixaBanco.cs:1698; ItemFinanceiroOperacao.cs:73; OperacaoDocumentoBase.cs:575; SaldoRateio.cs:345 | lacuna | — | RV-42 |
