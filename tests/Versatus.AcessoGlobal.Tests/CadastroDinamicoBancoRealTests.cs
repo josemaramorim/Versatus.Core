@@ -40,6 +40,7 @@ public class CadastroDinamicoBancoRealTests
     [InlineData(typeof(TipoLogradouro))]
     [InlineData(typeof(Cidade))]   // spec_cadastro_cidade_bairro §3.1
     [InlineData(typeof(Bairro))]
+    [InlineData(typeof(TipoContato))] // spec_cadastro_tipo_contato §4
     public async Task Mapping_TamanhoENulidade_BatemComOBanco(Type tipo)
     {
         await using var context = Escrita();
@@ -61,7 +62,7 @@ public class CadastroDinamicoBancoRealTests
         Assert.Empty(erros);
         Assert.Equal(entidade.FindPrimaryKey()!.Properties.Single().GetColumnName().ToUpper(),
             tipo == typeof(Estado) ? "UF" : tipo == typeof(Pais) ? "IDGLOPAIS" : tipo == typeof(Cidade) ? "IDGLOCIDADE"
-            : tipo == typeof(Bairro) ? "IDGLOBAIRRO" : "IDGLOTIPOLOGRADOURO");
+            : tipo == typeof(Bairro) ? "IDGLOBAIRRO" : tipo == typeof(TipoContato) ? "IDGLOTIPOCONTATO" : "IDGLOTIPOLOGRADOURO");
     }
 
     [Theory]
@@ -70,6 +71,7 @@ public class CadastroDinamicoBancoRealTests
     [InlineData("TipoLogradouro", "SELECT MAX(IDGLOTIPOLOGRADOURO) AS Value FROM GLOTIPOLOGRADOURO")]
     [InlineData("Cidade", "SELECT MAX(IDGLOCIDADE) AS Value FROM GLOCIDADE")]
     [InlineData("Bairro", "SELECT MAX(IDGLOBAIRRO) AS Value FROM GLOBAIRRO")]
+    [InlineData("TipoContato", "SELECT ISNULL(MAX(IDGLOTIPOCONTATO), 0) AS Value FROM GLOTIPOCONTATO")]
     public async Task Sequencial_DoLegado_AcompanhaOMaiorId(string nome, string sqlMaximo)
     {
         await using var read = Leitura();
@@ -122,6 +124,59 @@ public class CadastroDinamicoBancoRealTests
         Assert.True(criado.IsSuccess);
         Assert.True(excluido.IsSuccess);
         Assert.False(await read.TiposLogradouro.AnyAsync(t => t.IdTipoLogradouro == proximo));
+    }
+
+    [Fact]
+    public async Task TipoContato_InclusaoAlteracaoExclusao_ComRollback()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        var proximo = (await read.TiposContato.MaxAsync(t => (int?)t.IdTipoContato) ?? 0) + 1000;
+        var service = NovoTipoContato(context, read, proximo, await IdUsuarioAsync(read));
+
+        await using var transacao = await context.Database.BeginTransactionAsync();
+        var criado = await service.CriarAsync(new SalvarTipoContatoDto("Teste rollback", true));
+        context.ChangeTracker.Clear();
+        var alterado = await service.AtualizarAsync(proximo, new SalvarTipoContatoDto("Teste rollback 2", false));
+        context.ChangeTracker.Clear();
+        var excluido = await service.ExcluirAsync(proximo);
+        await transacao.RollbackAsync();
+
+        Assert.True(criado.IsSuccess);
+        Assert.True(alterado.IsSuccess);
+        Assert.True(excluido.IsSuccess);
+        Assert.False(await read.TiposContato.AnyAsync(t => t.IdTipoContato == proximo));
+    }
+
+    [Fact]
+    public async Task TipoContato_ExclusaoEmUso_Erro547_ComRollback()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        var proximo = (await read.TiposContato.MaxAsync(t => (int?)t.IdTipoContato) ?? 0) + 1000;
+        var idEntidade = await read.Database.SqlQueryRaw<int>("SELECT MIN(IDGLOENTIDADE) AS Value FROM GLOENTIDADE").SingleAsync();
+        var service = NovoTipoContato(context, read, proximo, await IdUsuarioAsync(read));
+
+        await using var transacao = await context.Database.BeginTransactionAsync();
+        Assert.True((await service.CriarAsync(new SalvarTipoContatoDto("Teste em uso", true))).IsSuccess);
+        context.ChangeTracker.Clear();
+        await context.Database.ExecuteSqlRawAsync(
+            "INSERT INTO GLOENTIDADECONTATO (IDGLOENTIDADECONTATO, IDGLOENTIDADE, IDGLOTIPOCONTATO, NOME) " +
+            "VALUES ((SELECT ISNULL(MAX(IDGLOENTIDADECONTATO), 0) + 1000 FROM GLOENTIDADECONTATO), {0}, {1}, 'Teste rollback')",
+            idEntidade, proximo);
+        var r = await service.ExcluirAsync(proximo);
+        await transacao.RollbackAsync();
+
+        Assert.False(r.IsSuccess);
+        Assert.Equal(CadastroRegras.MsgEmUso, r.Errors[0].Mensagem);
+        Assert.False(await read.TiposContato.AnyAsync(t => t.IdTipoContato == proximo));
+    }
+
+    private static TipoContatoService NovoTipoContato(AcessoGlobalDbContext context, AcessoGlobalReadDbContext read, int id, int idUsuario)
+    {
+        var sequencial = new Mock<IGeradorSequencial>();
+        sequencial.Setup(s => s.ProximoAsync("TipoContato", SequencialTipo.Geral, It.IsAny<CancellationToken>())).ReturnsAsync(id);
+        return new TipoContatoService(context, read, sequencial.Object, Contexto(idUsuario), new ViolacaoChaveEstrangeiraSqlServer());
     }
 
     [Fact]
