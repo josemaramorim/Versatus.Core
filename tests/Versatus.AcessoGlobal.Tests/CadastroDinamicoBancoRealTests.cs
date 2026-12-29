@@ -45,6 +45,8 @@ public class CadastroDinamicoBancoRealTests
     [InlineData(typeof(TipoContato))] // spec_cadastro_tipo_contato §4
     [InlineData(typeof(Cnae))]        // spec_cadastro_cnae §4
     [InlineData(typeof(TipoEspecificoEntidade))] // spec_cadastro_tipo_especifico §4
+    [InlineData(typeof(NaturezaJuridica))] // spec_cadastro_natureza_grau §4
+    [InlineData(typeof(GrauInstrucao))]
     public async Task Mapping_TamanhoENulidade_BatemComOBanco(Type tipo)
     {
         await using var context = Escrita();
@@ -68,6 +70,7 @@ public class CadastroDinamicoBancoRealTests
             tipo == typeof(Estado) ? "UF" : tipo == typeof(Pais) ? "IDGLOPAIS" : tipo == typeof(Cidade) ? "IDGLOCIDADE"
             : tipo == typeof(Bairro) ? "IDGLOBAIRRO" : tipo == typeof(TipoContato) ? "IDGLOTIPOCONTATO"
             : tipo == typeof(Cnae) ? "IDGLOCNAE" : tipo == typeof(TipoEspecificoEntidade) ? "IDGLOTIPOESPECIFICOENTIDADE"
+            : tipo == typeof(NaturezaJuridica) ? "IDGLONATUREZAJURIDICA" : tipo == typeof(GrauInstrucao) ? "IDRHGRAUINSTRUCAO"
             : "IDGLOTIPOLOGRADOURO");
     }
 
@@ -79,6 +82,7 @@ public class CadastroDinamicoBancoRealTests
     [InlineData("Bairro", "SELECT MAX(IDGLOBAIRRO) AS Value FROM GLOBAIRRO")]
     [InlineData("TipoContato", "SELECT ISNULL(MAX(IDGLOTIPOCONTATO), 0) AS Value FROM GLOTIPOCONTATO")]
     [InlineData("Cnae", "SELECT MAX(IDGLOCNAE) AS Value FROM GLOCNAE")]
+    [InlineData("NaturezaJuridica", "SELECT MAX(IDGLONATUREZAJURIDICA) AS Value FROM GLONATUREZAJURIDICA")]
     public async Task Sequencial_DoLegado_AcompanhaOMaiorId(string nome, string sqlMaximo)
     {
         await using var read = Leitura();
@@ -317,6 +321,95 @@ public class CadastroDinamicoBancoRealTests
         Assert.False(await read.TiposEspecificoEntidade.AnyAsync(t => t.IdTipoEspecificoEntidade == id));
         Assert.Equal(0, await read.Database.SqlQueryRaw<int>(
             "SELECT COUNT(*) AS Value FROM GLOENTIDADE WHERE IDGLOTIPOESPECIFICOENTIDADE IS NOT NULL").SingleAsync());
+    }
+
+    [Fact]
+    public async Task TodasAsNaturezasDoBanco_RegravamPeloServico_ComRollback()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        var sequencial = new Mock<IGeradorSequencial>();
+        var service = new NaturezaJuridicaService(context, read, sequencial.Object, Contexto(await IdUsuarioAsync(read)), new ViolacaoChaveEstrangeiraSqlServer());
+        var naturezas = await read.NaturezasJuridicas.AsNoTracking().ToListAsync();
+
+        await using var transacao = await context.Database.BeginTransactionAsync();
+        var falhas = new List<string>();
+        foreach (var n in naturezas)
+        {
+            var r = await service.AtualizarAsync(n.IdNaturezaJuridica,
+                new SalvarNaturezaJuridicaDto(n.Descricao, n.Classificacao, n.Ativo, n.TipoNaturezaJuridica, n.IdTipoEnteGovernamental));
+            if (!r.IsSuccess) falhas.Add($"{n.IdNaturezaJuridica}: {r.Errors[0].Mensagem}");
+        }
+        var entes = await context.NaturezasJuridicas.AsNoTracking().CountAsync(n => n.IdTipoEnteGovernamental != null);
+        await transacao.RollbackAsync();
+
+        Assert.True(naturezas.Count > 100);
+        Assert.Empty(falhas); // NJ-D1 confere com todos os registros do banco
+        Assert.Equal(naturezas.Count(n => n.IdTipoEnteGovernamental != null), entes);
+    }
+
+    [Fact]
+    public async Task Natureza_InclusaoEExclusaoEmUso_Erro547_ComRollback()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        var proximo = await read.NaturezasJuridicas.MaxAsync(n => n.IdNaturezaJuridica) + 1000;
+        var sequencial = new Mock<IGeradorSequencial>();
+        sequencial.Setup(s => s.ProximoAsync("NaturezaJuridica", SequencialTipo.Geral, It.IsAny<CancellationToken>())).ReturnsAsync(proximo);
+        var service = new NaturezaJuridicaService(context, read, sequencial.Object, Contexto(await IdUsuarioAsync(read)), new ViolacaoChaveEstrangeiraSqlServer());
+        var idEntidade = await read.Database.SqlQueryRaw<int>("SELECT MIN(IDGLOENTIDADE) AS Value FROM GLOENTIDADE").SingleAsync();
+
+        await using var transacao = await context.Database.BeginTransactionAsync();
+        var criado = await service.CriarAsync(new SalvarNaturezaJuridicaDto("Teste rollback", "999-9", true, 2046, 2045));
+        context.ChangeTracker.Clear();
+        await context.Database.ExecuteSqlRawAsync(
+            "UPDATE GLOENTIDADE SET IDGLONATUREZAJURIDICA = {0} WHERE IDGLOENTIDADE = {1}", proximo, idEntidade);
+        var r = await service.ExcluirAsync(proximo); // por último: o erro 547 desfaz a transação do teste
+        await transacao.RollbackAsync();
+
+        Assert.True(criado.IsSuccess);
+        Assert.False(r.IsSuccess);
+        Assert.Equal(CadastroRegras.MsgEmUso, r.Errors[0].Mensagem);
+        Assert.False(await read.NaturezasJuridicas.AnyAsync(n => n.IdNaturezaJuridica == proximo));
+    }
+
+    [Fact]
+    public async Task Grau_SequencialNaPrimeiraInclusao_CrudEExclusaoEmUso_ComRollback()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        await using var framework = new VersatusDbContext(new DbContextOptionsBuilder<VersatusDbContext>().UseSqlServer(ConnectionString).Options);
+        var gerador = new GeradorSequencialService(
+            new SequenciaRepository(framework, [new ParticipanteTransacaoEf<AcessoGlobalDbContext>(context)]), Contexto(0));
+        var service = new GrauInstrucaoService(context, read, gerador, Contexto(await IdUsuarioAsync(read)), new ViolacaoChaveEstrangeiraSqlServer());
+        var idFisica = await read.Database.SqlQueryRaw<int>("SELECT MIN(IDGLOENTIDADE) AS Value FROM GLOENTIDADEFISICA").SingleAsync();
+
+        await using var transacao = await context.Database.BeginTransactionAsync();
+        var criado = await service.CriarAsync(new SalvarGrauInstrucaoDto("Teste rollback", 1, true));
+        var id = criado.Value!.IdGrauInstrucao;
+        var alterado = await service.AtualizarAsync(id, new SalvarGrauInstrucaoDto("Teste rollback 2", 2, false));
+        var outro = await service.CriarAsync(new SalvarGrauInstrucaoDto("Teste rollback 3", 3, true));
+        var numero = await context.Database.SqlQueryRaw<int>(
+            "SELECT i.NUMERO AS Value FROM GLOSEQUENCIAL s JOIN GLOSEQUENCIALITEM i ON i.IDGLOSEQUENCIAL = s.IDGLOSEQUENCIAL WHERE s.NOMEOBJETO = 'GrauInstrucao'")
+            .ToListAsync();
+        var excluido = await service.ExcluirAsync(outro.Value!.IdGrauInstrucao);
+        context.ChangeTracker.Clear();
+        var gravado = await context.GrausInstrucao.AsNoTracking().SingleAsync(g => g.IdGrauInstrucao == id);
+        await context.Database.ExecuteSqlRawAsync(
+            "UPDATE GLOENTIDADEFISICA SET IDRHGRAUINSTRUCAO = {0} WHERE IDGLOENTIDADE = {1}", id, idFisica);
+        var emUso = await service.ExcluirAsync(id); // por último: o erro 547 desfaz a transação do teste
+        await transacao.RollbackAsync();
+
+        Assert.True(criado.IsSuccess);
+        Assert.True(alterado.IsSuccess);
+        Assert.Equal(2, gravado.CodigoGrauInstrucao);
+        Assert.False(gravado.Ativo);
+        Assert.Equal(id + 1, outro.Value.IdGrauInstrucao);
+        Assert.Equal(id + 1, Assert.Single(numero));
+        Assert.True(excluido.IsSuccess);
+        Assert.False(emUso.IsSuccess);
+        Assert.Equal(CadastroRegras.MsgEmUso, emUso.Errors[0].Mensagem);
+        Assert.False(await read.GrausInstrucao.AnyAsync(g => g.IdGrauInstrucao == id));
     }
 
     private static async Task<int> IdUsuarioAsync(AcessoGlobalReadDbContext read) =>

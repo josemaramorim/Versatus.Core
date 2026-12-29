@@ -63,7 +63,9 @@ interface IDescricaoCadastroDinamico {
 - **Extensões genéricas já feitas** (cada uma aprovada na spec do primeiro cadastro que a usou): E1 campo de FK com o
   `Lookup`, E2 campo só de leitura, E3 `aoAlterar` que pode consultar o servidor, E4 trava de registro
   (spec_cadastro_cidade_bairro); E5 campo enumerado com lista fixa de opções (`tipo: 'enumerado'`, `opcoes`) e E6 campo
-  visível por condição (`visivel(registro)`; escondido, não é conferido) (spec_cadastro_tipo_especifico).
+  visível por condição (`visivel(registro)`; escondido, não é conferido) (spec_cadastro_tipo_especifico); E7 opções do
+  enumerado vindas do banco (`opcoesDoBanco: idPai`, GET /api/TipoEnumerado/{idPai}, carregadas pela tela e pelo botão
+  Info) e E8 campo inteiro (`tipo: 'inteiro'`: só dígitos, começa em 0, vai como número) (spec_cadastro_natureza_grau).
 - **Regra 22:** todo formulário ou cadastro novo é conferido contra este componente antes da spec, mesmo com tela
   própria no legado; quando couber, a spec pede a aprovação do usuário para usá-lo.
 - Os outros 21 cadastros dinâmicos do legado (Portador, Forma de cobrança, Grupo da condição — PX-17..19 —, Categoria,
