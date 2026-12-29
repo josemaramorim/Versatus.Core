@@ -35,5 +35,13 @@ public sealed record TipoContatoResponseDto(
     int? IdUsuarioInclusao, DateTime? DataInclusao, DateTime? HoraInclusao,
     int? IdUsuarioAlteracao, DateTime? DataAlteracao, DateTime? HoraAlteracao);
 
+/// <summary>CNAE (rotina 14) — spec_cadastro_cnae. A Classificação anterior não é gravada pela tela (OP-CN-03).</summary>
+public sealed record SalvarCnaeDto(string? Descricao, string? Classificacao, bool Ativo);
+
+public sealed record CnaeResponseDto(
+    int IdCnae, string Descricao, string Classificacao, string? ClassificacaoAnterior, bool Ativo,
+    int? IdUsuarioInclusao, DateTime? DataInclusao, DateTime? HoraInclusao,
+    int? IdUsuarioAlteracao, DateTime? DataAlteracao, DateTime? HoraAlteracao);
+
 /// <summary>Item do Lookup (Regra 20): o id como texto serve para a chave UF do Estado.</summary>
 public sealed record CadastroLookupDto(string Id, string Descricao);

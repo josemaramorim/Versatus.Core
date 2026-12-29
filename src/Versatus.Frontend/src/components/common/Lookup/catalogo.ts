@@ -167,6 +167,11 @@ export const CATALOGO_LOOKUP = {
       async () => (await import('../../../pages/AcessoGlobal/FTipoContato/descricao')).DESCRICAO_TIPO_CONTATO,
     ),
   },
+  /** Descrição "{Classificação} - {Descrição}" (CN-D1). */
+  cnae: {
+    busca: buscaLookup('/api/Cnae'),
+    cadastro: cadastroDinamico('/acesso-global/cnae', async () => (await import('../../../pages/AcessoGlobal/FCnae/descricao')).DESCRICAO_CNAE),
+  },
   entidade: {
     busca: buscaPaginada('/api/Entidade', 'idEntidade', 'nome'),
     cadastro: {

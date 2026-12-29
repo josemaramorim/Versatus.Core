@@ -40,6 +40,7 @@ public class CadastroDinamicoServicesTests : IDisposable
         _sequencial.Setup(s => s.ProximoAsync("SequencialEstado", SequencialTipo.Geral, It.IsAny<CancellationToken>())).ReturnsAsync(28);
         _sequencial.Setup(s => s.ProximoAsync("TipoLogradouro", SequencialTipo.Geral, It.IsAny<CancellationToken>())).ReturnsAsync(500);
         _sequencial.Setup(s => s.ProximoAsync("TipoContato", SequencialTipo.Geral, It.IsAny<CancellationToken>())).ReturnsAsync(600);
+        _sequencial.Setup(s => s.ProximoAsync("Cnae", SequencialTipo.Geral, It.IsAny<CancellationToken>())).ReturnsAsync(700);
         _fk.Setup(f => f.Eh(It.IsAny<DbUpdateException>())).Returns(true); // no SQLite a recusa da FK é outra exceção
 
         _context.Paises.Add(new Pais { IdPais = 1, Descricao = "Brasil", Abreviacao = "Bra", CodigoBACEN = "1058" });
@@ -64,6 +65,7 @@ public class CadastroDinamicoServicesTests : IDisposable
     private EstadoService Estado() => new(_context, _read, _sequencial.Object, _contexto.Object, _fk.Object);
     private TipoLogradouroService TipoLogradouro() => new(_context, _read, _sequencial.Object, _contexto.Object, _fk.Object);
     private TipoContatoService TipoContato() => new(_context, _read, _sequencial.Object, _contexto.Object, _fk.Object);
+    private CnaeService Cnae() => new(_context, _read, _sequencial.Object, _contexto.Object, _fk.Object);
 
     private static SalvarEstadoDto Uf(string uf, string descricao = "Paraná", string ibge = "41", bool tecnico = false, bool registro = false) =>
         new(uf, descricao, ibge, tecnico, registro, true);
@@ -329,6 +331,83 @@ public class CadastroDinamicoServicesTests : IDisposable
         Assert.Contains(await svc.LookupAsync("Comer"), x => x.Id == "1" && x.Descricao == "Comercial");
         Assert.Contains(await svc.LookupAsync("1"), x => x.Id == "1");
         Assert.DoesNotContain(await svc.LookupAsync("Cobr"), x => x.Id == "2"); // só ativos
+    }
+
+    // ── CNAE (spec_cadastro_cnae) ─────────────────────────────────────────────
+
+    [Theory]
+    [InlineData(" ", "0111301", "O campo Descrição é obrigatório")]                                         // VAL-CN-01
+    [InlineData("Cultivo", "", "O campo Classificação é obrigatório")]                                       // VAL-CN-02
+    [InlineData("Cultivo", "0111301999", "O campo Classificação deve ter no máximo 9 caracteres.")]           // VAL-CD-01
+    [InlineData("Cultivo", "011130", CnaeService.MsgClassificacaoTamanho)]                                   // VAL-CN-03
+    [InlineData("Cultivo", "01.11-3", CnaeService.MsgClassificacaoNumerica)]                                 // VAL-CN-04
+    [InlineData("Cultivo", "011130A", CnaeService.MsgClassificacaoNumerica)]
+    public async Task Cnae_Validacoes_NaOrdemDoLegado(string descricao, string classificacao, string mensagem)
+    {
+        var r = await Cnae().CriarAsync(new SalvarCnaeDto(descricao, classificacao, true));
+        Assert.False(r.IsSuccess);
+        Assert.Equal(mensagem, r.Errors[0].Mensagem);
+    }
+
+    [Fact]
+    public async Task Cnae_VAL_CN_01_DescricaoMaiorQue200()
+    {
+        var r = await Cnae().CriarAsync(new SalvarCnaeDto(new string('x', 201), "0111301", true));
+        Assert.Equal("O campo Descrição deve ter no máximo 200 caracteres.", r.Errors[0].Mensagem);
+    }
+
+    [Theory]
+    [InlineData("0111301")]
+    [InlineData("01113011")]  // o legado só recusa menos de 7; a coluna aceita até 9
+    [InlineData("011130111")]
+    public async Task Cnae_ClassificacaoDe7a9Digitos_Aceita(string classificacao)
+    {
+        Assert.True((await Cnae().CriarAsync(new SalvarCnaeDto("Cultivo de arroz", classificacao, true))).IsSuccess);
+    }
+
+    [Fact]
+    public async Task Cnae_OP_CN_01_03_Auditoria_EClassificacaoAnteriorPreservada()
+    {
+        _context.Cnaes.Add(new Cnae { IdCnae = 1, Descricao = "Cultivo de arroz", Classificacao = "0111301", ClassificacaoAnterior = "0111201" });
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+        var svc = Cnae();
+
+        var criado = await svc.CriarAsync(new SalvarCnaeDto("Cultivo de milho", "0111302", true));
+        Assert.Equal(700, criado.Value!.IdCnae); // sequencial "Cnae"
+        Assert.Equal(7, criado.Value.IdUsuarioInclusao);
+        Assert.Null(criado.Value.ClassificacaoAnterior); // inclusão: vazia
+
+        var alterado = await svc.AtualizarAsync(1, new SalvarCnaeDto("Cultivo de arroz irrigado", "0111309", false));
+        Assert.True(alterado.IsSuccess);
+        Assert.Equal(7, alterado.Value!.IdUsuarioAlteracao);
+        var gravado = await _read.Cnaes.AsNoTracking().SingleAsync(c => c.IdCnae == 1);
+        Assert.Equal("0111309", gravado.Classificacao);
+        Assert.Equal("0111201", gravado.ClassificacaoAnterior); // OP-CN-03: a tela não mexe
+        Assert.False(gravado.Ativo);
+
+        Assert.True((await svc.ExcluirAsync(700)).IsSuccess);
+        Assert.False((await svc.AtualizarAsync(999, new SalvarCnaeDto("X", "0111301", true))).IsSuccess);
+    }
+
+    [Fact]
+    public async Task Cnae_CN_D1_Lookup_ClassificacaoEDescricao_IdExatoPrimeiro()
+    {
+        for (var i = 1; i <= 60; i++)
+            _context.Cnaes.Add(new Cnae { IdCnae = i, Descricao = $"Atividade {i}", Classificacao = $"01{i:00000}" });
+        _context.Cnaes.Add(new Cnae { IdCnae = 61, Descricao = "Inativo", Classificacao = "9999999", Ativo = false });
+        await _context.SaveChangesAsync();
+        var svc = Cnae();
+
+        var porId = await svc.LookupAsync("60"); // "60" também está na classificação de outros
+        Assert.Equal("60", porId[0].Id);
+        Assert.Equal("0100060 - Atividade 60", porId[0].Descricao);
+        Assert.Contains(await svc.LookupAsync("Atividade 5"), x => x.Id == "5");
+        Assert.Equal("7", (await svc.LookupAsync("0100007"))[0].Id); // achou pela classificação
+        Assert.Equal("0100001 - Atividade 1", (await svc.LookupAsync("01"))[0].Descricao); // "01" não é o id 1
+        Assert.True((await svc.LookupAsync(null)).Count <= 50);
+        Assert.Empty(await svc.LookupAsync("Inativo"));
+        Assert.Single((await svc.ListarPaginadoAsync(1, 10, "0100007", null)).Items);
     }
 
     [Fact]

@@ -41,6 +41,7 @@ public class CadastroDinamicoBancoRealTests
     [InlineData(typeof(Cidade))]   // spec_cadastro_cidade_bairro §3.1
     [InlineData(typeof(Bairro))]
     [InlineData(typeof(TipoContato))] // spec_cadastro_tipo_contato §4
+    [InlineData(typeof(Cnae))]        // spec_cadastro_cnae §4
     public async Task Mapping_TamanhoENulidade_BatemComOBanco(Type tipo)
     {
         await using var context = Escrita();
@@ -62,7 +63,8 @@ public class CadastroDinamicoBancoRealTests
         Assert.Empty(erros);
         Assert.Equal(entidade.FindPrimaryKey()!.Properties.Single().GetColumnName().ToUpper(),
             tipo == typeof(Estado) ? "UF" : tipo == typeof(Pais) ? "IDGLOPAIS" : tipo == typeof(Cidade) ? "IDGLOCIDADE"
-            : tipo == typeof(Bairro) ? "IDGLOBAIRRO" : tipo == typeof(TipoContato) ? "IDGLOTIPOCONTATO" : "IDGLOTIPOLOGRADOURO");
+            : tipo == typeof(Bairro) ? "IDGLOBAIRRO" : tipo == typeof(TipoContato) ? "IDGLOTIPOCONTATO"
+            : tipo == typeof(Cnae) ? "IDGLOCNAE" : "IDGLOTIPOLOGRADOURO");
     }
 
     [Theory]
@@ -72,6 +74,7 @@ public class CadastroDinamicoBancoRealTests
     [InlineData("Cidade", "SELECT MAX(IDGLOCIDADE) AS Value FROM GLOCIDADE")]
     [InlineData("Bairro", "SELECT MAX(IDGLOBAIRRO) AS Value FROM GLOBAIRRO")]
     [InlineData("TipoContato", "SELECT ISNULL(MAX(IDGLOTIPOCONTATO), 0) AS Value FROM GLOTIPOCONTATO")]
+    [InlineData("Cnae", "SELECT MAX(IDGLOCNAE) AS Value FROM GLOCNAE")]
     public async Task Sequencial_DoLegado_AcompanhaOMaiorId(string nome, string sqlMaximo)
     {
         await using var read = Leitura();
@@ -170,6 +173,60 @@ public class CadastroDinamicoBancoRealTests
         Assert.False(r.IsSuccess);
         Assert.Equal(CadastroRegras.MsgEmUso, r.Errors[0].Mensagem);
         Assert.False(await read.TiposContato.AnyAsync(t => t.IdTipoContato == proximo));
+    }
+
+    [Fact]
+    public async Task TodosOsCnaesDoBanco_RegravamPeloServico_ComRollback()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        var service = NovoCnae(context, read, 0, await IdUsuarioAsync(read));
+        var cnaes = await read.Cnaes.AsNoTracking().ToListAsync();
+
+        await using var transacao = await context.Database.BeginTransactionAsync();
+        var falhas = new List<string>();
+        foreach (var c in cnaes)
+        {
+            var r = await service.AtualizarAsync(c.IdCnae, new SalvarCnaeDto(c.Descricao, c.Classificacao, c.Ativo));
+            if (!r.IsSuccess) falhas.Add($"{c.IdCnae}: {r.Errors[0].Mensagem}");
+        }
+        var anterior = await context.Cnaes.AsNoTracking().Where(c => c.ClassificacaoAnterior != null).CountAsync();
+        await transacao.RollbackAsync();
+
+        Assert.True(cnaes.Count > 1000);
+        Assert.Empty(falhas);
+        Assert.Equal(cnaes.Count(c => c.ClassificacaoAnterior != null), anterior); // OP-CN-03
+    }
+
+    [Fact]
+    public async Task Cnae_InclusaoEExclusaoEmUso_Erro547_ComRollback()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        var proximo = await read.Cnaes.MaxAsync(c => c.IdCnae) + 1000;
+        var idJuridica = await read.Database.SqlQueryRaw<int>("SELECT MIN(IDGLOENTIDADE) AS Value FROM GLOENTIDADEJURIDICA").SingleAsync();
+        var service = NovoCnae(context, read, proximo, await IdUsuarioAsync(read));
+
+        await using var transacao = await context.Database.BeginTransactionAsync();
+        Assert.True((await service.CriarAsync(new SalvarCnaeDto("Teste rollback", "9999999", true))).IsSuccess);
+        context.ChangeTracker.Clear();
+        await context.Database.ExecuteSqlRawAsync(
+            "INSERT INTO GLOENTIDADEJURIDICACNAE (IDGLOENTIDADEJURIDICACNAE, IDGLOENTIDADE, IDGLOCNAE, CNAEPRINCIPAL) " +
+            "VALUES ((SELECT ISNULL(MAX(IDGLOENTIDADEJURIDICACNAE), 0) + 1000 FROM GLOENTIDADEJURIDICACNAE), {0}, {1}, 0)",
+            idJuridica, proximo);
+        var r = await service.ExcluirAsync(proximo);
+        await transacao.RollbackAsync();
+
+        Assert.False(r.IsSuccess);
+        Assert.Equal(CadastroRegras.MsgEmUso, r.Errors[0].Mensagem);
+        Assert.False(await read.Cnaes.AnyAsync(c => c.IdCnae == proximo));
+    }
+
+    private static CnaeService NovoCnae(AcessoGlobalDbContext context, AcessoGlobalReadDbContext read, int id, int idUsuario)
+    {
+        var sequencial = new Mock<IGeradorSequencial>();
+        sequencial.Setup(s => s.ProximoAsync("Cnae", SequencialTipo.Geral, It.IsAny<CancellationToken>())).ReturnsAsync(id);
+        return new CnaeService(context, read, sequencial.Object, Contexto(idUsuario), new ViolacaoChaveEstrangeiraSqlServer());
     }
 
     private static TipoContatoService NovoTipoContato(AcessoGlobalDbContext context, AcessoGlobalReadDbContext read, int id, int idUsuario)
