@@ -3,7 +3,8 @@ import { Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogCont
 import { TabScopeContext } from '../../../context/TabsContext';
 import { carregarCadastro, persistirCadastro } from '../../crud/persistirCadastro';
 import type { BaseCadastroConfig, CadastroModalMode } from '../../../types/cadastro';
-import type { FormCadastro, ICadastroLookup } from './tipos';
+import { normalizarChave } from './logica';
+import type { ChaveLookup, FormCadastro, ICadastroLookup } from './tipos';
 
 // Botão Info do Lookup: o cadastro da FK por cima da tela atual — docs/spec_componente_lookup.md §2
 // (LookupHelper.ExecutarRotina: com valor → LoadObject; sem valor → JustLoadForm; OK → o id volta ao campo).
@@ -12,10 +13,10 @@ export interface ICadastroDialogoProps {
   aberto: boolean;
   cadastro: ICadastroLookup;
   modo: CadastroModalMode;
-  id: number | null;
+  id: ChaveLookup | null;
   onFechar: () => void;
   /** Gravou: o id gravado volta ao campo. */
-  onGravado: (id: number) => void;
+  onGravado: (id: ChaveLookup) => void;
 }
 
 /** Id de escopo que não é de nenhuma aba (o `null` cairia na aba ativa). */
@@ -60,7 +61,7 @@ export const CadastroDialogo: React.FC<ICadastroDialogoProps> = ({ aberto, cadas
         if (!r.cancelado) setErro(r.mensagem);
         return;
       }
-      onGravado(Number(r.id));
+      onGravado(normalizarChave(r.id));
     } finally {
       setGravando(false);
     }

@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Box, Card, CardContent, Checkbox, FormControlLabel, Grid, TextField } from '@mui/material';
 import { useCurrentTabId, useTabs } from '../../../context/TabsContext';
 import type { CadastroModalMode } from '../../../types/cadastro';
-import { alterarCampo, chaveEhCampo, editavel, MSG, validarRegistro } from './logica';
+import { Lookup } from '../../common/Lookup';
+import { alterarCampo, aplicarValor, bloqueado, chaveEhCampo, editavel, mensagemBloqueio, modoEfetivo, MSG, validarRegistro } from './logica';
 import type { ICampoDinamico, IDescricaoCadastroDinamico, RegistroDinamico } from './tipos';
 
 // Formulário do cadastro em grade — docs/spec_cadastro_dinamico.md §2 (FBaseCadastro do legado): campo principal e
@@ -15,7 +16,7 @@ export interface ICadastroDinamicoFormProps {
   onSave: (dados: RegistroDinamico) => void;
 }
 
-export const CadastroDinamicoForm: React.FC<ICadastroDinamicoFormProps> = ({ descricao, mode, record, onSave }) => {
+export const CadastroDinamicoForm: React.FC<ICadastroDinamicoFormProps> = ({ descricao, mode: modoTela, record, onSave }) => {
   const [dados, setDados] = useState<RegistroDinamico>(record);
   const [erros, setErros] = useState<string[]>([]);
   const { marcarDirty } = useTabs();
@@ -28,11 +29,22 @@ export const CadastroDinamicoForm: React.FC<ICadastroDinamicoFormProps> = ({ des
     if (tabId) marcarDirty(tabId, alterado);
   }, [alterado, tabId, marcarDirty]);
 
-  const trocar = (campo: string, valor: any) => setDados((d) => alterarCampo(descricao, d, campo, valor, mode));
+  // Registro travado (E4): o formulário funciona como "só ver".
+  const mode = modoEfetivo(descricao, record, modoTela);
+  const travado = modoTela === 'edit' && bloqueado(descricao, record);
+
+  // A regra própria pode consultar o servidor (E3): mostra o valor já e aplica o resultado quando chegar.
+  const trocar = (campo: string, valor: any) => {
+    const r = alterarCampo(descricao, dados, campo, valor, mode);
+    if (r instanceof Promise) {
+      setDados(aplicarValor(descricao, dados, campo, valor));
+      r.then(setDados).catch(() => undefined);
+    } else setDados(r);
+  };
 
   const enviar = (e: React.FormEvent) => {
     e.preventDefault();
-    const mensagens = validarRegistro(descricao, dados, mode);
+    const mensagens = validarRegistro(descricao, dados, modoTela);
     setErros(mensagens);
     if (mensagens.length > 0) return;
     if (tabId) marcarDirty(tabId, false);
@@ -44,7 +56,18 @@ export const CadastroDinamicoForm: React.FC<ICadastroDinamicoFormProps> = ({ des
 
   const campo = (c: ICampoDinamico, larguraSm: number) => (
     <Grid key={c.campo} size={{ xs: 12, sm: larguraSm }}>
-      {c.tipo === 'booleano' ? (
+      {c.tipo === 'fk' && c.lookup ? (
+        <Lookup<any>
+          tipo={c.lookup}
+          label={c.titulo}
+          value={dados[c.campo] ?? null}
+          onChange={(id) => trocar(c.campo, id)}
+          required={c.obrigatorio}
+          disabled={!editavel(c, mode)}
+          error={Boolean(erroDo(c))}
+          helperText={erroDo(c)}
+        />
+      ) : c.tipo === 'booleano' ? (
         <FormControlLabel
           label={c.titulo}
           disabled={!editavel(c, mode)}
@@ -68,14 +91,19 @@ export const CadastroDinamicoForm: React.FC<ICadastroDinamicoFormProps> = ({ des
   );
 
   const somenteLeitura = mode === 'view' || mode === 'delete';
-  const tamanhoSm = (c: ICampoDinamico) => (c.tipo === 'booleano' ? 6 : (c.tamanho ?? 50) <= 5 ? 3 : 6);
+  const tamanhoSm = (c: ICampoDinamico) => (c.tipo === 'booleano' || c.tipo === 'fk' ? 6 : (c.tamanho ?? 50) <= 5 ? 3 : 6);
 
   return (
     <Box component="form" onSubmit={enviar} noValidate>
       <button id="crud-submit-btn" type="submit" style={{ display: 'none' }} />
       <Card variant="outlined">
         <CardContent>
-          {erros.length > 0 && (
+          {travado && (
+            <Alert severity="info" sx={{ mb: 2 }}>
+              {mensagemBloqueio(descricao)}
+            </Alert>
+          )}
+          {erros.length > 0 && !travado && (
             <Alert severity="error" sx={{ mb: 2, whiteSpace: 'pre-line' }}>
               {erros.join('\n')}
             </Alert>

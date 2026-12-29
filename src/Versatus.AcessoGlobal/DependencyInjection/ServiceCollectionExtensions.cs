@@ -43,6 +43,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPaisService, PaisService>();
         services.AddScoped<IEstadoService, EstadoService>();
         services.AddScoped<ITipoLogradouroService, TipoLogradouroService>();
+        services.AddScoped<ICidadeService, CidadeService>();
+        services.AddScoped<IBairroService, BairroService>();
         services.AddScoped<ITipoDocumentoService, TipoDocumentoService>();
         services.AddScoped<IIndiceEconomicoService, IndiceEconomicoService>();
         services.AddScoped<IMenuService, MenuService>();

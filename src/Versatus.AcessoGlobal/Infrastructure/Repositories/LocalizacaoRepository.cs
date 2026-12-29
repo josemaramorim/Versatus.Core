@@ -36,8 +36,8 @@ public class LocalizacaoRepository : ILocalizacaoRepository
     {
         var query = _context.Cidades.AsQueryable();
         if (!string.IsNullOrWhiteSpace(siglaEstado))
-            query = query.Where(c => c.SiglaEstado == siglaEstado);
-        return await query.OrderBy(c => c.Nome).ToListAsync(cancellationToken);
+            query = query.Where(c => c.Uf == siglaEstado);
+        return await query.OrderBy(c => c.Descricao).ToListAsync(cancellationToken);
     }
 
     public async Task<Cidade?> GetCidadeByIdAsync(int idCidade, CancellationToken cancellationToken = default)
@@ -49,7 +49,7 @@ public class LocalizacaoRepository : ILocalizacaoRepository
         var query = _context.Bairros.AsQueryable();
         if (idCidade.HasValue)
             query = query.Where(b => b.IdCidade == idCidade.Value);
-        return await query.OrderBy(b => b.Nome).ToListAsync(cancellationToken);
+        return await query.OrderBy(b => b.Descricao).ToListAsync(cancellationToken);
     }
 
     public async Task<Bairro?> GetBairroByIdAsync(int idBairro, CancellationToken cancellationToken = default)

@@ -19,6 +19,7 @@ namespace Versatus.AcessoGlobal.Tests;
 /// spec_cadastro_dinamico no banco de dev: tamanhos e chaves dos mappings contra o INFORMATION_SCHEMA, sequenciais do
 /// legado, UF repetida e exclusão em uso (erro 547) — gravações sempre com rollback. O CI pula (Categoria=BancoReal).
 /// </summary>
+[Collection(BancoRealColecao.Nome)]
 [Trait("Categoria", "BancoReal")]
 public class CadastroDinamicoBancoRealTests
 {
@@ -37,6 +38,8 @@ public class CadastroDinamicoBancoRealTests
     [InlineData(typeof(Pais))]
     [InlineData(typeof(Estado))]
     [InlineData(typeof(TipoLogradouro))]
+    [InlineData(typeof(Cidade))]   // spec_cadastro_cidade_bairro §3.1
+    [InlineData(typeof(Bairro))]
     public async Task Mapping_TamanhoENulidade_BatemComOBanco(Type tipo)
     {
         await using var context = Escrita();
@@ -57,13 +60,16 @@ public class CadastroDinamicoBancoRealTests
         }
         Assert.Empty(erros);
         Assert.Equal(entidade.FindPrimaryKey()!.Properties.Single().GetColumnName().ToUpper(),
-            tipo == typeof(Estado) ? "UF" : tipo == typeof(Pais) ? "IDGLOPAIS" : "IDGLOTIPOLOGRADOURO");
+            tipo == typeof(Estado) ? "UF" : tipo == typeof(Pais) ? "IDGLOPAIS" : tipo == typeof(Cidade) ? "IDGLOCIDADE"
+            : tipo == typeof(Bairro) ? "IDGLOBAIRRO" : "IDGLOTIPOLOGRADOURO");
     }
 
     [Theory]
     [InlineData("Pais", "SELECT MAX(IDGLOPAIS) AS Value FROM GLOPAIS")]
     [InlineData("SequencialEstado", "SELECT MAX(IDSEQUENCIALESTADO) AS Value FROM GLOESTADO")]
     [InlineData("TipoLogradouro", "SELECT MAX(IDGLOTIPOLOGRADOURO) AS Value FROM GLOTIPOLOGRADOURO")]
+    [InlineData("Cidade", "SELECT MAX(IDGLOCIDADE) AS Value FROM GLOCIDADE")]
+    [InlineData("Bairro", "SELECT MAX(IDGLOBAIRRO) AS Value FROM GLOBAIRRO")]
     public async Task Sequencial_DoLegado_AcompanhaOMaiorId(string nome, string sqlMaximo)
     {
         await using var read = Leitura();

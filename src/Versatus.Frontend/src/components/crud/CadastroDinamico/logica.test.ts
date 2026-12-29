@@ -1,7 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { alterarCampo, chaveEhCampo, doBackend, editavel, MSG, paraBackend, validarRegistro, valoresIniciais } from './logica';
+import { alterarCampo, bloqueado, chaveEhCampo, doBackend, editavel, modoEfetivo, MSG, paraBackend, validarRegistro, valoresIniciais } from './logica';
 import { CadastroDinamicoConfig } from './CadastroDinamicoConfig';
 import type { IDescricaoCadastroDinamico } from './tipos';
+
+/** Regras síncronas: o resultado já é o registro. */
+const alterar = (...a: Parameters<typeof alterarCampo>) => alterarCampo(...a) as Record<string, any>;
 
 // Cadastro em grade — docs/spec_cadastro_dinamico.md §2 (regras genéricas, sem renderização).
 
@@ -32,10 +35,10 @@ describe('cadastro em grade — lógica', () => {
   });
 
   it('maiúsculas ao digitar; aoAlterar recebe o valor já convertido', () => {
-    const r = alterarCampo(D, valoresIniciais(D), 'sigla', 'sp', 'insert');
+    const r = alterar(D, valoresIniciais(D), 'sigla', 'sp', 'insert');
     expect(r.sigla).toBe('SP');
     const comRegra = { ...D, aoAlterar: (c: string, v: any, reg: any) => (c === 'sigla' ? { ...reg, descricao: `UF ${v}` } : reg) };
-    expect(alterarCampo(comRegra, valoresIniciais(D), 'sigla', 'rj', 'insert').descricao).toBe('UF RJ');
+    expect(alterar(comRegra, valoresIniciais(D), 'sigla', 'rj', 'insert').descricao).toBe('UF RJ');
   });
 
   it('obrigatório e tamanho, com o texto do servidor (CadastroRegras.cs)', () => {
@@ -105,5 +108,73 @@ describe('cadastro em grade — configuração da lista', () => {
     expect(config.getRecordId({ idTeste: null })).toBeUndefined();
     expect(config.getTitulo()).toBe('Teste');
     expect(config.getApiEndpoint()).toContain('/api/Teste');
+  });
+});
+
+// Extensões genéricas — docs/spec_cadastro_cidade_bairro.md §2 (E1..E4).
+const F: IDescricaoCadastroDinamico = {
+  titulo: 'Com FK',
+  api: '/api/ComFk',
+  campoId: 'idX',
+  campoPrincipal: { campo: 'descricao', titulo: 'Descrição', tipo: 'texto', tamanho: 10, obrigatorio: true },
+  campos: [
+    { campo: 'idPais', titulo: 'País', tipo: 'fk', lookup: 'pais', obrigatorio: true, colunaLista: 'descricaoPais' },
+    { campo: 'uf', titulo: 'UF', tipo: 'texto', tamanho: 2, somenteLeitura: true },
+  ],
+  temAtivo: true,
+  campoPermiteAlterar: 'permiteAlterar',
+  mensagemBloqueio: 'Travado.',
+};
+
+describe('cadastro em grade — extensões E1..E4', () => {
+  it('E1 — FK: começa nula, obrigatória vazia recusa, vai ao servidor com a chave', () => {
+    const novo = valoresIniciais(F);
+    expect(novo.idPais).toBeNull();
+    expect(validarRegistro(F, { ...novo, descricao: 'A' }, 'insert')).toEqual([MSG.obrigatorio('País')]);
+    expect(validarRegistro(F, { ...novo, descricao: 'A', idPais: 1 }, 'insert')).toEqual([]);
+    expect(paraBackend(F, { ...novo, descricao: 'A', idPais: 1 }).idPais).toBe(1);
+    expect(paraBackend(F, { ...novo, descricao: 'A', idPais: '' }).idPais).toBeNull();
+  });
+
+  it('E1 — a lista mostra a descrição da FK', () => {
+    const colunas = new CadastroDinamicoConfig(F).getColunas().map((c) => c.field);
+    expect(colunas).toContain('descricaoPais');
+    expect(colunas).not.toContain('idPais');
+    expect(doBackend(F, { idX: 1, descricao: 'A', idPais: 1, descricaoPais: 'Brasil' }).descricaoPais).toBe('Brasil');
+  });
+
+  it('E2 — campo só de leitura: nunca editável, não vai ao servidor, vem do servidor', () => {
+    const uf = F.campos[1];
+    expect(editavel(uf, 'insert')).toBe(false);
+    expect(editavel(uf, 'edit')).toBe(false);
+    expect('uf' in paraBackend(F, { ...valoresIniciais(F), uf: 'SP' })).toBe(false);
+    expect(doBackend(F, { idX: 1, uf: 'SP' }).uf).toBe('SP');
+  });
+
+  it('E3 — regra própria assíncrona: alterarCampo devolve a Promise com o registro', async () => {
+    const A = { ...F, aoAlterar: async (c: string, v: any, r: any) => (c === 'idPais' ? { ...r, uf: v === 1 ? '' : 'EX' } : r) };
+    const r = alterarCampo(A, valoresIniciais(A), 'idPais', 2, 'insert');
+    expect(r).toBeInstanceOf(Promise);
+    expect(await r).toMatchObject({ idPais: 2, uf: 'EX' });
+  });
+
+  it('E4 — registro travado: só ver, gravar recusa com a mensagem, excluir recusa', () => {
+    const travado = doBackend(F, { idX: 5, descricao: 'A', idPais: 1, permiteAlterar: false });
+    const livre = doBackend(F, { idX: 6, descricao: 'A', idPais: 1, permiteAlterar: true });
+    expect(bloqueado(F, travado)).toBe(true);
+    expect(bloqueado(F, livre)).toBe(false);
+    expect(bloqueado(F, { ...valoresIniciais(F), permiteAlterar: false })).toBe(false); // sem id: inclusão
+    expect(modoEfetivo(F, travado, 'edit')).toBe('view');
+    expect(modoEfetivo(F, livre, 'edit')).toBe('edit');
+    expect(validarRegistro(F, travado, 'edit')).toEqual(['Travado.']);
+    const config = new CadastroDinamicoConfig(F);
+    expect(config.getBloqueioExclusao(travado)).toBe('Travado.');
+    expect(config.getBloqueioExclusao(livre)).toBeNull();
+    expect('permiteAlterar' in paraBackend(F, travado)).toBe(false);
+  });
+
+  it('E4 — sem campoPermiteAlterar nada fica travado', () => {
+    expect(bloqueado(D, { idTeste: 1, permiteAlterar: false })).toBe(false);
+    expect(new CadastroDinamicoConfig(D).getBloqueioExclusao({ idTeste: 1 })).toBeNull();
   });
 });

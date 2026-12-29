@@ -22,6 +22,24 @@ public static class CadastroRegras
     public static ValidationError? Tamanho(string campo, string rotulo, string? valor, int tamanho) =>
         valor != null && valor.Length > tamanho ? new ValidationError(campo, MsgTamanho(rotulo, tamanho)) : null;
 
+    /// <summary>
+    /// OP-CI-04 / OP-BA-03 (CB-D1) — nova: no legado a tela só travava os campos e desligava o Excluir
+    /// (PermiteAlterarCidade / PermiteAlterarBairro).
+    /// </summary>
+    public const string MsgRegistroSistema = "Este registro é do sistema e só pode ser alterado pelo usuário master.";
+
+    /// <summary>Funcoes.UsuarioMaster (geral/Funcoes.cs:31).</summary>
+    public const int UsuarioMaster = 1;
+
+    /// <summary>PermiteAlterarCidade / PermiteAlterarBairro: registro novo, não do sistema ou usuário master.</summary>
+    public static bool PermiteAlterar(bool sistema, int idUsuario) => !sistema || idUsuario == UsuarioMaster;
+
+    /// <summary>
+    /// Guarda técnica — nova: no legado a FK só podia ser escolhida no LookupEdit; na API o código pode não existir, e o
+    /// banco recusaria com erro.
+    /// </summary>
+    public static string MsgNaoCadastrado(string rotulo) => $"O campo {rotulo} informado não está cadastrado.";
+
     /// <summary>Texto vazio vira null (coluna anulável), como o binder do legado.</summary>
     public static string? Opcional(string? valor) => string.IsNullOrEmpty(valor) ? null : valor;
 }

@@ -31,7 +31,7 @@ public class LocalizacaoService : ILocalizacaoService
     {
         var query = _context.Cidades.AsQueryable();
         if (!string.IsNullOrWhiteSpace(uf))
-            query = query.Where(c => c.SiglaEstado == uf);
+            query = query.Where(c => c.Uf == uf);
         return await query.ToListAsync(cancellationToken);
     }
 

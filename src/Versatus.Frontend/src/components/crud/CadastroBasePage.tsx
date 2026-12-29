@@ -102,6 +102,12 @@ export function CadastroBasePage<T>({
     onSave(data);
   };
 
+  const deletarClick = (record: T) => {
+    const bloqueio = config.getBloqueioExclusao(record);
+    if (bloqueio) showToast(bloqueio, 'error');
+    else onDeletarClick(record);
+  };
+
   const handleDeleteConfirmWrapper = () => {
     onDeleteConfirm();
   };
@@ -347,7 +353,7 @@ export function CadastroBasePage<T>({
           sortConfig={sortConfig}
           handleSort={handleSort}
           onEditarClick={onEditarClick}
-          onDeletarClick={config.somenteLeitura() ? undefined : onDeletarClick}
+          onDeletarClick={config.somenteLeitura() ? undefined : deletarClick}
         />
         
         {/* Barra de Paginação da Grid */}

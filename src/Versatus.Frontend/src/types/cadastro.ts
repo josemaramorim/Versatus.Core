@@ -115,6 +115,11 @@ export abstract class BaseCadastroConfig<T> {
     return null;
   }
 
+  /** Registro que não pode ser excluído (ex.: registro do sistema): a mensagem vai ao usuário sem pedir confirmação. */
+  getBloqueioExclusao(_record: T): string | null {
+    return null;
+  }
+
   /** Aviso que o servidor devolve com a gravação bem-sucedida (ex.: CpfCnpjObrigatorio = Avisar). */
   getAvisoAposGravar(_dados: any): string | null {
     return null;

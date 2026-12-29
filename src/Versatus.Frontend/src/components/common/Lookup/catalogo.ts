@@ -41,6 +41,20 @@ export const buscaEmLista =
       .filter((x) => !t || String(x.id) === t || x.descricao.toLowerCase().includes(t));
   };
 
+/**
+ * Rota `{rota}/lookup?texto=` dos cadastros do Acesso Global (`CadastroLookupDto`: id em texto). `numerica`: a chave é
+ * número (Cidade, Bairro); senão fica texto (UF do Estado — RV-49).
+ */
+export const buscaLookup =
+  (rota: string, numerica = true): BuscaLookup =>
+  async (texto) => {
+    const r = await fetch(buildApiEndpoint(`${rota}/lookup?texto=${encodeURIComponent(texto)}`), { headers: getApiHeaders() }).catch(
+      () => null,
+    );
+    const dados: any[] = r?.ok ? await r.json() : [];
+    return dados.map((x) => ({ id: numerica ? Number(x.id) : String(x.id), descricao: String(x.descricao ?? '') }));
+  };
+
 /** Cadastro em grade (spec_cadastro_dinamico): a descrição monta a configuração e o formulário do botão Info. */
 const cadastroDinamico = (rota: string, carregarDescricao: () => Promise<any>): ICadastroLookup => ({
   rota,
@@ -124,6 +138,20 @@ export const CATALOGO_LOOKUP = {
   pais: {
     busca: buscaPaginada('/api/Pais', 'idPais', 'descricao'),
     cadastro: cadastroDinamico('/acesso-global/pais', async () => (await import('../../../pages/AcessoGlobal/FPais/descricao')).DESCRICAO_PAIS),
+  },
+  /** Chave texto: a UF (RV-49). */
+  estado: {
+    busca: buscaLookup('/api/Estado', false),
+    cadastro: cadastroDinamico('/acesso-global/estado', async () => (await import('../../../pages/AcessoGlobal/FEstado/descricao')).DESCRICAO_ESTADO),
+  },
+  /** Descrição "{Cidade} - {UF}" (CB-D2). */
+  cidade: {
+    busca: buscaLookup('/api/Cidade'),
+    cadastro: cadastroDinamico('/acesso-global/cidade', async () => (await import('../../../pages/AcessoGlobal/FCidade/descricao')).DESCRICAO_CIDADE),
+  },
+  bairro: {
+    busca: buscaLookup('/api/Bairro'),
+    cadastro: cadastroDinamico('/acesso-global/bairro', async () => (await import('../../../pages/AcessoGlobal/FBairro/descricao')).DESCRICAO_BAIRRO),
   },
   tipoLogradouro: {
     busca: buscaPaginada('/api/TipoLogradouro', 'idTipoLogradouro', 'descricao'),

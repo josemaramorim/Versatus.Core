@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { alterarCampo, CadastroDinamicoConfig, editavel, paraBackend, validarRegistro, valoresIniciais } from '../../../components/crud/CadastroDinamico';
 import { DESCRICAO_ESTADO as D } from './descricao';
 
+/** Regras síncronas: o resultado já é o registro. */
+const alterar = (...a: Parameters<typeof alterarCampo>) => alterarCampo(...a) as Record<string, any>;
+
 // Estado — docs/spec_cadastro_dinamico.md §4. VAL-ES-01..05 e 07/08 são do servidor (EstadoService) e têm teste lá.
 
 const uf = D.campos.find((c) => c.campo === 'uf')!;
@@ -9,25 +12,25 @@ const valido = { ...valoresIniciais(D), descricao: 'SAO PAULO', uf: 'SP', codigo
 
 describe('Estado', () => {
   it('OP-ES-01 — UF em maiúsculas ao digitar', () => {
-    expect(alterarCampo(D, valoresIniciais(D), 'uf', 'sp', 'insert').uf).toBe('SP');
+    expect(alterar(D, valoresIniciais(D), 'uf', 'sp', 'insert').uf).toBe('SP');
   });
 
   it('OP-ES-02 — desmarcar "Exige identificação responsável técnico" desmarca "Exige registro sistema"', () => {
     const marcado = { ...valido, exigeIdentificacaoTecnico: true, exigeRegistroSistema: true };
-    expect(alterarCampo(D, marcado, 'exigeIdentificacaoTecnico', false, 'edit')).toMatchObject({
+    expect(alterar(D, marcado, 'exigeIdentificacaoTecnico', false, 'edit')).toMatchObject({
       exigeIdentificacaoTecnico: false,
       exigeRegistroSistema: false,
     });
-    expect(alterarCampo(D, marcado, 'exigeIdentificacaoTecnico', true, 'edit').exigeRegistroSistema).toBe(true);
+    expect(alterar(D, marcado, 'exigeIdentificacaoTecnico', true, 'edit').exigeRegistroSistema).toBe(true);
   });
 
   it('OP-ES-03 — inclusão com "exterior" (qualquer caixa): EXTERIOR, EX e 99; na alteração, não', () => {
-    expect(alterarCampo(D, valoresIniciais(D), 'descricao', 'Exterior', 'insert')).toMatchObject({
+    expect(alterar(D, valoresIniciais(D), 'descricao', 'Exterior', 'insert')).toMatchObject({
       descricao: 'EXTERIOR',
       uf: 'EX',
       codigoIBGE: '99',
     });
-    expect(alterarCampo(D, valido, 'descricao', 'exterior', 'edit')).toMatchObject({ descricao: 'exterior', uf: 'SP', codigoIBGE: '35' });
+    expect(alterar(D, valido, 'descricao', 'exterior', 'edit')).toMatchObject({ descricao: 'exterior', uf: 'SP', codigoIBGE: '35' });
   });
 
   it('VAL-ES-06 — UF só na inclusão (campo travado na alteração)', () => {

@@ -4,7 +4,7 @@ import type { ZodTypeAny } from 'zod';
 import type { IColunaConfig, IFiltroConfig } from '../../../types/cadastro';
 import { BaseCadastroConfig } from '../../../types/cadastro';
 import { buildApiEndpoint } from '../../../config/api';
-import { chaveEhCampo, doBackend, paraBackend, valoresIniciais } from './logica';
+import { bloqueado, chaveEhCampo, doBackend, mensagemBloqueio, paraBackend, valoresIniciais } from './logica';
 import type { IDescricaoCadastroDinamico, RegistroDinamico } from './tipos';
 
 // Configuração da lista do cadastro em grade, montada a partir da descrição — docs/spec_cadastro_dinamico.md §2.
@@ -60,13 +60,18 @@ export class CadastroDinamicoConfig extends BaseCadastroConfig<RegistroDinamico>
       ...(chaveEhCampo(d) ? [] : [{ header: d.tituloId ?? 'Id', field: d.campoId, width: 80 }]),
       ...[d.campoPrincipal, ...d.campos].map((c) => ({
         header: c.titulo,
-        field: c.campo,
+        field: c.colunaLista ?? c.campo,
         ...(c.largura ? { width: c.largura } : {}),
         ...(c.tipo === 'booleano' ? { renderCell: (r: RegistroDinamico) => sim(Boolean(r[c.campo])) } : {}),
       })),
     ];
     if (d.temAtivo) colunas.push({ header: 'Ativo', field: 'ativo', width: 100, renderCell: (r) => sim(Boolean(r.ativo)) });
     return colunas;
+  }
+
+  /** E4: registro travado não é excluído (o servidor recusa de novo). */
+  override getBloqueioExclusao(record: RegistroDinamico): string | null {
+    return bloqueado(this.descricao, record) ? mensagemBloqueio(this.descricao) : null;
   }
 
   getFiltros(): IFiltroConfig[] {
