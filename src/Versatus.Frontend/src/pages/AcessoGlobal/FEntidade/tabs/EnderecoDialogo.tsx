@@ -1,12 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import {
   Alert, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, FormControlLabel,
-  Grid, InputLabel, MenuItem, Select, TextField,
+  Grid, IconButton, InputLabel, MenuItem, Select, TextField, Tooltip,
 } from '@mui/material';
+import AddIcon from '@mui/icons-material/Add';
 import { Lookup } from '../../../../components/common/Lookup';
 import { CEPMask } from '../../../../components/common/TextMasks';
 import { buildApiEndpoint, getApiHeaders } from '../../../../config/api';
+import {
+  cadastroRapidoDoServidor, comBairro, enderecoComCidadeNova, TOOLTIP_NOVA_CIDADE, TOOLTIP_NOVO_BAIRRO,
+  type ICadastroRapido, type IResultadoCadastroRapido, type ModoCadastroRapido,
+} from '../cadastroRapido';
 import { TIPOS_ENDERECO } from '../enderecoTipo';
+import { CadastroCidadeBairroDialogo } from './CadastroCidadeBairroDialogo';
 import {
   aplicarSugestao, logradouroTravado, mostraPadrao, querySugestao, soDigitos, trocarCidade, trocarTipo, validarEndereco,
   type IEndereco,
@@ -28,6 +34,7 @@ export const EnderecoDialogo: React.FC<IEnderecoDialogoProps> = ({ aberto, inici
   const [erros, setErros] = useState<string[]>([]);
   const [aviso, setAviso] = useState<string | null>(null);
   const [cepAnterior, setCepAnterior] = useState(soDigitos(inicial.cep));
+  const [rapido, setRapido] = useState<{ modo: ModoCadastroRapido; inicial: ICadastroRapido } | null>(null);
 
   useEffect(() => {
     if (aberto) {
@@ -38,12 +45,52 @@ export const EnderecoDialogo: React.FC<IEnderecoDialogoProps> = ({ aberto, inici
     }
   }, [aberto, inicial]);
 
-  const sugerir = async (atual: IEndereco, trocou: 'cep' | 'cidade') => {
+  const sugerir = async (atual: IEndereco, trocou: 'cep' | 'cidade', depois: (x: IEndereco) => IEndereco = (x) => x) => {
     const r = await fetch(buildApiEndpoint(`/api/Entidade/endereco/sugestao?${querySugestao(atual, trocou)}`), {
       headers: getApiHeaders(),
     }).catch(() => null);
-    if (r?.ok) setE(aplicarSugestao(atual, await r.json()));
+    setE(depois(r?.ok ? aplicarSugestao(atual, await r.json()) : atual));
   };
+
+  // RV-38a2 — OP-CR-01/02: abre o cadastro rápido com os valores iniciais do servidor (CR-D2).
+  const abrirCadastroRapido = async (modo: ModoCadastroRapido) => {
+    const q = new URLSearchParams({ modo });
+    if (e.idCidade) q.set('idCidade', String(e.idCidade));
+    const r = await fetch(buildApiEndpoint(`/api/Cidade/cadastro-rapido?${q}`), { headers: getApiHeaders() }).catch(() => null);
+    if (!r) {
+      setErros(['Não foi possível falar com o servidor.']);
+      return;
+    }
+    const corpo = await r.json().catch(() => null);
+    if (!r.ok) {
+      setErros([corpo?.message ?? `Erro (${r.status}).`]);
+      return;
+    }
+    setErros([]);
+    setRapido({ modo, inicial: cadastroRapidoDoServidor(corpo) });
+  };
+
+  // OP-CR-04: o endereço recebe a cidade nova (CEP recarregado, OP-EN-04) e o bairro novo.
+  const aoGravarRapido = (res: IResultadoCadastroRapido) => {
+    setRapido(null);
+    if (res.cidade) {
+      const novo = enderecoComCidadeNova(e, res.cidade);
+      setE(novo);
+      void sugerir(novo, 'cidade', (x) => comBairro(x, res.bairro));
+    } else {
+      setE(comBairro(e, res.bairro));
+    }
+  };
+
+  const botaoNovo = (modo: ModoCadastroRapido, titulo: string) => (
+    <Tooltip title={titulo}>
+      <span>
+        <IconButton size="small" aria-label={titulo} onClick={() => void abrirCadastroRapido(modo)} sx={{ mt: 0.5 }}>
+          <AddIcon fontSize="small" />
+        </IconButton>
+      </span>
+    </Tooltip>
+  );
 
   // OP-EN-03: ao sair do CEP alterado (não vazio)
   const sairDoCep = () => {
@@ -102,14 +149,17 @@ export const EnderecoDialogo: React.FC<IEnderecoDialogoProps> = ({ aberto, inici
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 5 }}>
-              <Lookup
-                tipo="cidade" label="Cidade" required value={e.idCidade}
-                onChange={(id, item) => {
-                  const novo = trocarCidade(e, id, item?.descricao ?? '');
-                  setE(novo);
-                  if (id) void sugerir(novo, 'cidade'); // OP-EN-04
-                }}
-              />
+              <Box sx={{ display: 'flex', alignItems: 'flex-start' }}>
+                <Lookup
+                  tipo="cidade" label="Cidade" required value={e.idCidade}
+                  onChange={(id, item) => {
+                    const novo = trocarCidade(e, id, item?.descricao ?? '');
+                    setE(novo);
+                    if (id) void sugerir(novo, 'cidade'); // OP-EN-04
+                  }}
+                />
+                {botaoNovo('cidade', TOOLTIP_NOVA_CIDADE)}
+              </Box>
             </Grid>
             <Grid size={{ xs: 6, sm: 1 }}>
               <TextField label="UF" size="small" fullWidth value={e.uf} disabled />
@@ -138,11 +188,14 @@ export const EnderecoDialogo: React.FC<IEnderecoDialogoProps> = ({ aberto, inici
                 onChange={campo('complemento')} slotProps={{ htmlInput: { maxLength: 60 } }} />
             </Grid>
             <Grid size={{ xs: 12, sm: 4 }}>
-              <Lookup
-                tipo="bairro" label="Bairro" disabled={travado || !e.idCidade} value={e.idBairro}
-                endpoint={e.idCidade ? `/api/Bairro/lookup?idCidade=${e.idCidade}` : undefined}
-                onChange={(id, item) => setE({ ...e, idBairro: id, bairro: item?.descricao ?? '' })}
-              />
+              <Box sx={{ display: 'flex', alignItems: 'flex-start' }}>
+                <Lookup
+                  tipo="bairro" label="Bairro" disabled={travado || !e.idCidade} value={e.idBairro}
+                  endpoint={e.idCidade ? `/api/Bairro/lookup?idCidade=${e.idCidade}` : undefined}
+                  onChange={(id, item) => setE({ ...e, idBairro: id, bairro: item?.descricao ?? '' })}
+                />
+                {botaoNovo('bairro', TOOLTIP_NOVO_BAIRRO)}
+              </Box>
             </Grid>
             <Grid size={{ xs: 12, sm: 3 }}>
               <TextField label="Caixa postal" size="small" fullWidth disabled={travado} value={e.caixaPostal}
@@ -158,6 +211,9 @@ export const EnderecoDialogo: React.FC<IEnderecoDialogoProps> = ({ aberto, inici
           )}
         </Box>
       </DialogContent>
+      {rapido && (
+        <CadastroCidadeBairroDialogo modo={rapido.modo} inicial={rapido.inicial} onConfirmar={aoGravarRapido} onCancelar={() => setRapido(null)} />
+      )}
       <DialogActions>
         <Button onClick={onCancelar}>Cancelar</Button>
         <Button variant="contained" onClick={confirmar}>Confirmar</Button>

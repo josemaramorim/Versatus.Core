@@ -129,10 +129,12 @@ public class CidadeService : ICidadeService
     /// GetEntidadePaisFilialLogado (AcessoGlobalFactory.cs:1425-1431): país da cidade do primeiro endereço ativo
     /// Comercial da entidade da filial (GLOFILIAL.IDGLOFILIAL = IDGLOENTIDADE).
     /// </summary>
-    private async Task<int?> PaisDaFilialAsync(CancellationToken ct) =>
-        await (from ee in _read.EntidadeEnderecos.AsNoTracking()
-               join c in _read.Cidades.AsNoTracking() on ee.IdCidade equals c.IdCidade
-               where ee.IdEntidade == _contexto.IdFilial && ee.TipoEndereco == EnderecoTipo.ComercialResidencial && ee.Ativo
+    private Task<int?> PaisDaFilialAsync(CancellationToken ct) => PaisDaFilialAsync(_read, _contexto.IdFilial, ct);
+
+    internal static async Task<int?> PaisDaFilialAsync(AcessoGlobalReadDbContext read, int idFilial, CancellationToken ct) =>
+        await (from ee in read.EntidadeEnderecos.AsNoTracking()
+               join c in read.Cidades.AsNoTracking() on ee.IdCidade equals c.IdCidade
+               where ee.IdEntidade == idFilial && ee.TipoEndereco == EnderecoTipo.ComercialResidencial && ee.Ativo
                orderby ee.IdEntidadeEndereco
                select (int?)c.IdPais).FirstOrDefaultAsync(ct);
 

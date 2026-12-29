@@ -44,6 +44,39 @@ public class CidadeController : ControllerBase
     public async Task<IActionResult> InfoPais(int idPais, CancellationToken cancellationToken = default)
         => Ok(await _service.InfoPaisAsync(idPais, cancellationToken));
 
+    /// <summary>CR-D2 — valores iniciais do cadastro rápido (OP-CR-02, 03, 12, 13). <c>modo</c>: cidade ou bairro.</summary>
+    [HttpGet("cadastro-rapido")]
+    public async Task<IActionResult> CadastroRapido([FromServices] CadastroCidadeBairroService rapido, [FromQuery] string modo = "cidade",
+        [FromQuery] int? idCidade = null, CancellationToken cancellationToken = default)
+    {
+        var result = await rapido.PadroesAsync(!string.Equals(modo, "bairro", System.StringComparison.OrdinalIgnoreCase), idCidade,
+            cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : Recusa(result);
+    }
+
+    /// <summary>OP-CR-13/14 — trocar o país no cadastro rápido (modo Cidade).</summary>
+    [HttpGet("cadastro-rapido/troca-pais")]
+    public async Task<IActionResult> TrocaPaisRapido([FromServices] CadastroCidadeBairroService rapido, [FromQuery] int? idPais = null,
+        CancellationToken cancellationToken = default)
+        => Ok(await rapido.TrocaPaisAsync(idPais, cancellationToken));
+
+    /// <summary>VAL-CR-01 — aviso ao trocar a UF (não bloqueia).</summary>
+    [HttpGet("cadastro-rapido/aviso-uf")]
+    public async Task<IActionResult> AvisoUfRapido([FromServices] CadastroCidadeBairroService rapido, [FromQuery] int? idPais = null,
+        [FromQuery] string? uf = null, CancellationToken cancellationToken = default)
+        => Ok(await rapido.AvisoUfAsync(idPais, uf, cancellationToken));
+
+    /// <summary>CR-D1 / OP-CR-15 — grava a cidade nova e o primeiro bairro dela juntos.</summary>
+    [HttpPost("com-bairro")]
+    public async Task<IActionResult> CriarComBairro([FromServices] CadastroCidadeBairroService rapido,
+        [FromBody] SalvarCidadeComBairroDto dto, CancellationToken cancellationToken = default)
+    {
+        var result = await rapido.CriarCidadeComBairroAsync(dto, cancellationToken);
+        return result.IsSuccess
+            ? CreatedAtAction(nameof(ObterPorId), new { id = result.Value!.Cidade.IdCidade }, result.Value)
+            : Recusa(result);
+    }
+
     [HttpPost]
     public async Task<IActionResult> Criar([FromBody] SalvarCidadeDto dto, CancellationToken cancellationToken = default)
     {

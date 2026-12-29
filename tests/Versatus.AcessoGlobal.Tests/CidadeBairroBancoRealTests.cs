@@ -130,6 +130,75 @@ public class CidadeBairroBancoRealTests
         Assert.Equal(new InfoPaisCidadeDto("00000000", "9999999", temEx ? "EX" : null), await service.InfoPaisAsync(estrangeiro));
     }
 
+    // ── RV-38a2: cadastro rápido (spec_cadastro_bairro_cidade) ─────────────────
+
+    [Fact]
+    public async Task CadastroRapido_CidadeComBairro_GravaJunto_ComRollback_CR_D1()
+    {
+        await using var context = Escrita();
+        await using var transacao = await context.Database.BeginTransactionAsync();
+        await using var read = new AcessoGlobalReadDbContext(new DbContextOptionsBuilder<AcessoGlobalReadDbContext>()
+            .UseSqlServer(context.Database.GetDbConnection()).Options);
+        await read.Database.UseTransactionAsync(transacao.GetDbTransaction());
+        var idCidade = await read.Cidades.MaxAsync(c => c.IdCidade) + 1000;
+        var idBairro = await read.Bairros.MaxAsync(b => b.IdBairro) + 1000;
+        var idUsuario = await read.Usuarios.AsNoTracking().Select(u => u.IdUsuario).OrderBy(i => i).FirstAsync();
+        var sequencial = new Mock<IGeradorSequencial>();
+        sequencial.Setup(s => s.ProximoAsync("Cidade", SequencialTipo.Geral, It.IsAny<CancellationToken>())).ReturnsAsync(idCidade);
+        sequencial.Setup(s => s.ProximoAsync("Bairro", SequencialTipo.Geral, It.IsAny<CancellationToken>())).ReturnsAsync(idBairro);
+
+        var r = await Rapido(context, read, sequencial.Object, idUsuario)
+            .CriarCidadeComBairroAsync(new SalvarCidadeComBairroDto("Teste rapido rollback", "SP", 1, "11000000", "3500000", " Centro "));
+        var gravouCidade = await read.Cidades.AnyAsync(c => c.IdCidade == idCidade);
+        var bairro = await read.Bairros.AsNoTracking().FirstOrDefaultAsync(b => b.IdBairro == idBairro);
+        await transacao.RollbackAsync();
+
+        Assert.True(r.IsSuccess, r.IsSuccess ? null : r.Errors[0].Mensagem);
+        Assert.True(gravouCidade);
+        Assert.Equal("Centro", bairro?.Descricao);
+        Assert.Equal(idCidade, bairro?.IdCidade);
+        await using var depois = Leitura();
+        Assert.False(await depois.Cidades.AnyAsync(x => x.IdCidade == idCidade));
+    }
+
+    [Fact]
+    public async Task CadastroRapido_CidadeRepetida_VAL_CI_06_NadaGravado()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        var sequencial = new Mock<IGeradorSequencial>();
+
+        var r = await Rapido(context, read, sequencial.Object, 1)
+            .CriarCidadeComBairroAsync(new SalvarCidadeComBairroDto("SAO PAULO", "SP", 1, null, null, "Centro"));
+
+        Assert.StartsWith("Para a cidade 'SAO PAULO' informada já EXISTE um cadastro com ID: ", r.Errors[0].Mensagem);
+        sequencial.Verify(s => s.ProximoAsync(It.IsAny<string>(), It.IsAny<SequencialTipo>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task CadastroRapido_ModoCidade_SemCidade_UsaAFilialLogada_OP_CR_03()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        var esperado = await (from ee in read.EntidadeEnderecos.AsNoTracking()
+                              join c in read.Cidades.AsNoTracking() on ee.IdCidade equals c.IdCidade
+                              where ee.IdEntidade == 1 && ee.TipoEndereco == Versatus.AcessoGlobal.Domain.Entities.EnderecoTipo.ComercialResidencial
+                              orderby ee.IdEntidadeEndereco
+                              select new { c.Uf, c.IdPais }).FirstAsync();
+
+        var r = await Rapido(context, read, new Mock<IGeradorSequencial>().Object, 1).PadroesAsync(true, null);
+
+        Assert.Equal(esperado.Uf, r.Value!.Uf);
+        Assert.Equal(esperado.IdPais, r.Value.IdPais);
+        Assert.Null(r.Value.Cidade);
+    }
+
+    private static CadastroCidadeBairroService Rapido(AcessoGlobalDbContext context, AcessoGlobalReadDbContext read,
+        IGeradorSequencial sequencial, int idUsuario) =>
+        new(context, read, sequencial, Contexto(idUsuario),
+            new CidadeService(context, read, sequencial, Contexto(idUsuario), new ViolacaoChaveEstrangeiraSqlServer()),
+            new BairroService(context, read, sequencial, Contexto(idUsuario), new ViolacaoChaveEstrangeiraSqlServer()));
+
     private static CidadeService Cidade(AcessoGlobalDbContext context, AcessoGlobalReadDbContext read, int idUsuario) =>
         new(context, read, new Mock<IGeradorSequencial>().Object, Contexto(idUsuario), new ViolacaoChaveEstrangeiraSqlServer());
 
