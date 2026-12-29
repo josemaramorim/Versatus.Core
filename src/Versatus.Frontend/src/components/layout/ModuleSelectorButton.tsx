@@ -9,14 +9,13 @@ import {
   alpha
 } from '@mui/material';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
-import * as MuiIcons from '@mui/icons-material';
+import { iconeModulo, IconeApps } from './iconesModulo';
+import { useResponsivo } from '../../hooks/useResponsivo';
 import { useMenu } from '../../context/MenuContext';
 import type { ModuloMenuDto } from '../../types/menu';
 
 function getIconComponent(iconName: string | null) {
-  if (!iconName) return MuiIcons.Apps;
-  const Component = (MuiIcons as Record<string, any>)[iconName];
-  return Component || MuiIcons.Apps;
+  return iconeModulo(iconName, IconeApps);
 }
 
 // Fallback para gerar cor se corHex for nulo
@@ -29,6 +28,8 @@ function getModuloColor(modulo: ModuloMenuDto): string {
 export const ModuleSelectorButton: React.FC = () => {
   const { modulos, moduloAtivo, setModuloAtivo } = useMenu();
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
+  // FR-05: abaixo de sm o botão mostra só o ícone.
+  const { estreita } = useResponsivo();
 
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     setAnchorEl(event.currentTarget);
@@ -42,12 +43,13 @@ export const ModuleSelectorButton: React.FC = () => {
   const id = open ? 'module-selector-popover' : undefined;
 
   const currentColor = moduloAtivo ? getModuloColor(moduloAtivo) : '#2065D1';
-  const CurrentIcon = moduloAtivo ? getIconComponent(moduloAtivo.iconeMui) : MuiIcons.Apps;
+  const CurrentIcon = moduloAtivo ? getIconComponent(moduloAtivo.iconeMui) : IconeApps;
 
   return (
     <>
       <Button
         aria-describedby={id}
+        aria-label={moduloAtivo ? `Módulo: ${moduloAtivo.nome}` : 'Selecione o Módulo'}
         onClick={handleClick}
         variant="outlined"
         sx={{
@@ -55,7 +57,9 @@ export const ModuleSelectorButton: React.FC = () => {
           borderColor: alpha(currentColor, 0.4),
           color: 'text.primary',
           textTransform: 'none',
-          px: 2,
+          minWidth: 0,
+          '& .MuiButton-startIcon': estreita ? { mr: 0 } : {},
+          px: estreita ? 1.25 : 2,
           py: 0.75,
           bgcolor: alpha(currentColor, 0.06),
           fontWeight: 600,
@@ -78,9 +82,9 @@ export const ModuleSelectorButton: React.FC = () => {
             <CurrentIcon style={{ fontSize: 18, color: currentColor }} />
           </Box>
         }
-        endIcon={<KeyboardArrowDownIcon />}
+        endIcon={estreita ? undefined : <KeyboardArrowDownIcon />}
       >
-        {moduloAtivo ? moduloAtivo.nome : 'Selecione o Módulo'}
+        {estreita ? null : moduloAtivo ? moduloAtivo.nome : 'Selecione o Módulo'}
       </Button>
 
       <Popover
@@ -102,7 +106,8 @@ export const ModuleSelectorButton: React.FC = () => {
             sx: {
               p: 2.5,
               mt: 1,
-              width: { xs: 340, sm: 520, md: 640 },
+              width: { xs: 'calc(100vw - 32px)', sm: 520, md: 640 },
+              maxWidth: 640,
               maxHeight: 520,
               overflowY: 'auto',
               borderRadius: 3,

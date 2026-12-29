@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Box } from '@mui/material';
 import { TopBar } from './TopBar';
@@ -107,6 +107,8 @@ export const AppShell: React.FC = () => {
   const location = useLocation();
   const initializedRef = useRef(false);
   const lastPathRef = useRef<string | null>(null);
+  // FR-01/02: menu temporário (abaixo de md), aberto pelo ☰ da barra de cima.
+  const [menuMovelAberto, setMenuMovelAberto] = useState(false);
 
   // Sincronização da URL inicial / mudança de URL no navegador
   useEffect(() => {
@@ -131,11 +133,11 @@ export const AppShell: React.FC = () => {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', bgcolor: 'background.default' }}>
       {/* Barra superior fixa */}
-      <TopBar />
+      <TopBar onAbrirMenu={() => setMenuMovelAberto(true)} />
 
       <Box sx={{ display: 'flex', flexGrow: 1, position: 'relative', overflow: 'hidden' }}>
         {/* Sidebar de navegação */}
-        <ContextualSidebar />
+        <ContextualSidebar abertoMovel={menuMovelAberto} onFecharMovel={() => setMenuMovelAberto(false)} />
 
         {/* Coluna Direita: Barra de Abas + Conteúdo Principal */}
         <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minWidth: 0, overflow: 'hidden' }}>
