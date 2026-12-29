@@ -1,0 +1,156 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using Versatus.AcessoGlobal.Domain.DTOs;
+using Versatus.AcessoGlobal.Domain.Location;
+using Versatus.AcessoGlobal.Infrastructure;
+using Versatus.Framework.Context;
+using Versatus.Framework.Pagination;
+using Versatus.Framework.Sequences;
+using Versatus.Framework.Validation;
+
+namespace Versatus.AcessoGlobal.Domain.Services;
+
+public interface ITipoContatoService
+{
+    Task<PagedResult<TipoContatoResponseDto>> ListarPaginadoAsync(int page, int limit, string? search, bool? ativo, CancellationToken ct = default);
+    Task<TipoContatoResponseDto?> ObterPorIdAsync(int id, CancellationToken ct = default);
+    Task<IReadOnlyList<CadastroLookupDto>> LookupAsync(string? texto, CancellationToken ct = default);
+    Task<Result<TipoContatoResponseDto>> CriarAsync(SalvarTipoContatoDto dto, CancellationToken ct = default);
+    Task<Result<TipoContatoResponseDto>> AtualizarAsync(int id, SalvarTipoContatoDto dto, CancellationToken ct = default);
+    Task<Result<bool>> ExcluirAsync(int id, CancellationToken ct = default);
+}
+
+// Origem: acesso.global/TipoContato.cs (OnBeforeExecutarPersistir:59-75; a classe não tem outra regra).
+// Rotina 80 (cadastro dinâmico). Spec: docs/spec_cadastro_tipo_contato.md v1.0 — VAL-TC-01, VAL-CD-01, OP-TC-01, OP-CD-01.
+public class TipoContatoService : ITipoContatoService
+{
+    private const string SequencialNome = "TipoContato";
+
+    private readonly AcessoGlobalDbContext _context;
+    private readonly AcessoGlobalReadDbContext _read;
+    private readonly IGeradorSequencial _sequencial;
+    private readonly IContextoExecucao _contexto;
+    private readonly IViolacaoChaveEstrangeira _fk;
+
+    public TipoContatoService(AcessoGlobalDbContext context, AcessoGlobalReadDbContext read, IGeradorSequencial sequencial,
+        IContextoExecucao contexto, IViolacaoChaveEstrangeira fk)
+    {
+        _context = context;
+        _read = read;
+        _sequencial = sequencial;
+        _contexto = contexto;
+        _fk = fk;
+    }
+
+    public async Task<PagedResult<TipoContatoResponseDto>> ListarPaginadoAsync(int page, int limit, string? search, bool? ativo,
+        CancellationToken ct = default)
+    {
+        var query = _read.TiposContato.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(search))
+            query = query.Where(t => t.Descricao.Contains(search));
+        if (ativo.HasValue)
+            query = query.Where(t => t.Ativo == ativo.Value);
+
+        // SQL Server 2008: materializa antes de paginar.
+        var todos = await query.OrderBy(t => t.Descricao).ToListAsync(ct);
+        if (page < 1) page = 1;
+        if (limit < 1) limit = 10;
+        return new PagedResult<TipoContatoResponseDto>(todos.Skip((page - 1) * limit).Take(limit).Select(ParaDto).ToList(), todos.Count);
+    }
+
+    public async Task<TipoContatoResponseDto?> ObterPorIdAsync(int id, CancellationToken ct = default)
+    {
+        var t = await _read.TiposContato.AsNoTracking().FirstOrDefaultAsync(x => x.IdTipoContato == id, ct);
+        return t == null ? null : ParaDto(t);
+    }
+
+    public async Task<IReadOnlyList<CadastroLookupDto>> LookupAsync(string? texto, CancellationToken ct = default)
+    {
+        var query = _read.TiposContato.AsNoTracking().Where(t => t.Ativo);
+        if (!string.IsNullOrWhiteSpace(texto))
+        {
+            var t = texto.Trim();
+            query = int.TryParse(t, out var id)
+                ? query.Where(x => x.IdTipoContato == id || x.Descricao.Contains(t))
+                : query.Where(x => x.Descricao.Contains(t));
+        }
+        var lista = await query.OrderBy(x => x.Descricao).ToListAsync(ct);
+        return lista.Select(x => new CadastroLookupDto(x.IdTipoContato.ToString(), x.Descricao)).ToList();
+    }
+
+    public async Task<Result<TipoContatoResponseDto>> CriarAsync(SalvarTipoContatoDto dto, CancellationToken ct = default)
+    {
+        var erro = Validar(dto);
+        if (erro != null)
+            return Result<TipoContatoResponseDto>.Fail(erro);
+
+        var agora = DateTime.Now;
+        var t = new TipoContato
+        {
+            IdTipoContato = await _sequencial.ProximoAsync(SequencialNome, SequencialTipo.Geral, ct),
+            IdUsuarioInclusao = _contexto.IdUsuario,
+            DataInclusao = agora.Date,
+            HoraInclusao = agora,
+        };
+        Aplicar(t, dto);
+        _context.TiposContato.Add(t);
+        await _context.SaveChangesAsync(ct);
+        return Result<TipoContatoResponseDto>.Ok(ParaDto(t));
+    }
+
+    public async Task<Result<TipoContatoResponseDto>> AtualizarAsync(int id, SalvarTipoContatoDto dto, CancellationToken ct = default)
+    {
+        var t = await _context.TiposContato.FirstOrDefaultAsync(x => x.IdTipoContato == id, ct);
+        if (t == null)
+            return Result<TipoContatoResponseDto>.Fail(new ValidationError("IdTipoContato", $"Tipo de contato com ID {id} não encontrado."));
+
+        var erro = Validar(dto);
+        if (erro != null)
+            return Result<TipoContatoResponseDto>.Fail(erro);
+
+        var agora = DateTime.Now;
+        Aplicar(t, dto);
+        t.IdUsuarioAlteracao = _contexto.IdUsuario;
+        t.DataAlteracao = agora.Date;
+        t.HoraAlteracao = agora;
+        await _context.SaveChangesAsync(ct);
+        return Result<TipoContatoResponseDto>.Ok(ParaDto(t));
+    }
+
+    public async Task<Result<bool>> ExcluirAsync(int id, CancellationToken ct = default)
+    {
+        var t = await _context.TiposContato.FirstOrDefaultAsync(x => x.IdTipoContato == id, ct);
+        if (t == null)
+            return Result<bool>.Fail(new ValidationError("IdTipoContato", $"Tipo de contato com ID {id} não encontrado."));
+
+        _context.TiposContato.Remove(t);
+        try
+        {
+            await _context.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException e) when (_fk.Eh(e))
+        {
+            _context.ChangeTracker.Clear();
+            return Result<bool>.Fail(new ValidationError("IdTipoContato", CadastroRegras.MsgEmUso));
+        }
+        return Result<bool>.Ok(true);
+    }
+
+    internal static ValidationError? Validar(SalvarTipoContatoDto dto) =>
+        CadastroRegras.Obrigatorio("Descricao", "Descrição", dto.Descricao)                               // VAL-TC-01
+        ?? CadastroRegras.Tamanho("Descricao", "Descrição", dto.Descricao, 30);                           // VAL-CD-01
+
+    private static void Aplicar(TipoContato t, SalvarTipoContatoDto dto)
+    {
+        t.Descricao = dto.Descricao!;
+        t.Ativo = dto.Ativo;
+    }
+
+    private static TipoContatoResponseDto ParaDto(TipoContato t) =>
+        new(t.IdTipoContato, t.Descricao, t.Ativo, t.IdUsuarioInclusao, t.DataInclusao, t.HoraInclusao,
+            t.IdUsuarioAlteracao, t.DataAlteracao, t.HoraAlteracao);
+}

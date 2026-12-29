@@ -27,5 +27,13 @@ public sealed record TipoLogradouroResponseDto(
     int? IdUsuarioInclusao, DateTime? DataInclusao, DateTime? HoraInclusao,
     int? IdUsuarioAlteracao, DateTime? DataAlteracao, DateTime? HoraAlteracao);
 
+/// <summary>Tipo de contato (rotina 80) — spec_cadastro_tipo_contato.</summary>
+public sealed record SalvarTipoContatoDto(string? Descricao, bool Ativo);
+
+public sealed record TipoContatoResponseDto(
+    int IdTipoContato, string Descricao, bool Ativo,
+    int? IdUsuarioInclusao, DateTime? DataInclusao, DateTime? HoraInclusao,
+    int? IdUsuarioAlteracao, DateTime? DataAlteracao, DateTime? HoraAlteracao);
+
 /// <summary>Item do Lookup (Regra 20): o id como texto serve para a chave UF do Estado.</summary>
 public sealed record CadastroLookupDto(string Id, string Descricao);

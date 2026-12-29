@@ -29,6 +29,7 @@ public class AcessoGlobalDbContext : DbContext
     public DbSet<Cidade> Cidades => Set<Cidade>();
     public DbSet<Bairro> Bairros => Set<Bairro>();
     public DbSet<TipoLogradouro> TiposLogradouro => Set<TipoLogradouro>();
+    public DbSet<TipoContato> TiposContato => Set<TipoContato>();
     public DbSet<Endereco> Enderecos => Set<Endereco>();
 
     public DbSet<Grupo> Grupos => Set<Grupo>();

@@ -155,5 +155,6 @@ describe('chave texto (RV-49, PX-20b)', () => {
     expect(CATALOGO_LOOKUP.estado.cadastro.rota).toBe('/acesso-global/estado');
     expect(CATALOGO_LOOKUP.cidade.cadastro.rota).toBe('/acesso-global/cidade');
     expect(CATALOGO_LOOKUP.bairro.cadastro.rota).toBe('/acesso-global/bairro');
+    expect(CATALOGO_LOOKUP.tipoContato.cadastro.rota).toBe('/acesso-global/itipocontato'); // PX-21
   });
 });

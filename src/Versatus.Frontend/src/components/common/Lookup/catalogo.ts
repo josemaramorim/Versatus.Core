@@ -160,6 +160,13 @@ export const CATALOGO_LOOKUP = {
       async () => (await import('../../../pages/AcessoGlobal/FTipoLogradouro/descricao')).DESCRICAO_TIPO_LOGRADOURO,
     ),
   },
+  tipoContato: {
+    busca: buscaLookup('/api/TipoContato'),
+    cadastro: cadastroDinamico(
+      '/acesso-global/itipocontato',
+      async () => (await import('../../../pages/AcessoGlobal/FTipoContato/descricao')).DESCRICAO_TIPO_CONTATO,
+    ),
+  },
   entidade: {
     busca: buscaPaginada('/api/Entidade', 'idEntidade', 'nome'),
     cadastro: {

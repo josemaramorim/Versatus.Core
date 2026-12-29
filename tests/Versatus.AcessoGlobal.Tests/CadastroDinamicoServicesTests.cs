@@ -39,6 +39,7 @@ public class CadastroDinamicoServicesTests : IDisposable
         _sequencial.Setup(s => s.ProximoAsync("Pais", SequencialTipo.Geral, It.IsAny<CancellationToken>())).ReturnsAsync(4);
         _sequencial.Setup(s => s.ProximoAsync("SequencialEstado", SequencialTipo.Geral, It.IsAny<CancellationToken>())).ReturnsAsync(28);
         _sequencial.Setup(s => s.ProximoAsync("TipoLogradouro", SequencialTipo.Geral, It.IsAny<CancellationToken>())).ReturnsAsync(500);
+        _sequencial.Setup(s => s.ProximoAsync("TipoContato", SequencialTipo.Geral, It.IsAny<CancellationToken>())).ReturnsAsync(600);
         _fk.Setup(f => f.Eh(It.IsAny<DbUpdateException>())).Returns(true); // no SQLite a recusa da FK é outra exceção
 
         _context.Paises.Add(new Pais { IdPais = 1, Descricao = "Brasil", Abreviacao = "Bra", CodigoBACEN = "1058" });
@@ -62,6 +63,7 @@ public class CadastroDinamicoServicesTests : IDisposable
     private PaisService Pais() => new(_context, _read, _sequencial.Object, _contexto.Object, _fk.Object);
     private EstadoService Estado() => new(_context, _read, _sequencial.Object, _contexto.Object, _fk.Object);
     private TipoLogradouroService TipoLogradouro() => new(_context, _read, _sequencial.Object, _contexto.Object, _fk.Object);
+    private TipoContatoService TipoContato() => new(_context, _read, _sequencial.Object, _contexto.Object, _fk.Object);
 
     private static SalvarEstadoDto Uf(string uf, string descricao = "Paraná", string ibge = "41", bool tecnico = false, bool registro = false) =>
         new(uf, descricao, ibge, tecnico, registro, true);
@@ -270,6 +272,63 @@ public class CadastroDinamicoServicesTests : IDisposable
 
         var emUso = await svc.ExcluirAsync(1); // o endereço 1 usa a Rua
         Assert.Equal(CadastroRegras.MsgEmUso, emUso.Errors[0].Mensagem);
+    }
+
+    // ── Tipo de contato (spec_cadastro_tipo_contato) ──────────────────────────
+
+    [Fact]
+    public async Task TipoContato_VAL_TC_01_DescricaoObrigatoria()
+    {
+        var r = await TipoContato().CriarAsync(new SalvarTipoContatoDto("  ", true));
+        Assert.False(r.IsSuccess);
+        Assert.Equal("O campo Descrição é obrigatório", r.Errors[0].Mensagem);
+    }
+
+    [Fact]
+    public async Task TipoContato_Tamanho_VAL_CD_01()
+    {
+        var r = await TipoContato().CriarAsync(new SalvarTipoContatoDto(new string('x', 31), true));
+        Assert.Equal("O campo Descrição deve ter no máximo 30 caracteres.", r.Errors[0].Mensagem);
+        Assert.True((await TipoContato().CriarAsync(new SalvarTipoContatoDto(new string('x', 30), true))).IsSuccess);
+    }
+
+    [Fact]
+    public async Task TipoContato_OP_TC_01_InclusaoAlteracaoExclusao_ComAuditoria()
+    {
+        var svc = TipoContato();
+        var criado = await svc.CriarAsync(new SalvarTipoContatoDto("Comercial", true));
+        Assert.True(criado.IsSuccess);
+        Assert.Equal(600, criado.Value!.IdTipoContato); // sequencial "TipoContato"
+        Assert.Equal(7, criado.Value.IdUsuarioInclusao);
+        Assert.NotNull(criado.Value.DataInclusao);
+        Assert.Null(criado.Value.IdUsuarioAlteracao);
+
+        var alterado = await svc.AtualizarAsync(600, new SalvarTipoContatoDto("Financeiro", false));
+        Assert.True(alterado.IsSuccess);
+        Assert.Equal(7, alterado.Value!.IdUsuarioAlteracao);
+        Assert.NotNull(alterado.Value.DataAlteracao);
+        var gravado = await _read.TiposContato.AsNoTracking().SingleAsync(t => t.IdTipoContato == 600);
+        Assert.Equal("Financeiro", gravado.Descricao);
+        Assert.False(gravado.Ativo);
+
+        Assert.True((await svc.ExcluirAsync(600)).IsSuccess);
+        Assert.False(await _read.TiposContato.AnyAsync(t => t.IdTipoContato == 600));
+        Assert.False((await svc.ExcluirAsync(600)).IsSuccess); // não encontrado
+    }
+
+    [Fact]
+    public async Task TipoContato_ListaELookup()
+    {
+        _context.TiposContato.Add(new TipoContato { IdTipoContato = 1, Descricao = "Comercial" });
+        _context.TiposContato.Add(new TipoContato { IdTipoContato = 2, Descricao = "Cobrança", Ativo = false });
+        await _context.SaveChangesAsync();
+
+        var svc = TipoContato();
+        Assert.Equal(2, (await svc.ListarPaginadoAsync(1, 10, null, null)).Total);
+        Assert.Single((await svc.ListarPaginadoAsync(1, 10, null, true)).Items);
+        Assert.Contains(await svc.LookupAsync("Comer"), x => x.Id == "1" && x.Descricao == "Comercial");
+        Assert.Contains(await svc.LookupAsync("1"), x => x.Id == "1");
+        Assert.DoesNotContain(await svc.LookupAsync("Cobr"), x => x.Id == "2"); // só ativos
     }
 
     [Fact]
