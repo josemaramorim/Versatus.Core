@@ -45,6 +45,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITipoLogradouroService, TipoLogradouroService>();
         services.AddScoped<ITipoContatoService, TipoContatoService>();
         services.AddScoped<ICnaeService, CnaeService>();
+        services.AddScoped<ITipoEspecificoEntidadeService, TipoEspecificoEntidadeService>();
         services.AddScoped<ICidadeService, CidadeService>();
         services.AddScoped<IBairroService, BairroService>();
         services.AddScoped<ITipoDocumentoService, TipoDocumentoService>();

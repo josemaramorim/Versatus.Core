@@ -22,6 +22,7 @@ import { FCidade } from '../../pages/AcessoGlobal/FCidade';
 import { FBairro } from '../../pages/AcessoGlobal/FBairro';
 import { FTipoContato } from '../../pages/AcessoGlobal/FTipoContato';
 import { FCnae } from '../../pages/AcessoGlobal/FCnae';
+import { FTipoEspecificoEntidade } from '../../pages/AcessoGlobal/FTipoEspecificoEntidade';
 import { FCaixaBanco } from '../../pages/Financeiro/FCaixaBanco';
 import { FDocumento } from '../../pages/Financeiro/FDocumento';
 import { FConsultaParcelaFinanceiro } from '../../pages/Financeiro/FConsultaParcelaFinanceiro';
@@ -51,6 +52,8 @@ const PAGINA_MAP: Record<string, React.ComponentType> = {
   '/acesso-global/itipocontato': FTipoContato,
   // PX-22 (spec_cadastro_cnae): rotina 14 (FCnae), no cadastro em grade.
   '/acesso-global/cnae': FCnae,
+  // PX-23 (spec_cadastro_tipo_especifico): rotina 417 (FTipoEspecificoEntidade), no cadastro em grade (E5, E6).
+  '/acesso-global/tipoespecificoentidade': FTipoEspecificoEntidade,
   // Rotina 29 (GLOROTINA, RotaWeb NULL) → prefixo do módulo + 'caixabanco' (MenuService.FormatRota).
   '/financeiro/caixabanco': FCaixaBanco,
   // Rotina 44 (GLOROTINA, RotaWeb NULL) → '/financeiro/documento'. As rotinas 325/326 não têm tela própria (DÚVIDA-FD2).

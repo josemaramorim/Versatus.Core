@@ -12,8 +12,15 @@ export interface ICampoDinamico {
   campo: string;
   /** Título do FormGrade do legado. */
   titulo: string;
-  /** `fk`: campo de chave estrangeira, com o componente Lookup (Regra 20) — extensão E1. */
-  tipo: 'texto' | 'booleano' | 'fk';
+  /**
+   * `fk`: campo de chave estrangeira, com o componente Lookup (Regra 20) — extensão E1. `enumerado`: lista fixa de
+   * opções (coluna de enum, Regra 19) — extensão E5.
+   */
+  tipo: 'texto' | 'booleano' | 'fk' | 'enumerado';
+  /** Opções do `enumerado` (E5): o valor gravado e o rótulo do legado. */
+  opcoes?: { valor: number | string; rotulo: string }[];
+  /** E6: o campo só aparece quando a condição é verdadeira (ex.: o legado esconde o controle). Escondido, não é conferido. */
+  visivel?: (registro: RegistroDinamico) => boolean;
   /** Tipo do catálogo de lookups (obrigatório em `fk`). */
   lookup?: TipoLookup;
   /** Só mostrado, nunca editado nem enviado (ex.: UF do Bairro, que vem da cidade) — extensão E2. */

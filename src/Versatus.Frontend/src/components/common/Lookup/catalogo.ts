@@ -172,6 +172,14 @@ export const CATALOGO_LOOKUP = {
     busca: buscaLookup('/api/Cnae'),
     cadastro: cadastroDinamico('/acesso-global/cnae', async () => (await import('../../../pages/AcessoGlobal/FCnae/descricao')).DESCRICAO_CNAE),
   },
+  /** Descrição (TE-D4). A API aceita o filtro `fisicaJuridica`, que a Entidade usa no RV-39 (TE-D3). */
+  tipoEspecificoEntidade: {
+    busca: buscaLookup('/api/TipoEspecificoEntidade'),
+    cadastro: cadastroDinamico(
+      '/acesso-global/tipoespecificoentidade',
+      async () => (await import('../../../pages/AcessoGlobal/FTipoEspecificoEntidade/descricao')).DESCRICAO_TIPO_ESPECIFICO,
+    ),
+  },
   entidade: {
     busca: buscaPaginada('/api/Entidade', 'idEntidade', 'nome'),
     cadastro: {

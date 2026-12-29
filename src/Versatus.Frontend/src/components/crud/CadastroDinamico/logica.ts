@@ -28,13 +28,22 @@ const vazio = (v: any): boolean => v == null || String(v).trim() === '';
 
 export const todosOsCampos = (d: IDescricaoCadastroDinamico): ICampoDinamico[] => [d.campoPrincipal, ...d.campos];
 
+/** E6 — o campo aparece com este registro (sem `visivel`, sempre). */
+export const visivelNo = (c: ICampoDinamico, registro: RegistroDinamico): boolean => !c.visivel || c.visivel(registro);
+
+/** E5 — rótulo da opção gravada (vazio se não for uma das opções). */
+export const rotuloOpcao = (c: ICampoDinamico, valor: any): string =>
+  c.opcoes?.find((o) => String(o.valor) === String(valor ?? ''))?.rotulo ?? '';
+
+const semValor = (c: ICampoDinamico): boolean => c.tipo === 'fk' || c.tipo === 'enumerado';
+
 /** A chave é um dos campos (ex.: UF do Estado): sem o campo Código só de leitura e sem a coluna Id. */
 export const chaveEhCampo = (d: IDescricaoCadastroDinamico): boolean => todosOsCampos(d).some((c) => c.campo === d.campoId);
 
 /** Novo registro: textos vazios, booleanos desmarcados, Ativo marcado (construtor do legado). */
 export function valoresIniciais(d: IDescricaoCadastroDinamico): RegistroDinamico {
   const r: RegistroDinamico = { [d.campoId]: null };
-  for (const c of todosOsCampos(d)) r[c.campo] = c.tipo === 'booleano' ? false : c.tipo === 'fk' ? null : '';
+  for (const c of todosOsCampos(d)) r[c.campo] = c.tipo === 'booleano' ? false : semValor(c) ? null : '';
   if (d.temAtivo) r.ativo = true;
   return r;
 }
@@ -69,7 +78,12 @@ export function validarRegistro(d: IDescricaoCadastroDinamico, registro: Registr
   if (modo === 'edit' && bloqueado(d, registro)) return [mensagemBloqueio(d)];
   const mensagens: string[] = [];
   for (const c of todosOsCampos(d)) {
-    if (c.tipo === 'booleano' || !editavel(c, modo)) continue;
+    if (c.tipo === 'booleano' || !editavel(c, modo) || !visivelNo(c, registro)) continue;
+    if (c.tipo === 'enumerado') {
+      // Valor que não é uma das opções vale como vazio (Regra 19: nunca gravar código fora do enum).
+      if (c.obrigatorio && !rotuloOpcao(c, registro[c.campo])) mensagens.push(MSG.obrigatorio(c.titulo));
+      continue;
+    }
     if (c.tipo === 'fk') {
       if (c.obrigatorio && vazio(registro[c.campo])) mensagens.push(MSG.obrigatorio(c.titulo));
       continue;
@@ -90,7 +104,7 @@ export function paraBackend(d: IDescricaoCadastroDinamico, registro: RegistroDin
   for (const c of todosOsCampos(d)) {
     if (c.somenteLeitura) continue;
     const v = registro[c.campo];
-    if (c.tipo === 'fk') {
+    if (semValor(c)) {
       dto[c.campo] = vazio(v) ? null : v;
       continue;
     }
@@ -106,7 +120,7 @@ export function doBackend(d: IDescricaoCadastroDinamico, b: any): RegistroDinami
   if (!b) return r;
   r[d.campoId] = b[d.campoId] ?? null;
   for (const c of todosOsCampos(d))
-    r[c.campo] = c.tipo === 'booleano' ? Boolean(b[c.campo]) : c.tipo === 'fk' ? (b[c.campo] ?? null) : (b[c.campo] ?? '');
+    r[c.campo] = c.tipo === 'booleano' ? Boolean(b[c.campo]) : semValor(c) ? (b[c.campo] ?? null) : (b[c.campo] ?? '');
   if (d.temAtivo) r.ativo = b.ativo ?? true;
   if (d.campoPermiteAlterar) r[d.campoPermiteAlterar] = b[d.campoPermiteAlterar] !== false;
   for (const c of todosOsCampos(d)) if (c.colunaLista) r[c.colunaLista] = b[c.colunaLista] ?? '';

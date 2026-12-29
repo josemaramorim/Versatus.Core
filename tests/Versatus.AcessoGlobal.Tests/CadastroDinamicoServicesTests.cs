@@ -41,6 +41,7 @@ public class CadastroDinamicoServicesTests : IDisposable
         _sequencial.Setup(s => s.ProximoAsync("TipoLogradouro", SequencialTipo.Geral, It.IsAny<CancellationToken>())).ReturnsAsync(500);
         _sequencial.Setup(s => s.ProximoAsync("TipoContato", SequencialTipo.Geral, It.IsAny<CancellationToken>())).ReturnsAsync(600);
         _sequencial.Setup(s => s.ProximoAsync("Cnae", SequencialTipo.Geral, It.IsAny<CancellationToken>())).ReturnsAsync(700);
+        _sequencial.Setup(s => s.ProximoAsync("TipoEspecificoEntidade", SequencialTipo.Geral, It.IsAny<CancellationToken>())).ReturnsAsync(800);
         _fk.Setup(f => f.Eh(It.IsAny<DbUpdateException>())).Returns(true); // no SQLite a recusa da FK é outra exceção
 
         _context.Paises.Add(new Pais { IdPais = 1, Descricao = "Brasil", Abreviacao = "Bra", CodigoBACEN = "1058" });
@@ -66,6 +67,7 @@ public class CadastroDinamicoServicesTests : IDisposable
     private TipoLogradouroService TipoLogradouro() => new(_context, _read, _sequencial.Object, _contexto.Object, _fk.Object);
     private TipoContatoService TipoContato() => new(_context, _read, _sequencial.Object, _contexto.Object, _fk.Object);
     private CnaeService Cnae() => new(_context, _read, _sequencial.Object, _contexto.Object, _fk.Object);
+    private TipoEspecificoEntidadeService TipoEspecifico() => new(_context, _read, _sequencial.Object, _contexto.Object, _fk.Object);
 
     private static SalvarEstadoDto Uf(string uf, string descricao = "Paraná", string ibge = "41", bool tecnico = false, bool registro = false) =>
         new(uf, descricao, ibge, tecnico, registro, true);
@@ -419,5 +421,80 @@ public class CadastroDinamicoServicesTests : IDisposable
         Assert.DoesNotContain(await TipoLogradouro().LookupAsync("Rod"), x => x.Id == "3");
         Assert.Contains(await Estado().LookupAsync("SP"), x => x.Id == "SP" && x.Descricao == "São Paulo");
         Assert.Contains(await Pais().LookupAsync("1"), x => x.Id == "1");
+    }
+
+    // ── Tipo específico de entidade (spec_cadastro_tipo_especifico) ─────────────
+
+    [Theory]
+    [InlineData(" ", 2, "O campo Descrição é obrigatório")]            // VAL-TE-01
+    [InlineData("Produtor rural", null, "O campo Disponível pessoa é obrigatório")] // VAL-TE-02 (TE-D2)
+    [InlineData("Produtor rural", 0, "O campo Disponível pessoa é obrigatório")]
+    [InlineData("Produtor rural", 1, "O campo Disponível pessoa é obrigatório")]   // Regra 19: só 2 ou 3
+    [InlineData("Produtor rural", 4, "O campo Disponível pessoa é obrigatório")]
+    public async Task TipoEspecifico_Validacoes(string descricao, int? fisicaJuridica, string mensagem)
+    {
+        var r = await TipoEspecifico().CriarAsync(new SalvarTipoEspecificoEntidadeDto(descricao, true, fisicaJuridica, false));
+        Assert.False(r.IsSuccess);
+        Assert.Equal(mensagem, r.Errors[0].Mensagem);
+    }
+
+    [Fact]
+    public async Task TipoEspecifico_VAL_CD_01_DescricaoMaiorQue100()
+    {
+        var r = await TipoEspecifico().CriarAsync(new SalvarTipoEspecificoEntidadeDto(new string('x', 101), true, 2, false));
+        Assert.Equal("O campo Descrição deve ter no máximo 100 caracteres.", r.Errors[0].Mensagem);
+    }
+
+    [Theory]
+    [InlineData(2, true, true)]   // Física: o "Sugerir" fica como veio
+    [InlineData(2, false, false)]
+    [InlineData(3, true, false)]  // OP-TE-03: Jurídica desmarca
+    [InlineData(3, false, false)]
+    public async Task TipoEspecifico_OP_TE_03_JuridicaDesmarcaOSugerir(int fisicaJuridica, bool sugerir, bool esperado)
+    {
+        var r = await TipoEspecifico().CriarAsync(new SalvarTipoEspecificoEntidadeDto("Produtor rural", true, fisicaJuridica, sugerir));
+        Assert.True(r.IsSuccess);
+        Assert.Equal(esperado, r.Value!.AutoMarcarEntidadeFisicaJuridica);
+        Assert.Equal(fisicaJuridica, r.Value.FisicaJuridica);
+    }
+
+    [Fact]
+    public async Task TipoEspecifico_OP_TE_01_Auditoria_EAlteracao()
+    {
+        var svc = TipoEspecifico();
+        var criado = await svc.CriarAsync(new SalvarTipoEspecificoEntidadeDto("Produtor rural", true, 2, true));
+        Assert.Equal(800, criado.Value!.IdTipoEspecificoEntidade); // sequencial "TipoEspecificoEntidade"
+        Assert.Equal(7, criado.Value.IdUsuarioInclusao);
+        Assert.NotNull(criado.Value.DataInclusao);
+
+        var alterado = await svc.AtualizarAsync(800, new SalvarTipoEspecificoEntidadeDto("Órgão público", false, 3, true));
+        Assert.True(alterado.IsSuccess);
+        Assert.Equal(7, alterado.Value!.IdUsuarioAlteracao);
+        var gravado = await _read.TiposEspecificoEntidade.AsNoTracking().SingleAsync(t => t.IdTipoEspecificoEntidade == 800);
+        Assert.Equal("Órgão público", gravado.Descricao);
+        Assert.False(gravado.Ativo);
+        Assert.False(gravado.AutoMarcarEntidadeFisicaJuridica);
+
+        Assert.False((await svc.AtualizarAsync(999, new SalvarTipoEspecificoEntidadeDto("X", true, 2, false))).IsSuccess);
+        Assert.True((await svc.ExcluirAsync(800)).IsSuccess);
+        Assert.False((await svc.ExcluirAsync(800)).IsSuccess);
+    }
+
+    [Fact]
+    public async Task TipoEspecifico_TE_D3_D4_Lookup_DescricaoEFiltroPorPessoa()
+    {
+        _context.TiposEspecificoEntidade.Add(new TipoEspecificoEntidade { IdTipoEspecificoEntidade = 1, Descricao = "Produtor rural", FisicaJuridica = Domain.Entities.EntidadeTipoPessoa.Fisica });
+        _context.TiposEspecificoEntidade.Add(new TipoEspecificoEntidade { IdTipoEspecificoEntidade = 2, Descricao = "Órgão público", FisicaJuridica = Domain.Entities.EntidadeTipoPessoa.Juridica });
+        _context.TiposEspecificoEntidade.Add(new TipoEspecificoEntidade { IdTipoEspecificoEntidade = 3, Descricao = "Produtor inativo", FisicaJuridica = Domain.Entities.EntidadeTipoPessoa.Fisica, Ativo = false });
+        await _context.SaveChangesAsync();
+        var svc = TipoEspecifico();
+
+        Assert.Equal(2, (await svc.LookupAsync(null, null)).Count);
+        Assert.Equal("Produtor rural", Assert.Single(await svc.LookupAsync(null, 2)).Descricao);
+        Assert.Equal("2", Assert.Single(await svc.LookupAsync(null, 3)).Id);
+        Assert.Equal("2", (await svc.LookupAsync("2", null))[0].Id);
+        Assert.Empty(await svc.LookupAsync("público", 2));
+        Assert.Empty(await svc.LookupAsync("inativo", null));
+        Assert.Single((await svc.ListarPaginadoAsync(1, 10, "Órgão", null)).Items);
     }
 }
