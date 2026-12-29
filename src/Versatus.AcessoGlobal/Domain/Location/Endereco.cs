@@ -1,64 +1,17 @@
 namespace Versatus.AcessoGlobal.Domain.Location;
 
 /// <summary>
-/// Entidade que representa um Logradouro/Endereço base.
-/// Mapeada da tabela legada GloEndereco.
+/// GLOENDERECO — base de CEP do legado (Endereco.cs, servidor/objeto de negócio/acesso.global). Só leitura: o legado não
+/// tem tela para ela (spec_entidade_enderecos EN-D2). Latitude, longitude, sistema e chave não são usados pela Entidade.
 /// </summary>
 public class Endereco
 {
-    /// <summary>
-    /// Identificador único (IdGloEndereco no legado).
-    /// </summary>
     public int IdEndereco { get; set; }
-
-    /// <summary>
-    /// Chave estrangeira para a Cidade.
-    /// </summary>
     public int? IdCidade { get; set; }
-
-    /// <summary>
-    /// Chave estrangeira para o Bairro Inicial.
-    /// </summary>
     public int? IdBairroInicial { get; set; }
-
-    /// <summary>
-    /// Chave estrangeira para o Bairro Final (opcional, para logradouros que cruzam bairros).
-    /// </summary>
     public int? IdBairroFinal { get; set; }
-
-    /// <summary>
-    /// Chave estrangeira para o Tipo de Logradouro (Rua, Av, etc).
-    /// </summary>
     public int? IdTipoLogradouro { get; set; }
-
-    /// <summary>
-    /// Nome do logradouro (ex: Paulista, Sete de Setembro).
-    /// </summary>
+    public string? Cep { get; set; }
     public string? Logradouro { get; set; }
-
-    /// <summary>
-    /// CEP do logradouro.
-    /// </summary>
-    public string CEP { get; set; } = string.Empty;
-
-    /// <summary>
-    /// Complemento ou informações adicionais do logradouro.
-    /// </summary>
-    public string Complemento { get; set; } = string.Empty;
-
-    /// <summary>
-    /// Latitude para geolocalização.
-    /// </summary>
-    public decimal? Latitude { get; set; }
-
-    /// <summary>
-    /// Longitude para geolocalização.
-    /// </summary>
-    public decimal? Longitude { get; set; }
-
-    // Propriedades de Navegação
-    public Cidade? Cidade { get; set; }
-    public Bairro? BairroInicial { get; set; }
-    public Bairro? BairroFinal { get; set; }
-    public TipoLogradouro? TipoLogradouro { get; set; }
+    public string? Complemento { get; set; }
 }

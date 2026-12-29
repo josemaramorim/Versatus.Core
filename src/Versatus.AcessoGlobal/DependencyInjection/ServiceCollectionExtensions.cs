@@ -26,7 +26,9 @@ public static class ServiceCollectionExtensions
 
         // Domain Services
         services.AddScoped<IEntidadeService, EntidadeService>();
-        services.AddScoped<IEnderecoService, EnderecoService>();
+        // Endereços da Entidade — docs/spec_entidade_enderecos.md (EN-D4: troca o EnderecoService antigo)
+        services.AddScoped<IEnderecoUsoVenda, Versatus.AcessoGlobal.Infrastructure.EnderecoUsoVendaSqlServer>();
+        services.AddScoped<EntidadeEnderecoService>();
         services.AddScoped<IAutenticacaoService, AutenticacaoService>();
         services.AddScoped<IClienteService, ClienteService>();
         services.AddScoped<IFornecedorService, FornecedorService>();

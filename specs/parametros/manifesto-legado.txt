@@ -3,11 +3,13 @@
 # scripts/parametros/extrair.py para atualizar inventario.json. Linhas com # são comentário.
 cliente/cliente.aplicativo/aplicativo.acesso.global/FCondicaoPagamento.cs
 cliente/cliente.aplicativo/aplicativo.acesso.global/FEntidade.cs
+cliente/cliente.aplicativo/aplicativo.acesso.global/FEntidadeEndereco.cs
 cliente/cliente.aplicativo/aplicativo.acesso.global/FHistoricoPadrao.cs
 cliente/cliente.aplicativo/aplicativo.acesso.global/FIndiceEconomico.cs
 cliente/cliente.aplicativo/aplicativo.acesso.global/FTipoDocumento.cs
 cliente/cliente.aplicativo/aplicativo.acesso.global/ObjetoNegocio/GlobalUtil.cs
 cliente/cliente.aplicativo/aplicativo.acesso.global/ObjetoNegocio/VerificaEntidade.cs
+cliente/cliente.aplicativo/aplicativo.acesso.global/User control/EnderecoEditor.cs
 cliente/cliente.aplicativo/aplicativo.gestao.financeira/FCaixaBanco.cs
 cliente/cliente.aplicativo/aplicativo.gestao.financeira/FConsultaParcelaFinanceiro.cs
 cliente/cliente.aplicativo/aplicativo.gestao.financeira/FDocumento.cs
@@ -17,7 +19,10 @@ cliente/cliente.aplicativo/aplicativo.gestao.financeira/FMovimentoCaixaBanco.cs
 cliente/cliente.aplicativo/aplicativo.gestao.financeira/Objeto negocio/FinanceiroUtil.cs
 servidor/objeto de negócio/acesso.global/Cliente.cs
 servidor/objeto de negócio/acesso.global/CondicaoPagamento.cs
+servidor/objeto de negócio/acesso.global/Endereco.cs
 servidor/objeto de negócio/acesso.global/Entidade.cs
+servidor/objeto de negócio/acesso.global/EntidadeEndereco.cs
+servidor/objeto de negócio/acesso.global/EntidadeEnderecoLista.cs
 servidor/objeto de negócio/acesso.global/EntidadeFisica.cs
 servidor/objeto de negócio/acesso.global/EntidadeJuridica.cs
 servidor/objeto de negócio/acesso.global/Fornecedor.cs

@@ -32,13 +32,14 @@ public class EntidadeEnderecoMapping : IEntityTypeConfiguration<EntidadeEndereco
             .HasColumnName("IdGloBairro");
 
         builder.Property(e => e.Numero).HasColumnName("Numero");
-        builder.Property(e => e.Cep).HasColumnName("Cep").HasMaxLength(8);
-        builder.Property(e => e.Logradouro).HasColumnName("Logradouro").HasMaxLength(60);
+        builder.Property(e => e.Cep).HasColumnName("Cep").HasMaxLength(8).IsRequired(); // NOT NULL
+        builder.Property(e => e.Logradouro).HasColumnName("Logradouro").HasMaxLength(60).IsRequired(); // NOT NULL
         builder.Property(e => e.Complemento).HasColumnName("Complemento").HasMaxLength(60);
         builder.Property(e => e.CaixaPostal).HasColumnName("CaixaPostal").HasMaxLength(10);
         
         builder.Property(e => e.Ativo).HasColumnName("Ativo").IsRequired();
         builder.Property(e => e.Padrao).HasColumnName("Padrao").IsRequired();
+        builder.Property(e => e.EnderecoCompleto).HasColumnName("EnderecoCompleto").IsRequired(); // RV-38 (estava sem mapear)
         builder.Property(e => e.TipoEndereco).HasColumnName("IdTipoEndereco").IsRequired();
 
         // Relacionamentos

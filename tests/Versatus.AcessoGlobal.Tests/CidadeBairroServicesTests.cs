@@ -56,7 +56,7 @@ public class CidadeBairroServicesTests : IDisposable
         _context.Bairros.Add(new Bairro { IdBairro = 1, IdCidade = 1, Descricao = "Centro" });
         _context.Bairros.Add(new Bairro { IdBairro = 2, IdCidade = 2, Descricao = "Cambuí", Sistema = true });
         _context.Bairros.Add(new Bairro { IdBairro = 3, IdCidade = 3, Descricao = "Icaraí" });
-        _context.Enderecos.Add(new Endereco { IdEndereco = 1, IdCidade = 1, IdTipoLogradouro = 1, CEP = "01001000", Complemento = "" });
+        _context.Enderecos.Add(new Endereco { IdEndereco = 1, IdCidade = 1, IdTipoLogradouro = 1, Cep = "01001000", Complemento = "" });
         _context.SaveChanges();
         _context.ChangeTracker.Clear();
     }
@@ -81,6 +81,7 @@ public class CidadeBairroServicesTests : IDisposable
         _context.EntidadeEnderecos.Add(new EntidadeEndereco
         {
             IdEntidadeEndereco = id, IdEntidade = Filial, IdCidade = idCidade, IdTipoLogradouro = 1, TipoEndereco = tipo, Ativo = ativo,
+            Logradouro = "RUA A", Cep = "01001000",
         });
         _context.SaveChanges();
         _context.ChangeTracker.Clear();

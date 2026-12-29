@@ -6,9 +6,7 @@ using Xunit;
 namespace Versatus.AcessoGlobal.Tests;
 
 /// <summary>
-/// Trava dos endereços da Entidade até o RV-38. Gravar a entidade não pode mexer nos endereços
-/// gravados (antes eles eram apagados e reincluídos com cidade, logradouro e tipo errados), e o
-/// tipo de endereço usa os códigos do legado (Regra 19).
+/// Códigos do tipo de endereço (Regra 19) e a trava que ainda vale para telefones, contatos e CNAEs (RV-38b/c).
 /// </summary>
 public class EntidadeEnderecoTravaTests
 {
@@ -25,21 +23,12 @@ public class EntidadeEnderecoTravaTests
         => Assert.Equal(new[] { 10, 11, 12, 327 }, Enum.GetValues<EnderecoTipo>().Select(v => (int)v).OrderBy(v => v));
 
     [Fact]
-    public void SalvarEntidadeDto_NaoRecebeListasFilhas()
+    public void SalvarEntidadeDto_AindaNaoRecebeTelefonesContatosCnaes()
     {
+        // Endereços entram no RV-38a1; telefones, contatos e CNAEs só no RV-38b/c.
         var nomes = typeof(SalvarEntidadeDto).GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(p => p.Name).ToList();
-        foreach (var lista in new[] { "Enderecos", "Telefones", "Contatos", "Cnaes" })
+        Assert.Contains("Enderecos", nomes);
+        foreach (var lista in new[] { "Telefones", "Contatos", "Cnaes" })
             Assert.DoesNotContain(lista, nomes);
-    }
-
-    [Fact]
-    public void EntidadeService_NaoGravaEnderecos()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "CLAUDE.md"))) dir = dir.Parent;
-        Assert.NotNull(dir);
-        var fonte = File.ReadAllText(Path.Combine(dir!.FullName, "src", "Versatus.AcessoGlobal", "Domain", "Services", "EntidadeService.cs"));
-        foreach (var escrita in new[] { "EntidadeEnderecos.Add", "EntidadeEnderecos.Remove", "EntidadeEnderecos.Update", "new EntidadeEndereco" })
-            Assert.DoesNotContain(escrita, fonte);
     }
 }

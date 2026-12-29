@@ -40,4 +40,35 @@ public record SalvarEntidadeDto
     public bool IsAluno { get; init; }
     public bool IsProfessor { get; init; }
     public bool IsIntermediador { get; init; }
+
+    /// <summary>
+    /// Endereços (spec_entidade_enderecos OP-EN-12): a lista inteira, gravada com a entidade. Null: os gravados ficam como
+    /// estão (e são conferidos pelas regras da lista).
+    /// </summary>
+    public IReadOnlyList<SalvarEntidadeEnderecoDto>? Enderecos { get; init; }
 }
+
+/// <summary>Um endereço da entidade (GLOENTIDADEENDERECO). Sem id: endereço novo. TipoEndereco: 10, 11, 12 ou 327.</summary>
+public record SalvarEntidadeEnderecoDto
+{
+    public int? IdEntidadeEndereco { get; init; }
+    public int TipoEndereco { get; init; } = 10;
+    public bool Ativo { get; init; } = true;
+    public bool Padrao { get; init; }
+    public string? Cep { get; init; }
+    public int? IdCidade { get; init; }
+    public int? IdTipoLogradouro { get; init; }
+    public string? Logradouro { get; init; }
+    public int? Numero { get; init; }
+    public string? Complemento { get; init; }
+    public int? IdBairro { get; init; }
+    public string? CaixaPostal { get; init; }
+}
+
+/// <summary>
+/// Resultado de OP-EN-03/04/05 (troca do CEP ou da cidade): os campos do endereço como ficam, com as descrições para a
+/// tela. Cidade 0 = sem cidade.
+/// </summary>
+public record EnderecoSugestaoDto(
+    string? Cep, int IdCidade, int? IdTipoLogradouro, string? Logradouro, string? Complemento, int? IdBairro,
+    string? DescricaoCidade, string? Uf, string? Pais, string? DescricaoBairro, string? DescricaoTipoLogradouro);

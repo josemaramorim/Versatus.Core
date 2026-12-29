@@ -597,8 +597,15 @@ public class EntidadeService : IEntidadeService
             if (entidade.PessoaFisica != null) entidade.PessoaFisica.IdEntidade = entidade.IdEntidade;
             if (entidade.PessoaJuridica != null) entidade.PessoaJuridica.IdEntidade = entidade.IdEntidade;
 
-            // Endereços, telefones, contatos e CNAEs não são gravados por aqui até o RV-38:
-            // os já gravados ficam como estão.
+            // Endereços (spec_entidade_enderecos OP-EN-12). Telefones, contatos e CNAEs ainda não (RV-38b/c).
+            var enderecos = await PrepararEnderecosAsync(entidade.IdEntidade, dto.Enderecos ?? [], [], cancellationToken);
+            if (enderecos.Erros.Count > 0)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result<Entidade>.Fail(enderecos.Erros.ToArray());
+            }
+            entidade.DefinirEnderecos(enderecos.Lista);
+            entidade.AvisoBairro = enderecos.Aviso;
 
             var validation = await ValidarEntidadeAsync(entidade, isNew: true, cancellationToken);
             if (!validation.IsValid)
@@ -701,8 +708,19 @@ public class EntidadeService : IEntidadeService
                 entidade.PessoaFisica = null;
             }
 
-            // Endereços, telefones, contatos e CNAEs não são gravados por aqui até o RV-38:
-            // os já gravados ficam como estão.
+            // Endereços (spec_entidade_enderecos OP-EN-12): sem lista, os gravados ficam e são conferidos.
+            // Telefones, contatos e CNAEs ainda não (RV-38b/c).
+            var gravados = entidade.Enderecos.ToList();
+            var listaDto = dto.Enderecos ?? gravados.Select(ParaDto).ToList();
+            var enderecos = await PrepararEnderecosAsync(id, listaDto, gravados, cancellationToken);
+            if (enderecos.Erros.Count > 0)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result<Entidade>.Fail(enderecos.Erros.ToArray());
+            }
+            RastrearEnderecos(id, enderecos.Lista, enderecos.Excluir, gravados);
+            entidade.DefinirEnderecos(enderecos.Lista);
+            entidade.AvisoBairro = enderecos.Aviso;
 
             var validation = await ValidarEntidadeAsync(entidade, isNew: false, cancellationToken, cpfCnpjAnterior);
             if (!validation.IsValid)
@@ -719,12 +737,75 @@ public class EntidadeService : IEntidadeService
             await transaction.CommitAsync(cancellationToken);
             return Result<Entidade>.Ok(entidade);
         }
+        catch (DbUpdateException ex) when (_serviceProvider.GetService<IViolacaoChaveEstrangeira>()?.Eh(ex) == true)
+        {
+            // EN-D5: endereço excluído que outra tabela usa (CTe, NFS-e, recebimento) — a FK do banco recusa.
+            await transaction.RollbackAsync(cancellationToken);
+            return Result<Entidade>.Fail(new ValidationError("Enderecos", CadastroRegras.MsgEmUso));
+        }
         catch (Exception ex)
         {
             await transaction.RollbackAsync(cancellationToken);
             _logger.LogError(ex, "Erro ao atualizar dados completos da entidade. Rollback executado.");
             throw;
         }
+    }
+
+    /// <summary>Endereço gravado → dto (gravação sem a lista: os gravados ficam como estão).</summary>
+    private static SalvarEntidadeEnderecoDto ParaDto(EntidadeEndereco e) => new()
+    {
+        IdEntidadeEndereco = e.IdEntidadeEndereco, TipoEndereco = (int)e.TipoEndereco, Ativo = e.Ativo, Padrao = e.Padrao,
+        Cep = e.Cep, IdCidade = e.IdCidade, IdTipoLogradouro = e.IdTipoLogradouro, Logradouro = e.Logradouro,
+        Numero = e.Numero, Complemento = e.Complemento, IdBairro = e.IdBairro, CaixaPostal = e.CaixaPostal,
+    };
+
+    /// <summary>
+    /// OP-EN-10..12 e VAL-EN-01, 02, 05..07, 10..14 (spec_entidade_enderecos): a lista como vai ficar, os ids gravados
+    /// que saem, o aviso do bairro e os erros. Endereço com id que não é desta entidade conta como novo.
+    /// </summary>
+    internal async Task<(List<EntidadeEndereco> Lista, List<int> Excluir, string? Aviso, List<ValidationError> Erros)> PrepararEnderecosAsync(
+        int idEntidade, IReadOnlyList<SalvarEntidadeEnderecoDto> dto, IReadOnlyList<EntidadeEndereco> gravados, CancellationToken ct)
+    {
+        var regras = _serviceProvider.GetRequiredService<EntidadeEnderecoService>();
+        var idsGravados = gravados.Select(g => g.IdEntidadeEndereco).ToHashSet();
+        var lista = dto.Select(d => EntidadeEnderecoService.ParaEntidade(idEntidade,
+            d.IdEntidadeEndereco is int i && idsGravados.Contains(i) ? d : d with { IdEntidadeEndereco = null })).ToList();
+
+        var erros = await regras.ValidarItensAsync(lista, ct);
+        if (erros.Count > 0) return (lista, [], null, erros);
+
+        var (erro, aviso) = EntidadeEnderecoService.ValidarLista(lista, await regras.AcaoBairroAsync(ct));
+        if (erro != null) return (lista, [], null, [new ValidationError("Enderecos", erro)]);
+
+        var ficam = lista.Where(e => e.IdEntidadeEndereco > 0).Select(e => e.IdEntidadeEndereco).ToHashSet();
+        var excluir = idsGravados.Where(i => !ficam.Contains(i)).ToList();
+        foreach (var i in excluir)
+        {
+            var motivo = await regras.MotivoNaoExcluirAsync(i, ct);
+            if (motivo != null) return (lista, [], null, [new ValidationError("Enderecos", motivo)]);
+        }
+
+        foreach (var e in lista)
+        {
+            e.EnderecoCompleto = EntidadeEnderecoService.EnderecoCompleto(e); // OP-EN-10
+            if (e.IdEntidadeEndereco <= 0)
+                e.IdEntidadeEndereco = await _geradorSequencial.ProximoAsync("EntidadeEndereco", SequencialTipo.Geral, ct);
+        }
+        return (lista, excluir, aviso, []);
+    }
+
+    /// <summary>OP-EN-12 na alteração: gravado fica Update, novo Add, tirado da lista Remove (stub sem navegações).</summary>
+    internal void RastrearEnderecos(int idEntidade, IEnumerable<EntidadeEndereco> lista, IEnumerable<int> excluir,
+        IEnumerable<EntidadeEndereco> gravados)
+    {
+        var idsGravados = gravados.Select(g => g.IdEntidadeEndereco).ToHashSet();
+        foreach (var e in lista)
+        {
+            if (idsGravados.Contains(e.IdEntidadeEndereco)) _context.EntidadeEnderecos.Update(e);
+            else _context.EntidadeEnderecos.Add(e);
+        }
+        foreach (var idExcluir in excluir) // stub: não prende cidade/bairro no contexto
+            _context.EntidadeEnderecos.Remove(new EntidadeEndereco { IdEntidadeEndereco = idExcluir, IdEntidade = idEntidade });
     }
 
     public async Task ExcluirAsync(int id, CancellationToken cancellationToken = default)

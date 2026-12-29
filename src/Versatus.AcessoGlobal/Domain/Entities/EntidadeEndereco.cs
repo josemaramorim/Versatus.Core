@@ -35,6 +35,8 @@ public class EntidadeEndereco
     public string? CaixaPostal { get; set; }
     
     public bool Ativo { get; set; } = true;
+    /// <summary>OP-EN-10: calculado ao gravar (EntidadeEndereco.SetEnderecoCompleto do legado).</summary>
+    public bool EnderecoCompleto { get; set; } = true;
     public bool Padrao { get; set; }
     public EnderecoTipo TipoEndereco { get; set; }
 
