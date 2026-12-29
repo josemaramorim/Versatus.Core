@@ -22,32 +22,16 @@ public class LocalizacaoService : ILocalizacaoService
         return await _context.Paises.ToListAsync(cancellationToken);
     }
 
-    public async Task<IEnumerable<Estado>> ListarEstadosAsync(int? idPais = null, CancellationToken cancellationToken = default)
+    public async Task<IEnumerable<Estado>> ListarEstadosAsync(CancellationToken cancellationToken = default)
     {
-        var query = _context.Estados.AsQueryable();
-        if (idPais.HasValue)
-        {
-            query = query.Where(e => e.IdPais == idPais.Value);
-        }
-        return await query.ToListAsync(cancellationToken);
+        return await _context.Estados.OrderBy(e => e.Descricao).ToListAsync(cancellationToken);
     }
 
-    public async Task<IEnumerable<Cidade>> ListarCidadesAsync(int? idEstado = null, CancellationToken cancellationToken = default)
+    public async Task<IEnumerable<Cidade>> ListarCidadesAsync(string? uf = null, CancellationToken cancellationToken = default)
     {
         var query = _context.Cidades.AsQueryable();
-        if (idEstado.HasValue)
-        {
-            // Cidade usa SiglaEstado (string) como FK para Estado.Sigla — busca a sigla primeiro
-            var sigla = await _context.Estados
-                .Where(e => e.IdEstado == idEstado.Value)
-                .Select(e => e.Sigla)
-                .FirstOrDefaultAsync(cancellationToken);
-
-            if (sigla != null)
-            {
-                query = query.Where(c => c.SiglaEstado == sigla);
-            }
-        }
+        if (!string.IsNullOrWhiteSpace(uf))
+            query = query.Where(c => c.SiglaEstado == uf);
         return await query.ToListAsync(cancellationToken);
     }
 

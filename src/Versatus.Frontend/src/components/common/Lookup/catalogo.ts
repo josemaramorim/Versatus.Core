@@ -41,6 +41,15 @@ export const buscaEmLista =
       .filter((x) => !t || String(x.id) === t || x.descricao.toLowerCase().includes(t));
   };
 
+/** Cadastro em grade (spec_cadastro_dinamico): a descrição monta a configuração e o formulário do botão Info. */
+const cadastroDinamico = (rota: string, carregarDescricao: () => Promise<any>): ICadastroLookup => ({
+  rota,
+  carregar: async () => {
+    const [d, cd] = await Promise.all([carregarDescricao(), import('../../crud/CadastroDinamico')]);
+    return { config: new cd.CadastroDinamicoConfig(d), Form: cd.formDaDescricao(d) };
+  },
+});
+
 const CADASTRO_CAIXA_BANCO: ICadastroLookup = {
   rota: '/financeiro/caixabanco',
   carregar: async () => {
@@ -112,6 +121,17 @@ export const CATALOGO_LOOKUP = {
   },
   /** Conta bancária vinculada: é um caixa/banco (IDFINCAIXABANCO). */
   contaCorrente: { busca: `${LK}/contas-correntes`, cadastro: CADASTRO_CAIXA_BANCO },
+  pais: {
+    busca: buscaPaginada('/api/Pais', 'idPais', 'descricao'),
+    cadastro: cadastroDinamico('/acesso-global/pais', async () => (await import('../../../pages/AcessoGlobal/FPais/descricao')).DESCRICAO_PAIS),
+  },
+  tipoLogradouro: {
+    busca: buscaPaginada('/api/TipoLogradouro', 'idTipoLogradouro', 'descricao'),
+    cadastro: cadastroDinamico(
+      '/acesso-global/itipologradouro',
+      async () => (await import('../../../pages/AcessoGlobal/FTipoLogradouro/descricao')).DESCRICAO_TIPO_LOGRADOURO,
+    ),
+  },
   entidade: {
     busca: buscaPaginada('/api/Entidade', 'idEntidade', 'nome'),
     cadastro: {

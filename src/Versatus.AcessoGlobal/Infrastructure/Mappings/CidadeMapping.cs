@@ -54,7 +54,7 @@ public class CidadeMapping : IEntityTypeConfiguration<Cidade>
         builder.HasOne(c => c.Estado)
             .WithMany()
             .HasForeignKey(c => c.SiglaEstado)
-            .HasPrincipalKey(e => e.Sigla)
+            .HasPrincipalKey(e => e.Uf)
             .OnDelete(DeleteBehavior.Restrict);
 
         // Auditoria

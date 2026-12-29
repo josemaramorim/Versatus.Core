@@ -1,0 +1,153 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using Moq;
+using Versatus.AcessoGlobal.Domain.DTOs;
+using Versatus.AcessoGlobal.Domain.Location;
+using Versatus.AcessoGlobal.Domain.Services;
+using Versatus.AcessoGlobal.Infrastructure;
+using Versatus.Framework.Context;
+using Versatus.Framework.Sequences;
+using Xunit;
+
+namespace Versatus.AcessoGlobal.Tests;
+
+/// <summary>
+/// spec_cadastro_dinamico no banco de dev: tamanhos e chaves dos mappings contra o INFORMATION_SCHEMA, sequenciais do
+/// legado, UF repetida e exclusão em uso (erro 547) — gravações sempre com rollback. O CI pula (Categoria=BancoReal).
+/// </summary>
+[Trait("Categoria", "BancoReal")]
+public class CadastroDinamicoBancoRealTests
+{
+    private static string ConnectionString => Environment.GetEnvironmentVariable("VERSATUS_SQL_CONNECTION")
+        ?? throw new InvalidOperationException("Defina a variável de ambiente VERSATUS_SQL_CONNECTION para rodar os testes de banco real.");
+
+    private static AcessoGlobalDbContext Escrita() =>
+        new(new DbContextOptionsBuilder<AcessoGlobalDbContext>().UseSqlServer(ConnectionString).Options);
+
+    private static AcessoGlobalReadDbContext Leitura() =>
+        new(new DbContextOptionsBuilder<AcessoGlobalReadDbContext>().UseSqlServer(ConnectionString).Options);
+
+    private sealed record Coluna(string Nome, int? Tamanho, string Nulo);
+
+    [Theory]
+    [InlineData(typeof(Pais))]
+    [InlineData(typeof(Estado))]
+    [InlineData(typeof(TipoLogradouro))]
+    public async Task Mapping_TamanhoENulidade_BatemComOBanco(Type tipo)
+    {
+        await using var context = Escrita();
+        var entidade = context.Model.FindEntityType(tipo)!;
+        var tabela = entidade.GetTableName()!;
+        var colunas = await context.Database.SqlQueryRaw<Coluna>(
+            "SELECT COLUMN_NAME AS Nome, CHARACTER_MAXIMUM_LENGTH AS Tamanho, IS_NULLABLE AS Nulo FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = {0}",
+            tabela.ToUpper()).ToListAsync();
+        var banco = colunas.ToDictionary(c => c.Nome.ToUpper());
+
+        var erros = new List<string>();
+        foreach (var p in entidade.GetProperties())
+        {
+            var nome = p.GetColumnName().ToUpper();
+            if (!banco.TryGetValue(nome, out var c)) { erros.Add($"{nome}: não existe"); continue; }
+            if (p.GetMaxLength() is { } t && t != c.Tamanho) erros.Add($"{nome}: {t} x {c.Tamanho}");
+            if (p.ClrType == typeof(string) && p.IsNullable != (c.Nulo == "YES")) erros.Add($"{nome}: nulidade");
+        }
+        Assert.Empty(erros);
+        Assert.Equal(entidade.FindPrimaryKey()!.Properties.Single().GetColumnName().ToUpper(),
+            tipo == typeof(Estado) ? "UF" : tipo == typeof(Pais) ? "IDGLOPAIS" : "IDGLOTIPOLOGRADOURO");
+    }
+
+    [Theory]
+    [InlineData("Pais", "SELECT MAX(IDGLOPAIS) AS Value FROM GLOPAIS")]
+    [InlineData("SequencialEstado", "SELECT MAX(IDSEQUENCIALESTADO) AS Value FROM GLOESTADO")]
+    [InlineData("TipoLogradouro", "SELECT MAX(IDGLOTIPOLOGRADOURO) AS Value FROM GLOTIPOLOGRADOURO")]
+    public async Task Sequencial_DoLegado_AcompanhaOMaiorId(string nome, string sqlMaximo)
+    {
+        await using var read = Leitura();
+        var numero = await read.Database.SqlQueryRaw<int>(
+            "SELECT i.NUMERO AS Value FROM GLOSEQUENCIAL s JOIN GLOSEQUENCIALITEM i ON i.IDGLOSEQUENCIAL = s.IDGLOSEQUENCIAL WHERE s.NOMEOBJETO = {0}",
+            nome).SingleAsync();
+        var maximo = await read.Database.SqlQueryRaw<int>(sqlMaximo).SingleAsync();
+        Assert.True(numero >= maximo, $"{nome}: {numero} < {maximo}");
+    }
+
+    [Fact]
+    public async Task Estado_UfRepetida_VAL_ES_05_NoBancoReal()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        var r = await NovoEstado(context, read).CriarAsync(new SalvarEstadoDto("sp", "Teste", "35", false, false, true));
+        Assert.Equal("A UF (SP) informada já está cadastrada. Verifique.", r.Errors[0].Mensagem);
+    }
+
+    [Fact]
+    public async Task Estado_ExclusaoEmUso_Erro547_ComRollback()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        await using var transacao = await context.Database.BeginTransactionAsync();
+        var r = await NovoEstado(context, read).ExcluirAsync("SP");
+        await transacao.RollbackAsync();
+
+        Assert.False(r.IsSuccess);
+        Assert.Equal(CadastroRegras.MsgEmUso, r.Errors[0].Mensagem);
+        Assert.True(await read.Estados.AnyAsync(e => e.Uf == "SP"));
+    }
+
+    [Fact]
+    public async Task TipoLogradouro_InclusaoEExclusao_ComRollback()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        var proximo = await read.TiposLogradouro.MaxAsync(t => t.IdTipoLogradouro) + 1000;
+        var sequencial = new Mock<IGeradorSequencial>();
+        sequencial.Setup(s => s.ProximoAsync("TipoLogradouro", SequencialTipo.Geral, It.IsAny<CancellationToken>())).ReturnsAsync(proximo);
+        var service = new TipoLogradouroService(context, read, sequencial.Object, Contexto(await IdUsuarioAsync(read)),
+            new ViolacaoChaveEstrangeiraSqlServer());
+
+        await using var transacao = await context.Database.BeginTransactionAsync();
+        var criado = await service.CriarAsync(new SalvarTipoLogradouroDto("Teste rollback", "TR", true));
+        var excluido = await service.ExcluirAsync(proximo);
+        await transacao.RollbackAsync();
+
+        Assert.True(criado.IsSuccess);
+        Assert.True(excluido.IsSuccess);
+        Assert.False(await read.TiposLogradouro.AnyAsync(t => t.IdTipoLogradouro == proximo));
+    }
+
+    [Fact]
+    public async Task TodosOsEstadosDoBanco_RegravamPeloServico_ComRollback()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        var service = NovoEstado(context, read, await IdUsuarioAsync(read));
+        var estados = await read.Estados.AsNoTracking().ToListAsync();
+
+        await using var transacao = await context.Database.BeginTransactionAsync();
+        var falhas = new List<string>();
+        foreach (var e in estados)
+        {
+            var r = await service.AtualizarAsync(e.Uf, new SalvarEstadoDto(e.Uf, e.Descricao, e.CodigoIBGE,
+                e.ExigeIdentificacaoTecnico, e.ExigeRegistroSistema, e.Ativo));
+            if (!r.IsSuccess) falhas.Add($"{e.Uf}: {r.Errors[0].Mensagem}");
+        }
+        await transacao.RollbackAsync();
+        Assert.Empty(falhas);
+    }
+
+    private static EstadoService NovoEstado(AcessoGlobalDbContext context, AcessoGlobalReadDbContext read, int idUsuario = 1) =>
+        new(context, read, new Mock<IGeradorSequencial>().Object, Contexto(idUsuario), new ViolacaoChaveEstrangeiraSqlServer());
+
+    private static IContextoExecucao Contexto(int idUsuario)
+    {
+        var c = new Mock<IContextoExecucao>();
+        c.Setup(x => x.IdUsuario).Returns(idUsuario);
+        return c.Object;
+    }
+
+    private static async Task<int> IdUsuarioAsync(AcessoGlobalReadDbContext read) =>
+        await read.Usuarios.AsNoTracking().Select(u => u.IdUsuario).OrderBy(i => i).FirstAsync();
+}
