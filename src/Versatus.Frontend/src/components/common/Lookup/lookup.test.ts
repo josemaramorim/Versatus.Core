@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { CATALOGO_LOOKUP, buscaEmLista, buscaLookup } from './catalogo';
-import { ehTeclaInfo, modoDoCadastro, mostrarBotaoInfo, normalizarChave, temValor } from './logica';
+import { ehTeclaInfo, itensDaRota, modoDoCadastro, mostrarBotaoInfo, normalizarChave, temValor } from './logica';
 import type { IEntradaLookup } from './tipos';
 import { persistirCadastro } from '../../crud/persistirCadastro';
 import { TipoDocumentoCadastroConfig } from '../../../pages/AcessoGlobal/FTipoDocumento/TipoDocumentoCadastroConfig';
@@ -160,5 +160,23 @@ describe('chave texto (RV-49, PX-20b)', () => {
     expect(CATALOGO_LOOKUP.tipoEspecificoEntidade.cadastro.rota).toBe('/acesso-global/tipoespecificoentidade'); // PX-23
     expect(CATALOGO_LOOKUP.naturezaJuridica.cadastro.rota).toBe('/acesso-global/naturezajuridica'); // PX-24
     expect(CATALOGO_LOOKUP.grauInstrucao.cadastro.rota).toBe('/acesso-global/igrauinstrucao'); // PX-25
+  });
+});
+
+describe('rota própria da tela (endpoint)', () => {
+  it('id em texto do Acesso Global vira número: a descrição do valor gravado é achada (Bairro do endereço)', () => {
+    const itens = itensDaRota([{ id: '46038', descricao: 'Jardim Veneza - Sinop/MT' }]);
+    expect(itens).toEqual([{ id: 46038, descricao: 'Jardim Veneza - Sinop/MT' }]);
+    expect(itens.find((i) => i.id === 46038)?.descricao).toBe('Jardim Veneza - Sinop/MT');
+  });
+
+  it('id numérico continua número, chave texto (UF) continua texto, e os campos extras são mantidos', () => {
+    expect(itensDaRota([{ id: 7, descricao: 'X', ativo: true }])).toEqual([{ id: 7, descricao: 'X', ativo: true }]);
+    expect(itensDaRota([{ id: 'SP', descricao: 'São Paulo' }])[0].id).toBe('SP');
+  });
+
+  it('resposta que não é lista vira lista vazia', () => {
+    expect(itensDaRota(null)).toEqual([]);
+    expect(itensDaRota({ erro: 1 })).toEqual([]);
   });
 });
