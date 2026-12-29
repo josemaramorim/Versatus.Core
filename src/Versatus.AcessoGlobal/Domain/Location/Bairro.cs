@@ -1,39 +1,23 @@
 namespace Versatus.AcessoGlobal.Domain.Location;
 
 /// <summary>
-/// Entidade que representa um Bairro.
-/// Mapeada da tabela legada GloBairro.
+/// GLOBAIRRO — Bairro.cs do legado. Spec: docs/spec_cadastro_cidade_bairro.md v1.0 §3.1. Construtor do legado: Ativo
+/// marcado.
 /// </summary>
 public class Bairro
 {
-    /// <summary>
-    /// Identificador único (IdBairro).
-    /// </summary>
     public int IdBairro { get; set; }
-
-    /// <summary>
-    /// Chave estrangeira para a Cidade à qual este bairro pertence.
-    /// </summary>
     public int IdCidade { get; set; }
-
-    /// <summary>
-    /// Nome/Descrição do bairro (Descricao no legado).
-    /// </summary>
-    public string Nome { get; set; } = string.Empty;
-
-    /// <summary>
-    /// Define se o bairro está ativo.
-    /// </summary>
+    public string Descricao { get; set; } = string.Empty;
+    public string? Chave { get; set; }
     public bool Ativo { get; set; } = true;
+    public bool Sistema { get; set; }
 
-    // Propriedade de Navegação
     public Cidade? Cidade { get; set; }
 
-    // Metadados de Auditoria
     public int? IdUsuarioInclusao { get; set; }
     public DateTime? DataInclusao { get; set; }
     public DateTime? HoraInclusao { get; set; }
-    
     public int? IdUsuarioAlteracao { get; set; }
     public DateTime? DataAlteracao { get; set; }
     public DateTime? HoraAlteracao { get; set; }

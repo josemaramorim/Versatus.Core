@@ -10,6 +10,7 @@ namespace Versatus.AcessoGlobal.Tests;
 /// spec_entidade_parametros no banco de dev, só leitura: as consultas do CPF/CNPJ duplicado e do funcionário demitido
 /// rodam no SQL Server real, e os enumerados batem com o GLOTIPOENUMERADO (Regra 19). O CI pula (Categoria=BancoReal).
 /// </summary>
+[Collection(BancoRealColecao.Nome)]
 [Trait("Categoria", "BancoReal")]
 public class EntidadeParametrosBancoRealTests
 {

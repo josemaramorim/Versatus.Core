@@ -226,11 +226,12 @@ export const CaixaBancoFormView: React.FC<ICaixaBancoFormViewProps> = ({ mode, r
   const adicionarUsuario = (item: IItemLookup | null) => {
     if (!item) return;
     const atuais = getValues('usuarios');
-    if (atuais.some((u) => u.idUsuario === item.id)) {
+    const idUsuario = Number(item.id);
+    if (atuais.some((u) => u.idUsuario === idUsuario)) {
       avisar(MSG.usuarioJaInformado, 'error'); // VAL-E3-11
       return;
     }
-    setValue('usuarios', [...atuais, { idUsuario: item.id, idUsuarioSalvo: null, descricao: item.descricao }], {
+    setValue('usuarios', [...atuais, { idUsuario, idUsuarioSalvo: null, descricao: item.descricao }], {
       shouldDirty: true,
       shouldValidate: true,
     });

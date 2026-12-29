@@ -1,7 +1,7 @@
 import type { ModuloMenuDto } from '../../../types/menu';
 import { montarCaminhoRotina } from '../../../hooks/caminhoRotina';
 import type { CadastroModalMode } from '../../../types/cadastro';
-import type { IEntradaLookup } from './tipos';
+import type { ChaveLookup, IEntradaLookup } from './tipos';
 
 // Regras do componente Lookup — docs/spec_componente_lookup.md §2 (LookupHelper.SetButtonInfo / ExecutarRotina).
 
@@ -16,10 +16,23 @@ export function mostrarBotaoInfo(entrada: IEntradaLookup | undefined, modulos: M
  * ExecutarRotina (LookupHelper:1505-1508): com valor → abre o registro (LK-D1: Alterar); sem valor → Novo.
  * Campo só para ver (`ReadOnly` do legado, que não devolve valor) → abre só para ver.
  */
-export function modoDoCadastro(valor: number | null | undefined, somenteLeitura: boolean): CadastroModalMode {
-  const temValor = valor != null && valor > 0;
-  if (somenteLeitura) return temValor ? 'view' : 'none';
-  return temValor ? 'edit' : 'insert';
+export function modoDoCadastro(valor: ChaveLookup | null | undefined, somenteLeitura: boolean): CadastroModalMode {
+  const comValor = temValor(valor);
+  if (somenteLeitura) return comValor ? 'view' : 'none';
+  return comValor ? 'edit' : 'insert';
+}
+
+/** Campo com valor: número maior que zero ou texto não vazio (chave texto, RV-49). */
+export function temValor(valor: ChaveLookup | null | undefined): boolean {
+  if (valor == null) return false;
+  return typeof valor === 'string' ? valor.trim() !== '' : valor > 0;
+}
+
+/** Id gravado pelo cadastro do botão Info: texto só de dígitos vira número; o resto fica texto (ex.: UF). */
+export function normalizarChave(id: unknown): ChaveLookup {
+  if (typeof id === 'number') return id;
+  const t = String(id ?? '').trim();
+  return /^\d+$/.test(t) ? Number(t) : t;
 }
 
 /** F5 = Informação (LookupHelper:657-658). */

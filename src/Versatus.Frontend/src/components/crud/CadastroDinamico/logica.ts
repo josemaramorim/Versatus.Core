@@ -7,7 +7,24 @@ import type { ICampoDinamico, IDescricaoCadastroDinamico, RegistroDinamico } fro
 export const MSG = {
   obrigatorio: (titulo: string) => `O campo ${titulo} é obrigatório`, // ControleErro do legado, sem ponto
   tamanho: (titulo: string, tamanho: number) => `O campo ${titulo} deve ter no máximo ${tamanho} caracteres.`, // VAL-CD-01
+  bloqueio: 'Este registro não pode ser alterado.', // padrão da trava (E4) quando a descrição não traz a sua
 } as const;
+
+/** E4 — o registro está travado (o DTO diz que este usuário não pode alterá-lo). Só vale para registro gravado. */
+export function bloqueado(d: IDescricaoCadastroDinamico, registro: RegistroDinamico | null | undefined): boolean {
+  if (!d.campoPermiteAlterar || !registro) return false;
+  return registro[d.campoId] != null && registro[d.campoId] !== '' && registro[d.campoPermiteAlterar] === false;
+}
+
+/** Mensagem da trava (E4). */
+export const mensagemBloqueio = (d: IDescricaoCadastroDinamico): string => d.mensagemBloqueio ?? MSG.bloqueio;
+
+/** Modo em que o formulário funciona: registro travado em alteração → só ver (E4). */
+export function modoEfetivo(d: IDescricaoCadastroDinamico, registro: RegistroDinamico, modo: CadastroModalMode): CadastroModalMode {
+  return modo === 'edit' && bloqueado(d, registro) ? 'view' : modo;
+}
+
+const vazio = (v: any): boolean => v == null || String(v).trim() === '';
 
 export const todosOsCampos = (d: IDescricaoCadastroDinamico): ICampoDinamico[] => [d.campoPrincipal, ...d.campos];
 
@@ -17,36 +34,46 @@ export const chaveEhCampo = (d: IDescricaoCadastroDinamico): boolean => todosOsC
 /** Novo registro: textos vazios, booleanos desmarcados, Ativo marcado (construtor do legado). */
 export function valoresIniciais(d: IDescricaoCadastroDinamico): RegistroDinamico {
   const r: RegistroDinamico = { [d.campoId]: null };
-  for (const c of todosOsCampos(d)) r[c.campo] = c.tipo === 'booleano' ? false : '';
+  for (const c of todosOsCampos(d)) r[c.campo] = c.tipo === 'booleano' ? false : c.tipo === 'fk' ? null : '';
   if (d.temAtivo) r.ativo = true;
   return r;
 }
 
 /** O campo pode ser editado no modo (somenteInclusao → só na inclusão; ver/excluir → nenhum). */
 export function editavel(c: ICampoDinamico, modo: CadastroModalMode): boolean {
-  if (modo === 'view' || modo === 'delete') return false;
+  if (modo === 'view' || modo === 'delete' || c.somenteLeitura) return false;
   return !c.somenteInclusao || modo === 'insert';
 }
 
-/** Troca o valor de um campo: maiúsculas, depois a regra própria do cadastro (aoAlterar). */
+/** Só troca o valor (com maiúsculas), sem a regra própria: o que a tela mostra enquanto a regra assíncrona roda. */
+export function aplicarValor(d: IDescricaoCadastroDinamico, registro: RegistroDinamico, campo: string, valor: any): RegistroDinamico {
+  const def = todosOsCampos(d).find((c) => c.campo === campo);
+  const v = def?.maiusculas && typeof valor === 'string' ? valor.toUpperCase() : valor;
+  return { ...registro, [campo]: v };
+}
+
+/** Troca o valor de um campo: maiúsculas, depois a regra própria do cadastro (aoAlterar, que pode ser assíncrona — E3). */
 export function alterarCampo(
   d: IDescricaoCadastroDinamico,
   registro: RegistroDinamico,
   campo: string,
   valor: any,
   modo: CadastroModalMode,
-): RegistroDinamico {
-  const def = todosOsCampos(d).find((c) => c.campo === campo);
-  const v = def?.maiusculas && typeof valor === 'string' ? valor.toUpperCase() : valor;
-  const novo = { ...registro, [campo]: v };
-  return d.aoAlterar ? d.aoAlterar(campo, v, novo, modo) : novo;
+): RegistroDinamico | Promise<RegistroDinamico> {
+  const novo = aplicarValor(d, registro, campo, valor);
+  return d.aoAlterar ? d.aoAlterar(campo, novo[campo], novo, modo) : novo;
 }
 
-/** Obrigatório e tamanho de cada campo, na ordem, e depois as regras próprias. */
+/** Trava (E4); depois obrigatório e tamanho de cada campo, na ordem; depois as regras próprias. */
 export function validarRegistro(d: IDescricaoCadastroDinamico, registro: RegistroDinamico, modo: CadastroModalMode): string[] {
+  if (modo === 'edit' && bloqueado(d, registro)) return [mensagemBloqueio(d)];
   const mensagens: string[] = [];
   for (const c of todosOsCampos(d)) {
-    if (c.tipo !== 'texto' || !editavel(c, modo)) continue;
+    if (c.tipo === 'booleano' || !editavel(c, modo)) continue;
+    if (c.tipo === 'fk') {
+      if (c.obrigatorio && vazio(registro[c.campo])) mensagens.push(MSG.obrigatorio(c.titulo));
+      continue;
+    }
     const v = String(registro[c.campo] ?? '');
     if (c.obrigatorio && !v.trim()) mensagens.push(MSG.obrigatorio(c.titulo));
     else if (c.tamanho && v.length > c.tamanho) mensagens.push(MSG.tamanho(c.titulo, c.tamanho));
@@ -54,11 +81,19 @@ export function validarRegistro(d: IDescricaoCadastroDinamico, registro: Registr
   return [...mensagens, ...(d.validar?.(registro, modo) ?? [])];
 }
 
-/** DTO de gravação: só os campos da descrição e o Ativo (texto vazio de campo opcional vai como null). */
+/**
+ * DTO de gravação: só os campos da descrição e o Ativo (texto vazio de campo opcional vai como null). Campo só de
+ * leitura (E2) não vai; FK vai com a chave como está (número ou texto) ou null.
+ */
 export function paraBackend(d: IDescricaoCadastroDinamico, registro: RegistroDinamico): RegistroDinamico {
   const dto: RegistroDinamico = {};
   for (const c of todosOsCampos(d)) {
+    if (c.somenteLeitura) continue;
     const v = registro[c.campo];
+    if (c.tipo === 'fk') {
+      dto[c.campo] = vazio(v) ? null : v;
+      continue;
+    }
     dto[c.campo] = c.tipo === 'booleano' ? Boolean(v) : v == null || (String(v) === '' && !c.obrigatorio) ? null : String(v);
   }
   if (d.temAtivo) dto.ativo = Boolean(registro.ativo);
@@ -70,7 +105,10 @@ export function doBackend(d: IDescricaoCadastroDinamico, b: any): RegistroDinami
   const r = valoresIniciais(d);
   if (!b) return r;
   r[d.campoId] = b[d.campoId] ?? null;
-  for (const c of todosOsCampos(d)) r[c.campo] = c.tipo === 'booleano' ? Boolean(b[c.campo]) : (b[c.campo] ?? '');
+  for (const c of todosOsCampos(d))
+    r[c.campo] = c.tipo === 'booleano' ? Boolean(b[c.campo]) : c.tipo === 'fk' ? (b[c.campo] ?? null) : (b[c.campo] ?? '');
   if (d.temAtivo) r.ativo = b.ativo ?? true;
+  if (d.campoPermiteAlterar) r[d.campoPermiteAlterar] = b[d.campoPermiteAlterar] !== false;
+  for (const c of todosOsCampos(d)) if (c.colunaLista) r[c.colunaLista] = b[c.colunaLista] ?? '';
   return r;
 }

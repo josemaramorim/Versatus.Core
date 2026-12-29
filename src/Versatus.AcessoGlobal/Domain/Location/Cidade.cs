@@ -1,71 +1,36 @@
 namespace Versatus.AcessoGlobal.Domain.Location;
 
 /// <summary>
-/// Entidade que representa um Município/Cidade.
-/// Mapeada da tabela legada GloCidade.
+/// GLOCIDADE — Cidade.cs do legado (servidor/objeto de negócio/acesso.global). Spec: docs/spec_cadastro_cidade_bairro.md
+/// v1.0 §3.1. Construtor do legado: Ativo marcado, tipo Cidade (1795).
 /// </summary>
 public class Cidade
 {
-    /// <summary>
-    /// Identificador único (IdCidade no legado).
-    /// </summary>
     public int IdCidade { get; set; }
-
-    /// <summary>
-    /// Sigla do Estado ao qual esta cidade pertence (FK via string Uf no legado).
-    /// </summary>
-    public string SiglaEstado { get; set; } = string.Empty;
-
-    /// <summary>
-    /// Chave estrangeira para o País. 
-    /// O legado possui essa redundância (IdPais na cidade e Estado).
-    /// </summary>
+    public string Uf { get; set; } = string.Empty;
     public int IdPais { get; set; }
-
-    /// <summary>
-    /// Nome da cidade (Descricao no legado).
-    /// </summary>
-    public string Nome { get; set; } = string.Empty;
-
-    /// <summary>
-    /// CEP da cidade (para cidades com CEP único).
-    /// </summary>
-    public string CEP { get; set; } = string.Empty;
-
-    /// <summary>
-    /// Código do IBGE (7 dígitos para municípios brasileiros).
-    /// </summary>
-    public string CodigoIBGE { get; set; } = string.Empty;
-
-    /// <summary>
-    /// Código interno da cidade no sistema legado.
-    /// </summary>
-    public int CodigoCidade { get; set; }
-
-    /// <summary>
-    /// Define se a cidade está ativa.
-    /// </summary>
+    public string Descricao { get; set; } = string.Empty;
+    public string? Cep { get; set; }
+    public string? CodigoIBGE { get; set; }
+    public string? Chave { get; set; }
+    public int? CodigoCidade { get; set; }
+    public int? CodigoCidadeSubdistrito { get; set; }
     public bool Ativo { get; set; } = true;
-
-    /// <summary>
-    /// Latitude para geolocalização.
-    /// </summary>
+    public bool Sistema { get; set; }
     public decimal? Latitude { get; set; }
-
-    /// <summary>
-    /// Longitude para geolocalização.
-    /// </summary>
     public decimal? Longitude { get; set; }
 
-    // Propriedades de Navegação
+    /// <summary>GLOTIPOENUMERADO pai 1794 (1795 Cidade, 1796 Distrito, 1797 Povoado) — Regra 19.</summary>
+    public int IdTipoCidade { get; set; } = TipoCidadePadrao;
+
+    public const int TipoCidadePadrao = 1795;
+
     public Estado? Estado { get; set; }
     public Pais? Pais { get; set; }
 
-    // Metadados de Auditoria
     public int? IdUsuarioInclusao { get; set; }
     public DateTime? DataInclusao { get; set; }
     public DateTime? HoraInclusao { get; set; }
-    
     public int? IdUsuarioAlteracao { get; set; }
     public DateTime? DataAlteracao { get; set; }
     public DateTime? HoraAlteracao { get; set; }

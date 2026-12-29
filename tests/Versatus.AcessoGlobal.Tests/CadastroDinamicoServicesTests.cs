@@ -46,7 +46,7 @@ public class CadastroDinamicoServicesTests : IDisposable
         _context.Estados.Add(new Estado { Uf = "RJ", IdSequencialEstado = 19, Descricao = "Rio de Janeiro", CodigoIBGE = "33" });
         _context.TiposLogradouro.Add(new TipoLogradouro { IdTipoLogradouro = 1, Descricao = "Rua", Abreviacao = "R" });
         _context.TiposLogradouro.Add(new TipoLogradouro { IdTipoLogradouro = 2, Descricao = "Travessa", Abreviacao = "TV" });
-        _context.Cidades.Add(new Cidade { IdCidade = 1, IdPais = 1, SiglaEstado = "SP", Nome = "São Paulo" });
+        _context.Cidades.Add(new Cidade { IdCidade = 1, IdPais = 1, Uf = "SP", Descricao = "São Paulo" });
         _context.Enderecos.Add(new Endereco { IdEndereco = 1, IdCidade = 1, IdTipoLogradouro = 1, CEP = "01001000", Complemento = "" });
         _context.SaveChanges();
         _context.ChangeTracker.Clear();

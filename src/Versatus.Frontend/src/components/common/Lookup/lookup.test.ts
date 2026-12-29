@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { CATALOGO_LOOKUP, buscaEmLista } from './catalogo';
-import { ehTeclaInfo, modoDoCadastro, mostrarBotaoInfo } from './logica';
+import { CATALOGO_LOOKUP, buscaEmLista, buscaLookup } from './catalogo';
+import { ehTeclaInfo, modoDoCadastro, mostrarBotaoInfo, normalizarChave, temValor } from './logica';
 import type { IEntradaLookup } from './tipos';
 import { persistirCadastro } from '../../crud/persistirCadastro';
 import { TipoDocumentoCadastroConfig } from '../../../pages/AcessoGlobal/FTipoDocumento/TipoDocumentoCadastroConfig';
@@ -115,5 +115,45 @@ describe('gravação do cadastro (diálogo e tela usam a mesma)', () => {
       json: async () => ({ message: 'O campo Sigla é obrigatório' }) })));
     const r = await persistirCadastro(config, 'insert', registro);
     expect(r).toEqual({ ok: false, mensagem: 'O campo Sigla é obrigatório' });
+  });
+});
+
+describe('chave texto (RV-49, PX-20b)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('valor: número maior que zero ou texto não vazio', () => {
+    expect(temValor(3)).toBe(true);
+    expect(temValor(0)).toBe(false);
+    expect(temValor('SP')).toBe(true);
+    expect(temValor('  ')).toBe(false);
+    expect(temValor(null)).toBe(false);
+  });
+
+  it('botão Info com chave texto: com valor abre o registro, sem valor abre Novo', () => {
+    expect(modoDoCadastro('SP', false)).toBe('edit');
+    expect(modoDoCadastro('', false)).toBe('insert');
+    expect(modoDoCadastro('SP', true)).toBe('view');
+    expect(modoDoCadastro('', true)).toBe('none');
+  });
+
+  it('id gravado pelo cadastro: dígitos viram número, o resto fica texto', () => {
+    expect(normalizarChave(27)).toBe(27);
+    expect(normalizarChave('27')).toBe(27);
+    expect(normalizarChave('SP')).toBe('SP');
+  });
+
+  it('rota /lookup: id numérico (Cidade) ou texto (Estado)', async () => {
+    const f = vi.fn(async () => ({ ok: true, json: async () => [{ id: '12', descricao: 'Campinas - SP' }] }));
+    vi.stubGlobal('fetch', f);
+    expect(await buscaLookup('/api/Cidade')('camp')).toEqual([{ id: 12, descricao: 'Campinas - SP' }]);
+    expect((f.mock.calls[0] as any[])[0]).toContain('/api/Cidade/lookup?texto=camp');
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => [{ id: 'SP', descricao: 'São Paulo' }] })));
+    expect(await buscaLookup('/api/Estado', false)('SP')).toEqual([{ id: 'SP', descricao: 'São Paulo' }]);
+  });
+
+  it('estado, cidade e bairro têm cadastro (botão Info) no catálogo', () => {
+    expect(CATALOGO_LOOKUP.estado.cadastro.rota).toBe('/acesso-global/estado');
+    expect(CATALOGO_LOOKUP.cidade.cadastro.rota).toBe('/acesso-global/cidade');
+    expect(CATALOGO_LOOKUP.bairro.cadastro.rota).toBe('/acesso-global/bairro');
   });
 });

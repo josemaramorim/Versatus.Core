@@ -1,4 +1,5 @@
 import type { CadastroModalMode } from '../../../types/cadastro';
+import type { TipoLookup } from '../../common/Lookup/catalogo';
 
 // Cadastro em grade (cadastro dinâmico do legado) — docs/spec_cadastro_dinamico.md v1.0 §2 (Regra 22). O legado monta
 // o cadastro sozinho a partir dos atributos FormGrade da classe (MostraForm.CriarCadastroDinamico); aqui a mesma ideia
@@ -11,7 +12,14 @@ export interface ICampoDinamico {
   campo: string;
   /** Título do FormGrade do legado. */
   titulo: string;
-  tipo: 'texto' | 'booleano';
+  /** `fk`: campo de chave estrangeira, com o componente Lookup (Regra 20) — extensão E1. */
+  tipo: 'texto' | 'booleano' | 'fk';
+  /** Tipo do catálogo de lookups (obrigatório em `fk`). */
+  lookup?: TipoLookup;
+  /** Só mostrado, nunca editado nem enviado (ex.: UF do Bairro, que vem da cidade) — extensão E2. */
+  somenteLeitura?: boolean;
+  /** Campo do DTO mostrado na lista no lugar deste (ex.: `descricaoPais` para `idPais`). */
+  colunaLista?: string;
   /** Tamanho da coluna no banco (maxLength e a regra de tamanho). */
   tamanho?: number;
   /** Coluna NOT NULL: o campo é obrigatório. */
@@ -38,8 +46,23 @@ export interface IDescricaoCadastroDinamico {
   campos: ICampoDinamico[];
   /** A classe tem Ativo. */
   temAtivo: boolean;
-  /** Regras de tela próprias do cadastro (ex.: OP-ES-02): devolve o registro já com o campo trocado. */
-  aoAlterar?: (campo: string, valor: any, registro: RegistroDinamico, modo: CadastroModalMode) => RegistroDinamico;
+  /**
+   * Regras de tela próprias do cadastro (ex.: OP-ES-02): devolve o registro já com o campo trocado. Pode consultar o
+   * servidor e devolver uma Promise (ex.: país da Cidade) — extensão E3.
+   */
+  aoAlterar?: (
+    campo: string,
+    valor: any,
+    registro: RegistroDinamico,
+    modo: CadastroModalMode,
+  ) => RegistroDinamico | Promise<RegistroDinamico>;
   /** Regras próprias que a tela confere antes de enviar (além de obrigatório e tamanho). O servidor repete todas. */
   validar?: (registro: RegistroDinamico, modo: CadastroModalMode) => string[];
+  /**
+   * Trava de registro — extensão E4: campo booleano do DTO de resposta (ex.: `permiteAlterar`). Falso → o registro só
+   * pode ser visto: nada editável, sem gravar e sem excluir. O servidor confere de novo.
+   */
+  campoPermiteAlterar?: string;
+  /** Mensagem da trava (E4). */
+  mensagemBloqueio?: string;
 }

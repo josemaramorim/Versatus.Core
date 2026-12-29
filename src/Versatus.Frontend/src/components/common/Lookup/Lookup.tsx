@@ -7,17 +7,18 @@ import type { CadastroModalMode } from '../../../types/cadastro';
 import { CATALOGO_LOOKUP } from './catalogo';
 import type { TipoLookup } from './catalogo';
 import { CadastroDialogo } from './CadastroDialogo';
-import { ehTeclaInfo, modoDoCadastro, mostrarBotaoInfo } from './logica';
-import type { BuscaLookup, IEntradaLookup, IItemLookup } from './tipos';
+import { ehTeclaInfo, modoDoCadastro, mostrarBotaoInfo, temValor } from './logica';
+import type { BuscaLookup, ChaveLookup, IEntradaLookup, IItemLookup } from './tipos';
 
 // Campo de FK (Regra 20) — substitui o LookupEdit do legado. docs/spec_componente_lookup.md v1.0 §2.
 
-export interface ILookupProps {
+/** `K`: tipo da chave (número por padrão; texto para chaves como a UF — RV-49). */
+export interface ILookupProps<K extends ChaveLookup = number> {
   /** Tipo de FK no catálogo (`catalogo.ts`): define a busca padrão e o cadastro do botão Info. */
   tipo: TipoLookup;
   label: string;
-  value: number | null;
-  onChange: (id: number | null, item: IItemLookup | null) => void;
+  value: K | null;
+  onChange: (id: K | null, item: IItemLookup | null) => void;
   required?: boolean;
   disabled?: boolean;
   error?: boolean;
@@ -35,7 +36,7 @@ const buscarNaRota = async (rota: string, texto: string): Promise<IItemLookup[]>
   return resposta.ok ? ((await resposta.json()) as IItemLookup[]) : [];
 };
 
-export const Lookup: React.FC<ILookupProps> = ({
+export function Lookup<K extends ChaveLookup = number>({
   tipo,
   label,
   value,
@@ -46,7 +47,7 @@ export const Lookup: React.FC<ILookupProps> = ({
   helperText,
   endpoint,
   buscar: buscarProprio,
-}) => {
+}: ILookupProps<K>): React.ReactElement {
   const entrada: IEntradaLookup = CATALOGO_LOOKUP[tipo];
   const chaveBusca = `${tipo}|${endpoint ?? ''}`;
 
@@ -72,17 +73,18 @@ export const Lookup: React.FC<ILookupProps> = ({
   // Resolve a descrição do valor carregado do registro.
   useEffect(() => {
     let ativo = true;
-    if (value == null || value <= 0) {
+    if (!temValor(value)) {
       setSelecionado(null);
       return;
     }
     if (selecionado?.id === value) return;
 
-    buscar(String(value))
+    const v = value as K;
+    buscar(String(v))
       .then((itens) => {
-        if (ativo) setSelecionado(itens.find((i) => i.id === value) ?? { id: value, descricao: `#${value}` });
+        if (ativo) setSelecionado(itens.find((i) => i.id === v) ?? { id: v, descricao: `#${v}` });
       })
-      .catch(() => ativo && setSelecionado({ id: value, descricao: `#${value}` }));
+      .catch(() => ativo && setSelecionado({ id: v, descricao: `#${v}` }));
 
     return () => {
       ativo = false;
@@ -115,7 +117,8 @@ export const Lookup: React.FC<ILookupProps> = ({
     if (comInfo && modoInfo !== 'none') setDialogo(modoInfo);
   };
 
-  const aoGravar = (id: number) => {
+  const aoGravar = (gravado: ChaveLookup) => {
+    const id = gravado as K;
     setDialogo('none');
     // Força reler a descrição (o registro pode ter mudado no cadastro).
     setSelecionado(null);
@@ -156,7 +159,7 @@ export const Lookup: React.FC<ILookupProps> = ({
         }}
         onChange={(_, item) => {
           setSelecionado(item);
-          onChange(item?.id ?? null, item);
+          onChange((item?.id ?? null) as K | null, item);
         }}
         onKeyDown={(e) => {
           if (ehTeclaInfo(e.key)) {
@@ -202,4 +205,4 @@ export const Lookup: React.FC<ILookupProps> = ({
       )}
     </Box>
   );
-};
+}

@@ -4,8 +4,11 @@ import type { BaseCadastroConfig, CadastroModalMode } from '../../../types/cadas
 // Componente Lookup (campo de FK) — docs/spec_componente_lookup.md v1.0 (Regra 20).
 
 /** Item de uma busca de FK (`ItemLookupDto` das rotas `/lookups`). */
+/** Chave da FK: número (a maioria) ou texto (ex.: UF do Estado, RV-49). */
+export type ChaveLookup = number | string;
+
 export interface IItemLookup {
-  id: number;
+  id: ChaveLookup;
   descricao: string;
 }
 
