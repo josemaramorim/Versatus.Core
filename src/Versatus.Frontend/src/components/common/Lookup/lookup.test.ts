@@ -158,5 +158,7 @@ describe('chave texto (RV-49, PX-20b)', () => {
     expect(CATALOGO_LOOKUP.tipoContato.cadastro.rota).toBe('/acesso-global/itipocontato'); // PX-21
     expect(CATALOGO_LOOKUP.cnae.cadastro.rota).toBe('/acesso-global/cnae'); // PX-22
     expect(CATALOGO_LOOKUP.tipoEspecificoEntidade.cadastro.rota).toBe('/acesso-global/tipoespecificoentidade'); // PX-23
+    expect(CATALOGO_LOOKUP.naturezaJuridica.cadastro.rota).toBe('/acesso-global/naturezajuridica'); // PX-24
+    expect(CATALOGO_LOOKUP.grauInstrucao.cadastro.rota).toBe('/acesso-global/igrauinstrucao'); // PX-25
   });
 });

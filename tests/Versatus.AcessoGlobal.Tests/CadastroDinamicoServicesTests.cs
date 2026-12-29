@@ -42,6 +42,8 @@ public class CadastroDinamicoServicesTests : IDisposable
         _sequencial.Setup(s => s.ProximoAsync("TipoContato", SequencialTipo.Geral, It.IsAny<CancellationToken>())).ReturnsAsync(600);
         _sequencial.Setup(s => s.ProximoAsync("Cnae", SequencialTipo.Geral, It.IsAny<CancellationToken>())).ReturnsAsync(700);
         _sequencial.Setup(s => s.ProximoAsync("TipoEspecificoEntidade", SequencialTipo.Geral, It.IsAny<CancellationToken>())).ReturnsAsync(800);
+        _sequencial.Setup(s => s.ProximoAsync("NaturezaJuridica", SequencialTipo.Geral, It.IsAny<CancellationToken>())).ReturnsAsync(900);
+        _sequencial.Setup(s => s.ProximoAsync("GrauInstrucao", SequencialTipo.Geral, It.IsAny<CancellationToken>())).ReturnsAsync(950);
         _fk.Setup(f => f.Eh(It.IsAny<DbUpdateException>())).Returns(true); // no SQLite a recusa da FK é outra exceção
 
         _context.Paises.Add(new Pais { IdPais = 1, Descricao = "Brasil", Abreviacao = "Bra", CodigoBACEN = "1058" });
@@ -68,6 +70,8 @@ public class CadastroDinamicoServicesTests : IDisposable
     private TipoContatoService TipoContato() => new(_context, _read, _sequencial.Object, _contexto.Object, _fk.Object);
     private CnaeService Cnae() => new(_context, _read, _sequencial.Object, _contexto.Object, _fk.Object);
     private TipoEspecificoEntidadeService TipoEspecifico() => new(_context, _read, _sequencial.Object, _contexto.Object, _fk.Object);
+    private NaturezaJuridicaService Natureza() => new(_context, _read, _sequencial.Object, _contexto.Object, _fk.Object);
+    private GrauInstrucaoService Grau() => new(_context, _read, _sequencial.Object, _contexto.Object, _fk.Object);
 
     private static SalvarEstadoDto Uf(string uf, string descricao = "Paraná", string ibge = "41", bool tecnico = false, bool registro = false) =>
         new(uf, descricao, ibge, tecnico, registro, true);
@@ -496,5 +500,94 @@ public class CadastroDinamicoServicesTests : IDisposable
         Assert.Empty(await svc.LookupAsync("público", 2));
         Assert.Empty(await svc.LookupAsync("inativo", null));
         Assert.Single((await svc.ListarPaginadoAsync(1, 10, "Órgão", null)).Items);
+    }
+
+    // ── Natureza jurídica e Grau de instrução (spec_cadastro_natureza_grau) ─────
+
+    private async Task SemearEnumeradosNaturezaAsync()
+    {
+        foreach (var (id, pai) in new[] { (921, 920), (922, 920), (923, 920), (2046, 920), (2047, 920), (2042, 2041), (2045, 2041), (2, 1) })
+            _context.TiposEnumerados.Add(new Domain.Entities.TipoEnumerado { IdTipoEnumerado = id, IdTipoEnumeradoPai = pai, Descricao = $"E{id}" });
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+    }
+
+    [Theory]
+    [InlineData(" ", null, 921, null, "O campo Descrição é obrigatório")]                       // VAL-NJ-01
+    [InlineData("Órgão", "101-55", 921, null, "O campo Classificação deve ter no máximo 5 caracteres.")] // VAL-CD-01
+    [InlineData("Órgão", "101-5", null, null, "O campo Tipo natureza é obrigatório")]           // VAL-NJ-02
+    [InlineData("Órgão", "101-5", 2, null, "O campo Tipo natureza é obrigatório")]              // Regra 19: filho de 920
+    [InlineData("Órgão", "101-5", 2046, null, "O campo Tipo ente governamental é obrigatório")]  // VAL-NJ-03
+    [InlineData("Órgão", "101-5", 2046, 921, "O campo Tipo ente governamental é obrigatório")]   // ente: filho de 2041
+    public async Task Natureza_Validacoes(string descricao, string? classificacao, int? tipo, int? ente, string mensagem)
+    {
+        await SemearEnumeradosNaturezaAsync();
+        var r = await Natureza().CriarAsync(new SalvarNaturezaJuridicaDto(descricao, classificacao, true, tipo, ente));
+        Assert.False(r.IsSuccess);
+        Assert.Equal(mensagem, r.Errors[0].Mensagem);
+    }
+
+    [Fact]
+    public async Task Natureza_VAL_CD_01_DescricaoMaiorQue100()
+    {
+        await SemearEnumeradosNaturezaAsync();
+        var r = await Natureza().CriarAsync(new SalvarNaturezaJuridicaDto(new string('x', 101), null, true, 921, null));
+        Assert.Equal("O campo Descrição deve ter no máximo 100 caracteres.", r.Errors[0].Mensagem);
+    }
+
+    [Fact]
+    public async Task Natureza_NJ_D1_EnteSoComEntidadeGovernamental_Auditoria_Lookup()
+    {
+        await SemearEnumeradosNaturezaAsync();
+        var svc = Natureza();
+
+        var gov = await svc.CriarAsync(new SalvarNaturezaJuridicaDto("Órgão Público Federal", "101-5", true, 2046, 2042));
+        Assert.True(gov.IsSuccess);
+        Assert.Equal(900, gov.Value!.IdNaturezaJuridica); // sequencial "NaturezaJuridica"
+        Assert.Equal(2042, gov.Value.IdTipoEnteGovernamental);
+        Assert.Equal(7, gov.Value.IdUsuarioInclusao);
+
+        // outro tipo: o ente é gravado vazio, mesmo se vier
+        var alterado = await svc.AtualizarAsync(900, new SalvarNaturezaJuridicaDto("Sociedade", "", false, 2047, 2042));
+        Assert.True(alterado.IsSuccess);
+        Assert.Null(alterado.Value!.IdTipoEnteGovernamental);
+        Assert.Null(alterado.Value.Classificacao);
+        Assert.Equal(7, alterado.Value.IdUsuarioAlteracao);
+        Assert.False((await svc.AtualizarAsync(999, new SalvarNaturezaJuridicaDto("X", null, true, 921, null))).IsSuccess);
+
+        _context.NaturezasJuridicas.Add(new NaturezaJuridica { IdNaturezaJuridica = 1, Descricao = "Órgão Executivo", Classificacao = "101-5", TipoNaturezaJuridica = 2046, IdTipoEnteGovernamental = 2042 });
+        await _context.SaveChangesAsync();
+        var lk = await svc.LookupAsync("101");
+        Assert.Equal("101-5 - Órgão Executivo", Assert.Single(lk).Descricao); // NJ-D2; o inativo (900) não aparece
+        Assert.Equal("1", (await svc.LookupAsync("1"))[0].Id);
+        Assert.Single((await svc.ListarPaginadoAsync(1, 10, "101-5", null)).Items);
+        Assert.True((await svc.ExcluirAsync(900)).IsSuccess);
+    }
+
+    [Theory]
+    [InlineData(" ", "O campo Descrição é obrigatório")]                                    // VAL-GI-01
+    public async Task Grau_Validacoes(string descricao, string mensagem)
+    {
+        var r = await Grau().CriarAsync(new SalvarGrauInstrucaoDto(descricao, 1, true));
+        Assert.Equal(mensagem, r.Errors[0].Mensagem);
+        Assert.Equal("O campo Descrição deve ter no máximo 50 caracteres.",
+            (await Grau().CriarAsync(new SalvarGrauInstrucaoDto(new string('x', 51), 1, true))).Errors[0].Mensagem); // VAL-CD-01
+    }
+
+    [Fact]
+    public async Task Grau_CRUD_Auditoria_Lookup()
+    {
+        var svc = Grau();
+        var criado = await svc.CriarAsync(new SalvarGrauInstrucaoDto("Ensino médio completo", 7, true));
+        Assert.Equal(950, criado.Value!.IdGrauInstrucao); // sequencial "GrauInstrucao"
+        Assert.Equal(7, criado.Value.CodigoGrauInstrucao);
+        Assert.Equal(7, criado.Value.IdUsuarioInclusao);
+        var alterado = await svc.AtualizarAsync(950, new SalvarGrauInstrucaoDto("Superior completo", 9, true));
+        Assert.Equal(9, alterado.Value!.CodigoGrauInstrucao);
+        Assert.Equal(7, alterado.Value.IdUsuarioAlteracao);
+        Assert.Equal("Superior completo", Assert.Single(await svc.LookupAsync("Superior")).Descricao);
+        Assert.Single((await svc.ListarPaginadoAsync(1, 10, "Superior", true)).Items);
+        Assert.True((await svc.ExcluirAsync(950)).IsSuccess);
+        Assert.False((await svc.ExcluirAsync(950)).IsSuccess);
     }
 }

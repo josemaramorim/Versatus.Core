@@ -14,11 +14,16 @@ export interface ICampoDinamico {
   titulo: string;
   /**
    * `fk`: campo de chave estrangeira, com o componente Lookup (Regra 20) — extensão E1. `enumerado`: lista fixa de
-   * opções (coluna de enum, Regra 19) — extensão E5.
+   * opções (coluna de enum, Regra 19) — extensão E5. `inteiro`: só dígitos, gravado como número — extensão E8.
    */
-  tipo: 'texto' | 'booleano' | 'fk' | 'enumerado';
+  tipo: 'texto' | 'booleano' | 'fk' | 'enumerado' | 'inteiro';
   /** Opções do `enumerado` (E5): o valor gravado e o rótulo do legado. */
   opcoes?: { valor: number | string; rotulo: string }[];
+  /**
+   * E7: as opções do `enumerado` vêm do banco (GLOTIPOENUMERADO, filhos deste idPai — Regra 19), pela rota
+   * /api/TipoEnumerado/{idPai}. A tela as carrega ao abrir e preenche `opcoes`.
+   */
+  opcoesDoBanco?: number;
   /** E6: o campo só aparece quando a condição é verdadeira (ex.: o legado esconde o controle). Escondido, não é conferido. */
   visivel?: (registro: RegistroDinamico) => boolean;
   /** Tipo do catálogo de lookups (obrigatório em `fk`). */

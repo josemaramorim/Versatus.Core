@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { alterarCampo, bloqueado, chaveEhCampo, doBackend, editavel, modoEfetivo, MSG, paraBackend, rotuloOpcao, validarRegistro, valoresIniciais, visivelNo } from './logica';
+import { alterarCampo, bloqueado, chaveEhCampo, comOpcoesDoBanco, doBackend, editavel, listasDoBanco, modoEfetivo, MSG, paraBackend, rotuloOpcao, soDigitos, validarRegistro, valoresIniciais, visivelNo } from './logica';
 import { CadastroDinamicoConfig } from './CadastroDinamicoConfig';
 import type { IDescricaoCadastroDinamico } from './tipos';
 
@@ -209,5 +209,45 @@ describe('cadastro em grade — extensões E5 e E6', () => {
     expect(visivelNo(E.campos[0], {})).toBe(true);
     expect(validarRegistro(E, { ...valoresIniciais(E), descricao: 'A', tipo: 3 }, 'insert')).toEqual([]);
     expect(validarRegistro(E, { ...valoresIniciais(E), descricao: 'A', tipo: 2 }, 'insert')).toEqual([MSG.obrigatorio('Extra')]);
+  });
+});
+
+describe('E7 — opções do enumerado vindas do banco', () => {
+  const B: IDescricaoCadastroDinamico = {
+    titulo: 'Banco', api: '/api/B', campoId: 'id', temAtivo: false,
+    campoPrincipal: { campo: 'descricao', titulo: 'Descrição', tipo: 'texto' },
+    campos: [
+      { campo: 'a', titulo: 'A', tipo: 'enumerado', opcoesDoBanco: 10, obrigatorio: true },
+      { campo: 'b', titulo: 'B', tipo: 'enumerado', opcoesDoBanco: 10 },
+      { campo: 'c', titulo: 'C', tipo: 'enumerado', opcoesDoBanco: 20 },
+    ],
+  };
+
+  it('lista cada idPai uma vez e preenche as opções com value/label', () => {
+    expect(listasDoBanco(B)).toEqual([10, 20]);
+    const d = comOpcoesDoBanco(B, { 10: [{ value: 11, label: 'Onze' }] });
+    expect(d.campos[0].opcoes).toEqual([{ valor: 11, rotulo: 'Onze' }]);
+    expect(d.campos[2].opcoes).toEqual([]); // lista que não veio: nenhuma opção, e nenhum código vale
+    expect(rotuloOpcao(d.campos[0], 11)).toBe('Onze');
+    expect(validarRegistro(d, { ...valoresIniciais(d), a: 12 }, 'insert')).toEqual([MSG.obrigatorio('A')]);
+    expect(B.campos[0].opcoes).toBeUndefined(); // a descrição original não muda
+  });
+});
+
+describe('E8 — campo inteiro', () => {
+  const I: IDescricaoCadastroDinamico = {
+    titulo: 'Inteiro', api: '/api/I', campoId: 'id', temAtivo: false,
+    campoPrincipal: { campo: 'descricao', titulo: 'Descrição', tipo: 'texto' },
+    campos: [{ campo: 'n', titulo: 'N', tipo: 'inteiro', obrigatorio: true }],
+  };
+
+  it('só dígitos; vazio é obrigatório na tela e vai como 0', () => {
+    expect(soDigitos(' 4-2x ')).toBe('42');
+    expect(valoresIniciais(I).n).toBe(0);
+    expect(alterar(I, valoresIniciais(I), 'n', '7b', 'insert').n).toBe('7');
+    expect(validarRegistro(I, { ...valoresIniciais(I), n: '' }, 'insert')).toEqual([MSG.obrigatorio('N')]);
+    expect(validarRegistro(I, valoresIniciais(I), 'insert')).toEqual([]);
+    expect(paraBackend(I, { ...valoresIniciais(I), n: '' }).n).toBe(0);
+    expect(paraBackend(I, { ...valoresIniciais(I), n: '15' }).n).toBe(15);
   });
 });

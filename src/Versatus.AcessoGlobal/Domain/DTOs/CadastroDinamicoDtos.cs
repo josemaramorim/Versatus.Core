@@ -35,6 +35,22 @@ public sealed record TipoContatoResponseDto(
     int? IdUsuarioInclusao, DateTime? DataInclusao, DateTime? HoraInclusao,
     int? IdUsuarioAlteracao, DateTime? DataAlteracao, DateTime? HoraAlteracao);
 
+/// <summary>Natureza jurídica (rotina 16) — spec_cadastro_natureza_grau. Códigos do GLOTIPOENUMERADO (VAL-NJ-02/03).</summary>
+public sealed record SalvarNaturezaJuridicaDto(string? Descricao, string? Classificacao, bool Ativo, int? TipoNaturezaJuridica, int? IdTipoEnteGovernamental);
+
+public sealed record NaturezaJuridicaResponseDto(
+    int IdNaturezaJuridica, string Descricao, string? Classificacao, bool Ativo, int TipoNaturezaJuridica, int? IdTipoEnteGovernamental,
+    int? IdUsuarioInclusao, DateTime? DataInclusao, DateTime? HoraInclusao,
+    int? IdUsuarioAlteracao, DateTime? DataAlteracao, DateTime? HoraAlteracao);
+
+/// <summary>Grau de instrução (rotina 142) — spec_cadastro_natureza_grau.</summary>
+public sealed record SalvarGrauInstrucaoDto(string? Descricao, int CodigoGrauInstrucao, bool Ativo);
+
+public sealed record GrauInstrucaoResponseDto(
+    int IdGrauInstrucao, string Descricao, int CodigoGrauInstrucao, bool Ativo,
+    int? IdUsuarioInclusao, DateTime? DataInclusao, DateTime? HoraInclusao,
+    int? IdUsuarioAlteracao, DateTime? DataAlteracao, DateTime? HoraAlteracao);
+
 /// <summary>Tipo específico de entidade (rotina 417) — spec_cadastro_tipo_especifico. FisicaJuridica: 2 ou 3 (VAL-TE-02).</summary>
 public sealed record SalvarTipoEspecificoEntidadeDto(string? Descricao, bool Ativo, int? FisicaJuridica, bool AutoMarcarEntidadeFisicaJuridica);
 

@@ -59,7 +59,8 @@ export const buscaLookup =
 const cadastroDinamico = (rota: string, carregarDescricao: () => Promise<any>): ICadastroLookup => ({
   rota,
   carregar: async () => {
-    const [d, cd] = await Promise.all([carregarDescricao(), import('../../crud/CadastroDinamico')]);
+    const [original, cd] = await Promise.all([carregarDescricao(), import('../../crud/CadastroDinamico')]);
+    const d = await cd.descricaoComListas(original); // E7
     return { config: new cd.CadastroDinamicoConfig(d), Form: cd.formDaDescricao(d) };
   },
 });
@@ -178,6 +179,20 @@ export const CATALOGO_LOOKUP = {
     cadastro: cadastroDinamico(
       '/acesso-global/tipoespecificoentidade',
       async () => (await import('../../../pages/AcessoGlobal/FTipoEspecificoEntidade/descricao')).DESCRICAO_TIPO_ESPECIFICO,
+    ),
+  },
+  naturezaJuridica: {
+    busca: buscaLookup('/api/NaturezaJuridica'),
+    cadastro: cadastroDinamico(
+      '/acesso-global/naturezajuridica',
+      async () => (await import('../../../pages/AcessoGlobal/FNaturezaJuridica/descricao')).DESCRICAO_NATUREZA_JURIDICA,
+    ),
+  },
+  grauInstrucao: {
+    busca: buscaLookup('/api/GrauInstrucao'),
+    cadastro: cadastroDinamico(
+      '/acesso-global/igrauinstrucao',
+      async () => (await import('../../../pages/AcessoGlobal/FGrauInstrucao/descricao')).DESCRICAO_GRAU_INSTRUCAO,
     ),
   },
   entidade: {

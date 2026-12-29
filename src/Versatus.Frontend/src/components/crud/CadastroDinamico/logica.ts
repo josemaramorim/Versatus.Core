@@ -28,6 +28,23 @@ const vazio = (v: any): boolean => v == null || String(v).trim() === '';
 
 export const todosOsCampos = (d: IDescricaoCadastroDinamico): ICampoDinamico[] => [d.campoPrincipal, ...d.campos];
 
+/** E7 — preenche as `opcoes` dos campos com `opcoesDoBanco` com as listas carregadas (value/label da API). */
+export function comOpcoesDoBanco(
+  d: IDescricaoCadastroDinamico,
+  listas: Record<number, { value: number; label: string }[]>,
+): IDescricaoCadastroDinamico {
+  const preencher = (c: ICampoDinamico): ICampoDinamico =>
+    c.opcoesDoBanco == null ? c : { ...c, opcoes: (listas[c.opcoesDoBanco] ?? []).map((o) => ({ valor: o.value, rotulo: o.label })) };
+  return { ...d, campoPrincipal: preencher(d.campoPrincipal), campos: d.campos.map(preencher) };
+}
+
+/** idPai das listas do banco que a descrição usa (E7). */
+export const listasDoBanco = (d: IDescricaoCadastroDinamico): number[] =>
+  [...new Set(todosOsCampos(d).map((c) => c.opcoesDoBanco).filter((x): x is number => x != null))];
+
+/** E8 — texto digitado num campo `inteiro`: só os dígitos. */
+export const soDigitos = (v: any): string => String(v ?? '').replace(/\D/g, '');
+
 /** E6 — o campo aparece com este registro (sem `visivel`, sempre). */
 export const visivelNo = (c: ICampoDinamico, registro: RegistroDinamico): boolean => !c.visivel || c.visivel(registro);
 
@@ -43,7 +60,7 @@ export const chaveEhCampo = (d: IDescricaoCadastroDinamico): boolean => todosOsC
 /** Novo registro: textos vazios, booleanos desmarcados, Ativo marcado (construtor do legado). */
 export function valoresIniciais(d: IDescricaoCadastroDinamico): RegistroDinamico {
   const r: RegistroDinamico = { [d.campoId]: null };
-  for (const c of todosOsCampos(d)) r[c.campo] = c.tipo === 'booleano' ? false : semValor(c) ? null : '';
+  for (const c of todosOsCampos(d)) r[c.campo] = c.tipo === 'booleano' ? false : c.tipo === 'inteiro' ? 0 : semValor(c) ? null : '';
   if (d.temAtivo) r.ativo = true;
   return r;
 }
@@ -57,7 +74,8 @@ export function editavel(c: ICampoDinamico, modo: CadastroModalMode): boolean {
 /** Só troca o valor (com maiúsculas), sem a regra própria: o que a tela mostra enquanto a regra assíncrona roda. */
 export function aplicarValor(d: IDescricaoCadastroDinamico, registro: RegistroDinamico, campo: string, valor: any): RegistroDinamico {
   const def = todosOsCampos(d).find((c) => c.campo === campo);
-  const v = def?.maiusculas && typeof valor === 'string' ? valor.toUpperCase() : valor;
+  const v =
+    def?.tipo === 'inteiro' ? soDigitos(valor) : def?.maiusculas && typeof valor === 'string' ? valor.toUpperCase() : valor;
   return { ...registro, [campo]: v };
 }
 
@@ -84,7 +102,7 @@ export function validarRegistro(d: IDescricaoCadastroDinamico, registro: Registr
       if (c.obrigatorio && !rotuloOpcao(c, registro[c.campo])) mensagens.push(MSG.obrigatorio(c.titulo));
       continue;
     }
-    if (c.tipo === 'fk') {
+    if (c.tipo === 'fk' || c.tipo === 'inteiro') {
       if (c.obrigatorio && vazio(registro[c.campo])) mensagens.push(MSG.obrigatorio(c.titulo));
       continue;
     }
@@ -108,6 +126,10 @@ export function paraBackend(d: IDescricaoCadastroDinamico, registro: RegistroDin
       dto[c.campo] = vazio(v) ? null : v;
       continue;
     }
+    if (c.tipo === 'inteiro') {
+      dto[c.campo] = vazio(v) ? 0 : Number(v); // E8: o legado guarda int, 0 quando vazio
+      continue;
+    }
     dto[c.campo] = c.tipo === 'booleano' ? Boolean(v) : v == null || (String(v) === '' && !c.obrigatorio) ? null : String(v);
   }
   if (d.temAtivo) dto.ativo = Boolean(registro.ativo);
@@ -120,7 +142,7 @@ export function doBackend(d: IDescricaoCadastroDinamico, b: any): RegistroDinami
   if (!b) return r;
   r[d.campoId] = b[d.campoId] ?? null;
   for (const c of todosOsCampos(d))
-    r[c.campo] = c.tipo === 'booleano' ? Boolean(b[c.campo]) : semValor(c) ? (b[c.campo] ?? null) : (b[c.campo] ?? '');
+    r[c.campo] = c.tipo === 'booleano' ? Boolean(b[c.campo]) : c.tipo === 'inteiro' ? (b[c.campo] ?? 0) : semValor(c) ? (b[c.campo] ?? null) : (b[c.campo] ?? '');
   if (d.temAtivo) r.ativo = b.ativo ?? true;
   if (d.campoPermiteAlterar) r[d.campoPermiteAlterar] = b[d.campoPermiteAlterar] !== false;
   for (const c of todosOsCampos(d)) if (c.colunaLista) r[c.colunaLista] = b[c.colunaLista] ?? '';

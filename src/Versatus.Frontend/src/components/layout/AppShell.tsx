@@ -23,6 +23,8 @@ import { FBairro } from '../../pages/AcessoGlobal/FBairro';
 import { FTipoContato } from '../../pages/AcessoGlobal/FTipoContato';
 import { FCnae } from '../../pages/AcessoGlobal/FCnae';
 import { FTipoEspecificoEntidade } from '../../pages/AcessoGlobal/FTipoEspecificoEntidade';
+import { FNaturezaJuridica } from '../../pages/AcessoGlobal/FNaturezaJuridica';
+import { FGrauInstrucao } from '../../pages/AcessoGlobal/FGrauInstrucao';
 import { FCaixaBanco } from '../../pages/Financeiro/FCaixaBanco';
 import { FDocumento } from '../../pages/Financeiro/FDocumento';
 import { FConsultaParcelaFinanceiro } from '../../pages/Financeiro/FConsultaParcelaFinanceiro';
@@ -54,6 +56,9 @@ const PAGINA_MAP: Record<string, React.ComponentType> = {
   '/acesso-global/cnae': FCnae,
   // PX-23 (spec_cadastro_tipo_especifico): rotina 417 (FTipoEspecificoEntidade), no cadastro em grade (E5, E6).
   '/acesso-global/tipoespecificoentidade': FTipoEspecificoEntidade,
+  // PX-24/25 (spec_cadastro_natureza_grau): rotina 16 (natureza jurídica, E7) e rotina 142 (grau de instrução, E8).
+  '/acesso-global/naturezajuridica': FNaturezaJuridica,
+  '/acesso-global/igrauinstrucao': FGrauInstrucao,
   // Rotina 29 (GLOROTINA, RotaWeb NULL) → prefixo do módulo + 'caixabanco' (MenuService.FormatRota).
   '/financeiro/caixabanco': FCaixaBanco,
   // Rotina 44 (GLOROTINA, RotaWeb NULL) → '/financeiro/documento'. As rotinas 325/326 não têm tela própria (DÚVIDA-FD2).

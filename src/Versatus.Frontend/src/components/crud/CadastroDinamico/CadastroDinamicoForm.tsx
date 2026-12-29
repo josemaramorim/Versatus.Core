@@ -107,14 +107,14 @@ export const CadastroDinamicoForm: React.FC<ICadastroDinamicoFormProps> = ({ des
           disabled={!editavel(c, mode)}
           error={Boolean(erroDo(c))}
           helperText={erroDo(c)}
-          slotProps={{ htmlInput: c.tamanho ? { maxLength: c.tamanho } : {} }}
+          slotProps={{ htmlInput: c.tipo === 'inteiro' ? { inputMode: 'numeric' } : c.tamanho ? { maxLength: c.tamanho } : {} }}
         />
       )}
     </Grid>
   );
 
   const somenteLeitura = mode === 'view' || mode === 'delete';
-  const tamanhoSm = (c: ICampoDinamico) => (c.tipo !== 'texto' ? 6 : (c.tamanho ?? 50) <= 5 ? 3 : 6);
+  const tamanhoSm = (c: ICampoDinamico) => (c.tipo === 'inteiro' ? 3 : c.tipo !== 'texto' ? 6 : (c.tamanho ?? 50) <= 5 ? 3 : 6);
 
   return (
     <Box component="form" onSubmit={enviar} noValidate>
