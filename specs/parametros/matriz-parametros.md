@@ -11,7 +11,7 @@
 lookup: informado e ausente) e o comportamento segue o legado no servidor e na tela. `lacuna` = ainda
 não conferido; fica no RV indicado até ser fechado.
 
-**Total:** 62 parâmetros · cobertos 7 · lacunas 55.
+**Total:** 65 parâmetros · cobertos 10 · lacunas 55.
 
 | PAR | Constante (legado) | Chave no banco | Tipo | Nível | Valores / objeto | Valor no dev (Sistema) | Leituras no legado (arquivo:linha) | Status | Testes | RV |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -77,3 +77,6 @@ não conferido; fica no RV indicado até ser fechado.
 | PAR-60 | `VerificarCpfCnpjCadastrado` | `VerificarCpfCnpjCadastrado` | Booleano (SmallInt) | Sistema | — | True | EntidadeFisica.cs:114; EntidadeJuridica.cs:136 | coberto | EntidadeParametrosTests.EP02_Desligado_NaoConfere, EntidadeParametrosTests.EP02_Ligado_CpfNovoDuplicado_Recusa, EntidadeParametrosTests.EP02_Ligado_AlteracaoComCpfNovoDuplicado_Recusa | RV-40 |
 | PAR-61 | `VerificarDocumentoExiste` | `VerificarDocumentoExiste` | Booleano (SmallInt) | Filial | — | (sem valor) | DocumentoFinanceiroBase.cs:347 | lacuna | — | RV-42 |
 | PAR-62 | `VinculaCaixaBancoUsuario` | `VinculaCaixaBancoUsuario` | Booleano (SmallInt) | Sistema | — | (sem valor) | FCaixaBanco.cs:2414,2626; CaixaBanco.cs:188,787; FormaMovInfoDinheiro.cs:137; FormaMovInfoPix.cs:147 | lacuna | — | RV-43 |
+| PAR-63 | `AcaoBairroEntidade` | `AcaoBairroEntidade` | Tipo enumerado | Sistema | TipoValidacaoCampo | (sem valor) | FEntidadeEndereco.cs:68; EntidadeEnderecoLista.cs:102 | coberto | EntidadeEnderecoServiceTests.AcaoBairroEntidade_TodosOsValores, EntidadeEnderecoServiceTests.VAL_EN_13_SemBairro_PorValorDoParametro, enderecos.test.ts | RV-38 |
+| PAR-64 | `SugerirCepFilialEnderecoEntidade` | `SugerirCepFilialEnderecoEntidade` | Booleano (SmallInt) | Sistema | True / False | (sem valor) | EnderecoEditor.cs:361 | coberto | EntidadeEnderecoServiceTests.SugerirCepFilialEnderecoEntidade_TodosOsValores_OP_EN_01 | RV-38 |
+| PAR-65 | `TipoLogradouroPadrao` | `TipoLogradouroPadrao` | Lookup | Sistema | ITipoLogradouro | 159 | EntidadeEndereco.cs:96 | coberto | EntidadeEnderecoServiceTests.TipoLogradouroPadrao_TodosOsValores, EntidadeEnderecoServiceTests.OP_EN_05_TipoVazio_RecebeOPadrao | RV-38 |

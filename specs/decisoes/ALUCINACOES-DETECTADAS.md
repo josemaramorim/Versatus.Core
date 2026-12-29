@@ -89,4 +89,30 @@ original está no `projeto_tag_1906.rar` (extrair com `Rar.exe e` para a pasta t
 
 ---
 
+## 2026-12-29 — AcessoGlobal/EnderecoService — Regras de endereço inventadas
+
+**O que a IA fez errado:**
+O `EnderecoService` (commit `78d2e4d`) validava o endereço com regras que o legado não tem: número obrigatório e maior
+que zero (no banco de dev os 476 endereços estão com NUMERO nulo), CEP com exatamente 8 dígitos, mensagens próprias
+("O logradouro é obrigatório.") e `throw ArgumentException` para validação de negócio. O serviço não era chamado por
+ninguém, mas estava registrado na DI e tinha testes, o que o fazia parecer regra conferida.
+
+**O que deveria ter feito:**
+Transcrever as regras de `EntidadeEndereco.cs`, `EntidadeEnderecoLista.cs` e `FEntidadeEndereco.cs`, com as mensagens
+exatas, e devolver `Result`/`ValidationError`.
+
+**Como foi corrigido:**
+No RV-38a1 (branch `feat/mod-02-entidade-enderecos`, spec_entidade_enderecos EN-D4): `EnderecoService`,
+`IEnderecoService` e `EnderecoServiceTests` removidos; as regras do legado estão em `EntidadeEnderecoService`
+(VAL-EN-01..14, OP-EN-01..12), com testes.
+
+**Regra violada:**
+REGRA 1 (não inventar regra de negócio) e Result Pattern (CLAUDE.md).
+
+**Lição aprendida (para ajustar o prompt):**
+Serviço de domínio sem referência no legado e sem chamador é suspeito: antes de reaproveitar, conferir cada regra no
+legado; se não estiver lá, remover.
+
+---
+
 *Arquivo criado em: 2026-04-27 — Manter atualizado durante toda a migração*

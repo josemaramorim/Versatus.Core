@@ -32,21 +32,27 @@ describe('FEntidade — sem opções de FK inventadas', () => {
   });
 });
 
-// Trava dos endereços até o RV-38: a tela não envia endereços (o servidor não mexe nos gravados)
-// e o tipo usa os códigos do legado (GLOTIPOENUMERADO pai 9, Regra 19).
+// Endereços (spec_entidade_enderecos): a lista vai junto com a Entidade; telefones, contatos e CNAEs ainda não (RV-38b/c).
+// O tipo usa os códigos do legado (GLOTIPOENUMERADO pai 9, Regra 19).
 import { TIPOS_ENDERECO } from './enderecoTipo';
-describe('FEntidade — endereços só para consulta', () => {
-  it('não envia endereços, telefones, contatos nem CNAEs', () => {
+describe('FEntidade — endereços', () => {
+  it('envia os endereços, mas não telefones, contatos nem CNAEs', () => {
     const corpo = new EntidadeCadastroConfig().mapFormToBackend({ ...defaultValues, razaoSocial: 'X' } as never);
-    for (const lista of ['enderecos', 'telefones', 'contatos', 'cnaes']) expect(corpo).not.toHaveProperty(lista);
+    expect(corpo).toHaveProperty('enderecos', []);
+    for (const lista of ['telefones', 'contatos', 'cnaes']) expect(corpo).not.toHaveProperty(lista);
   });
-  it('lê o tipo de endereço pelo código do legado', () => {
+  it('lê o endereço do GET completo (cidade com país, bairro e tipo de logradouro)', () => {
     const form = new EntidadeCadastroConfig().mapBackendToForm({
       idEntidade: 9, nome: 'X', tipoPessoa: 2,
-      enderecos: [{ idEntidadeEndereco: 5, tipoEndereco: 10, logradouro: 'R', numero: 1, cep: '01001000',
-        cidade: { nome: 'São Paulo', siglaEstado: 'SP' }, bairro: { nome: 'Sé' } }],
+      enderecos: [{ idEntidadeEndereco: 5, tipoEndereco: 10, ativo: true, padrao: false, logradouro: 'Sé', numero: 1, cep: '01001000',
+        idCidade: 1, cidade: { descricao: 'São Paulo', uf: 'SP', pais: { descricao: 'Brasil' } }, idBairro: 3, bairro: { descricao: 'Centro' },
+        idTipoLogradouro: 2, tipoLogradouro: { descricao: 'Praça' } }],
     } as never);
-    expect(form.enderecos[0]).toMatchObject({ id: 5, tipo: 10, cidade: 'São Paulo', uf: 'SP', bairro: 'Sé' });
+    expect(form.enderecos[0]).toMatchObject({ id: 5, tipo: 10, cidade: 'São Paulo', uf: 'SP', pais: 'Brasil', bairro: 'Centro',
+      tipoLogradouro: 'Praça', numero: '1', idCidade: 1, idBairro: 3, idTipoLogradouro: 2 });
+  });
+  it('o aviso do bairro aparece depois de gravar', () => {
+    expect(new EntidadeCadastroConfig().getAvisoAposGravar({ avisoBairro: 'B' })).toBe('B');
   });
   it('os tipos são os quatro do legado', () => {
     expect(TIPOS_ENDERECO.map(t => t.codigo)).toEqual([10, 11, 12, 327]);

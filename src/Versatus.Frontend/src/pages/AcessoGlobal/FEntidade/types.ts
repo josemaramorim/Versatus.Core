@@ -1,14 +1,6 @@
 
-export interface IEndereco {
-  key?: string;
-  tipo: number; // código do GLOTIPOENUMERADO (enderecoTipo.ts)
-  logradouro: string;
-  numero: string;
-  bairro: string;
-  cidade: string;
-  uf: string;
-  cep: string;
-}
+import type { IEndereco } from './enderecos';
+export type { IEndereco } from './enderecos';
 
 export interface ITelefone {
   key?: string;

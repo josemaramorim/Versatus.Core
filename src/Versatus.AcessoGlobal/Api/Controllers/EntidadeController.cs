@@ -146,6 +146,27 @@ public class EntidadeController : ControllerBase
         });
     }
 
+    /// <summary>OP-EN-01 (spec_entidade_enderecos): endereço novo, com o comercial da filial quando o parâmetro manda.</summary>
+    [HttpGet("endereco/novo")]
+    public async Task<IActionResult> EnderecoNovo([FromServices] EntidadeEnderecoService enderecos)
+        => Ok(await enderecos.NovoAsync(HttpContext.RequestAborted));
+
+    /// <summary>
+    /// OP-EN-02/03 (spec_entidade_enderecos): ao sair do CEP (trocou=cep) ou da cidade (trocou=cidade),
+    /// devolve o endereço com a sugestão do legado aplicada. Não grava nada.
+    /// </summary>
+    [HttpGet("endereco/sugestao")]
+    public async Task<IActionResult> EnderecoSugestao(
+        [FromServices] EntidadeEnderecoService enderecos,
+        [FromQuery] string trocou, [FromQuery] string? cep, [FromQuery] int? idCidade, [FromQuery] int? idTipoLogradouro,
+        [FromQuery] string? logradouro, [FromQuery] string? complemento, [FromQuery] int? idBairro)
+    {
+        if (trocou != "cep" && trocou != "cidade")
+            return BadRequest(new { message = "Informe trocou=cep ou trocou=cidade." });
+        var atual = new EntidadeEnderecoService.EnderecoEdicao(cep, idCidade ?? 0, idTipoLogradouro, logradouro, complemento, idBairro);
+        return Ok(await enderecos.SugerirAsync(atual, trocou == "cep", HttpContext.RequestAborted));
+    }
+
     [HttpDelete("{id}")]
     public async Task<IActionResult> Excluir(int id)
     {

@@ -53,6 +53,12 @@ public class Entidade
     /// </summary>
     public string? AvisoBloqueioCpfCnpj { get; set; }
 
+    /// <summary>
+    /// VAL-EN-13 (spec_entidade_enderecos): aviso do parâmetro AcaoBairroEntidade em Avisar ou sem valor (legado:
+    /// Entidade.AvisoBairro). Não é coluna.
+    /// </summary>
+    public string? AvisoBairro { get; set; }
+
     public EntidadeTipoPessoa TipoPessoa { get; set; }
     public IndicadorContribuinteICMS ContribuinteICMS { get; set; }
     public StatusCnpjCpf StatusCnpjCpf { get; set; }
@@ -78,5 +84,13 @@ public class Entidade
     {
         ArgumentNullException.ThrowIfNull(endereco);
         _enderecos.Add(endereco);
+    }
+
+    /// <summary>Troca a lista de endereços pela gravada (OP-EN-12, spec_entidade_enderecos).</summary>
+    public void DefinirEnderecos(IEnumerable<EntidadeEndereco> enderecos)
+    {
+        ArgumentNullException.ThrowIfNull(enderecos);
+        _enderecos.Clear();
+        _enderecos.AddRange(enderecos);
     }
 }

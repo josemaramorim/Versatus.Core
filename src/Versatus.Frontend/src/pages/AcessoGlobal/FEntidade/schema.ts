@@ -83,15 +83,26 @@ export function isValidSuframa(suframa: string): boolean {
 }
 
 // Sub-schemas para tabelas vinculadas
-// Endereços só para consulta até o RV-38: não são gravados, então não são validados.
+// Endereços: o diálogo confere cada um (enderecos.ts validarEndereco) e o servidor confere a lista ao gravar
+// (spec_entidade_enderecos EN-D3). Aqui só a forma dos dados.
 export const enderecoSchema = z.object({
+  id: z.number().optional(),
   tipo: z.coerce.number(),
-  logradouro: z.string().default(''),
-  numero: z.string().default(''),
-  bairro: z.string().default(''),
+  ativo: z.boolean().default(true),
+  padrao: z.boolean().default(false),
+  cep: z.string().default(''),
+  idCidade: z.number().nullable().default(null),
   cidade: z.string().default(''),
   uf: z.string().default(''),
-  cep: z.string().default(''),
+  pais: z.string().default(''),
+  idTipoLogradouro: z.number().nullable().default(null),
+  tipoLogradouro: z.string().default(''),
+  logradouro: z.string().default(''),
+  numero: z.string().default(''),
+  complemento: z.string().default(''),
+  idBairro: z.number().nullable().default(null),
+  bairro: z.string().default(''),
+  caixaPostal: z.string().default(''),
 });
 
 export const telefoneSchema = z.object({

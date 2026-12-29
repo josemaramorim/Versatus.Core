@@ -1,4 +1,11 @@
 {
+  "AcaoBairroEntidade": {
+    "chave": "AcaoBairroEntidade",
+    "leituras": [
+      "cliente/cliente.aplicativo/aplicativo.acesso.global/FEntidadeEndereco.cs:68",
+      "servidor/objeto de negócio/acesso.global/EntidadeEnderecoLista.cs:102"
+    ]
+  },
   "AcaoPadraoDoctoFinanceiro": {
     "chave": "AcaoPadraoDoctoFinanceiro",
     "leituras": [
@@ -271,6 +278,12 @@
       "servidor/objeto de negócio/acesso.global/EntidadeFisica.cs:84"
     ]
   },
+  "SugerirCepFilialEnderecoEntidade": {
+    "chave": "SugerirCepFilialEnderecoEntidade",
+    "leituras": [
+      "cliente/cliente.aplicativo/aplicativo.acesso.global/User control/EnderecoEditor.cs:361"
+    ]
+  },
   "SugerirDataAtual": {
     "chave": "SugerirDataAtual",
     "leituras": [
@@ -312,6 +325,12 @@
     "chave": "TipoEspecificoEntidadeJuridica",
     "leituras": [
       "servidor/objeto de negócio/acesso.global/Entidade.cs:618"
+    ]
+  },
+  "TipoLogradouroPadrao": {
+    "chave": "TipoLogradouroPadrao",
+    "leituras": [
+      "servidor/objeto de negócio/acesso.global/EntidadeEndereco.cs:96"
     ]
   },
   "TipoPessoaPadraoEntidade": {

@@ -1,4 +1,5 @@
 
+import { enderecoDoBackend, enderecoParaBackend } from './enderecos';
 import { Box, Chip, Tooltip } from '@mui/material';
 import type { ZodTypeAny } from 'zod';
 import type { IColunaConfig, IFiltroConfig } from '../../../types/cadastro';
@@ -91,16 +92,7 @@ export class EntidadeCadastroConfig extends BaseCadastroConfig<IEntidadeForm> {
       emailVendas: backend.emailVendas || backend.emailVenda || '',
       emailCompras: backend.emailCompras || backend.emailCompra || '',
       homePage: backend.homePage || '',
-      enderecos: (backend.enderecos || []).map((end: any) => ({
-        id: end.idEntidadeEndereco,
-        tipo: Number(end.tipoEndereco),
-        logradouro: end.logradouro || '',
-        numero: String(end.numero || ''),
-        bairro: end.bairro?.nome || end.bairro || '',
-        cidade: end.cidade?.nome || end.cidade || '',
-        uf: end.cidade?.siglaEstado || '',
-        cep: end.cep || ''
-      })),
+      enderecos: (backend.enderecos || []).map(enderecoDoBackend),
     } as IEntidadeForm;
   }
 
@@ -145,14 +137,16 @@ export class EntidadeCadastroConfig extends BaseCadastroConfig<IEntidadeForm> {
       isAluno: form.isAluno || false,
       isProfessor: form.isProfessor || false,
       isIntermediador: form.isIntermediador || false,
-      // Endereços não são enviados até o RV-38: o servidor não mexe nos endereços gravados.
+      // spec_entidade_enderecos: a lista inteira vai junto e o servidor inclui, altera e exclui na mesma transação.
+      enderecos: (form.enderecos || []).map(enderecoParaBackend),
     };
   }
 
   // Parâmetro CpfCnpjObrigatorio = "Avisar e deixar seguir": o servidor grava e devolve o aviso do legado.
   // e TipoBloqueioCpfCnpjDuplicado = "Avisar" (spec_entidade_parametros EP-01): os dois avisos juntos, como o legado.
   override getAvisoAposGravar(dados: any): string | null {
-    const avisos = [dados?.mensagemValidacaoCpfCnpj, dados?.avisoBloqueioCpfCnpj].filter(Boolean);
+    // + VAL-EN-13: aviso do bairro (AcaoBairroEntidade = Avisar ou sem valor)
+    const avisos = [dados?.mensagemValidacaoCpfCnpj, dados?.avisoBloqueioCpfCnpj, dados?.avisoBairro].filter(Boolean);
     return avisos.length ? avisos.join('\r\n') : null;
   }
 
