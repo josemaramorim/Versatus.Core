@@ -285,6 +285,7 @@ export const entidadeSchema = z.object({
   homePage: z.string().optional().default(''),
   anexarBoleto: z.boolean().optional().default(false),
   observacao: z.string().optional().default(''),
+  idTipoEspecificoEntidade: z.number().nullable().optional().default(null),
 
   // Auditoria
   usuarioInclusao: z.string().optional().default(''),

@@ -65,6 +65,11 @@ public class Entidade
     /// </summary>
     public string? MensagemValidacaoIE { get; set; }
 
+    /// <summary>Aviso do tipo específico vazio (PAR-52/53/54 = Avisar, VAL-TE-03). Não é coluna.</summary>
+    public string? AvisoTipoEspecifico { get; set; }
+
+    public int? IdTipoEspecificoEntidade { get; set; } // IDGLOTIPOESPECIFICOENTIDADE (PX-23, RV-39b)
+
     public int? IdNaturezaJuridica { get; set; } // IDGLONATUREZAJURIDICA (PX-24)
     public bool AnexarBoletoEmailNfe { get; set; }
 

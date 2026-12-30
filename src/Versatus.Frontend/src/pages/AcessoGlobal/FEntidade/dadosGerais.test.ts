@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import {
   OPCOES_SEXO, OPCOES_ESTADO_CIVIL, OPCOES_REGIME, OPCOES_ENQUADRAMENTO, OPCOES_CONTRIBUINTE, CONTRIBUINTE,
   codigoOuNulo, contribuintePadrao, contribuinteLido, aoTrocarJuridica, aoTrocarTipoPessoa, inscricaoAoTrocarContribuinte,
-  validarDatas, emailEntidadeValido, msgEmailEntidade, dataDoBackend,
+  validarDatas, emailEntidadeValido, msgEmailEntidade, dataDoBackend, tipoEspecificoPadrao, marcaCaracteristica, rotaTipoEspecifico,
 } from './dadosGerais';
 
 const codigos = (l: { codigo: number }[]) => l.map((o) => o.codigo);
@@ -95,6 +95,24 @@ describe('VAL-DG-07 — e-mails', () => {
     expect(emailEntidadeValido('a@b.com;c@d.com.br')).toBe(true);
     expect(emailEntidadeValido('a@b')).toBe(false);
     expect(msgEmailEntidade('a@b')).toBe("O endereço de e-mail informado 'a@b' não está preenchido corretamente.");
+  });
+});
+
+describe('RV-39b — tipo específico', () => {
+  it('OP-TE-01: padrão do PAR-48 (física) e PAR-49 (jurídica); sem valor ou 0 = sem padrão', () => {
+    expect(tipoEspecificoPadrao(2, '5', '7')).toBe(5);
+    expect(tipoEspecificoPadrao(3, '5', '7')).toBe(7);
+    expect(tipoEspecificoPadrao(2, null, '7')).toBeNull();
+    expect(tipoEspecificoPadrao(3, '5', '0')).toBeNull();
+  });
+  it('OP-TE-02: só tipo de física com Auto marcar, na física', () => {
+    expect(marcaCaracteristica({ fisicaJuridica: 2, autoMarcarEntidadeFisicaJuridica: true }, 2)).toBe(true);
+    expect(marcaCaracteristica({ fisicaJuridica: 2, autoMarcarEntidadeFisicaJuridica: false }, 2)).toBe(false);
+    expect(marcaCaracteristica({ fisicaJuridica: 3, autoMarcarEntidadeFisicaJuridica: true }, 3)).toBe(false);
+    expect(marcaCaracteristica(null, 2)).toBe(false);
+  });
+  it('VAL-TE-02: a busca filtra pelo tipo de pessoa', () => {
+    expect(rotaTipoEspecifico(3)).toBe('/api/TipoEspecificoEntidade/lookup?fisicaJuridica=3');
   });
 });
 

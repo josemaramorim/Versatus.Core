@@ -11,6 +11,7 @@ using Versatus.Framework.Sequences;
 using Versatus.AcessoGlobal.Domain.Entities;
 using Versatus.AcessoGlobal.Domain.Repositories;
 using Versatus.AcessoGlobal.Domain.DTOs;
+using Versatus.AcessoGlobal.Domain.Location;
 using Versatus.AcessoGlobal.Infrastructure;
 using Versatus.Framework.Pagination;
 using Versatus.Framework.Validation;
@@ -195,6 +196,25 @@ public class EntidadeService : IEntidadeService
         EntidadeDadosGerais.ValidarInscricaoEstadual(entidade, await _parametroRepository.GetParametroValorAsync(
             EntidadeDadosGerais.ParTipoValidacaoInscricaoEstadual, _contexto.IdEmpresa, _contexto.IdFilial, cancellationToken), errors);
         EntidadeDadosGerais.ValidarEmails(entidade, errors); // VAL-DG-07
+
+        // VAL-TE-03: obrigatoriedade do tipo específico (PAR-52; cliente ativo PAR-53; fornecedor ativo PAR-54).
+        if (entidade.IdTipoEspecificoEntidade is null)
+        {
+            var p52 = await ParametroDaEmpresaAsync(EntidadeTipoEspecifico.ParValidacao, cancellationToken);
+            var p53 = await ParametroDaEmpresaAsync(EntidadeTipoEspecifico.ParValidacaoCliente, cancellationToken);
+            var p54 = await ParametroDaEmpresaAsync(EntidadeTipoEspecifico.ParValidacaoFornecedor, cancellationToken);
+            // O papel ativo só é lido quando o parâmetro dele muda o resultado (papel novo nasce ativo).
+            var indice = EntidadeTipoEspecifico.Indice(p52);
+            var clienteAtivo = entidade.IsCliente && indice < 2 && EntidadeTipoEspecifico.Indice(p53) != indice &&
+                ((await _serviceProvider.GetRequiredService<IClienteRepository>()
+                    .GetByIdAsync(entidade.IdEntidade, cancellationToken))?.Ativo ?? true);
+            if (clienteAtivo) indice = EntidadeTipoEspecifico.Indice(p53);
+            var fornecedorAtivo = entidade.IsFornecedor && indice < 2 && EntidadeTipoEspecifico.Indice(p54) != indice &&
+                ((await _serviceProvider.GetRequiredService<IFornecedorRepository>()
+                    .GetByIdAsync(entidade.IdEntidade, cancellationToken))?.Ativo ?? true);
+            entidade.AvisoTipoEspecifico = EntidadeTipoEspecifico.ValidarObrigatoriedade(null, p52, clienteAtivo, p53,
+                fornecedorAtivo, p54, errors);
+        }
 
         if (!string.IsNullOrWhiteSpace(entidade.InscricaoSuframa))
         {
@@ -565,7 +585,12 @@ public class EntidadeService : IEntidadeService
             // Dados gerais da física e da jurídica (spec_entidade_dados_gerais RV-39a).
             var sexoPadrao = EntidadeDadosGerais.LerSexoPadrao(await _parametroRepository.GetParametroValorAsync(
                 EntidadeDadosGerais.ParSexoPadrao, _contexto.IdEmpresa, _contexto.IdFilial, cancellationToken));
+            // Tipo específico (RV-39b: OP-TE-01/02, VAL-TE-01/02).
+            var te = await PrepararTipoEspecificoAsync(dto, entidade.TipoPessoa, inclusao: true, cancellationToken);
+            dto = te.Dto;
+            entidade.IdTipoEspecificoEntidade = te.IdTipo;
             var errosDados = EntidadeDadosGerais.Aplicar(entidade, dto, 0, inclusao: true, sexoPadrao, DateTime.Today);
+            errosDados.InsertRange(0, te.Erros);
             if (errosDados.Count > 0)
             {
                 await transaction.RollbackAsync(cancellationToken);
@@ -693,7 +718,11 @@ public class EntidadeService : IEntidadeService
             entidade.HoraAlteracao = DateTime.Now;
 
             // Dados gerais da física e da jurídica (spec_entidade_dados_gerais RV-39a).
+            var te = await PrepararTipoEspecificoAsync(dto, entidade.TipoPessoa, inclusao: false, cancellationToken);
+            dto = te.Dto;
+            entidade.IdTipoEspecificoEntidade = te.IdTipo;
             var errosDados = EntidadeDadosGerais.Aplicar(entidade, dto, id, inclusao: false, null, DateTime.Today);
+            errosDados.InsertRange(0, te.Erros);
             if (errosDados.Count > 0)
             {
                 await transaction.RollbackAsync(cancellationToken);
@@ -996,6 +1025,38 @@ public class EntidadeService : IEntidadeService
             _logger.LogError(ex, "Erro ao excluir entidade {IdEntidade}. Rollback executado.", id);
             throw;
         }
+    }
+
+    private Task<string?> ParametroDaEmpresaAsync(string chave, CancellationToken ct) =>
+        _parametroRepository.GetParametroValorAsync(chave, _contexto.IdEmpresa, _contexto.IdFilial, ct);
+
+    private Task<TipoEspecificoEntidade?> ObterTipoEspecificoAsync(int id, CancellationToken ct) =>
+        _context.TiposEspecificoEntidade.AsNoTracking().FirstOrDefaultAsync(t => t.IdTipoEspecificoEntidade == id, ct);
+
+    /// <summary>
+    /// RV-39b: o tipo específico que vai ser gravado. Na inclusão sem tipo informado vale o padrão do PAR-48/49
+    /// (OP-TE-01), conferido pela VAL-TE-01; o tipo é conferido pela VAL-TE-02; tipo de física com "Auto marcar"
+    /// marca a característica de jurídica (OP-TE-02), antes dos Dados gerais.
+    /// </summary>
+    internal async Task<(SalvarEntidadeDto Dto, int? IdTipo, List<ValidationError> Erros)> PrepararTipoEspecificoAsync(
+        SalvarEntidadeDto dto, EntidadeTipoPessoa tipoPessoa, bool inclusao, CancellationToken ct)
+    {
+        var erros = new List<ValidationError>();
+        var id = dto.IdTipoEspecificoEntidade is > 0 ? dto.IdTipoEspecificoEntidade : null;
+        if (inclusao)
+        {
+            var idParametro = EntidadeTipoEspecifico.LerPadrao(
+                await ParametroDaEmpresaAsync(EntidadeTipoEspecifico.ParametroPadrao(tipoPessoa), ct));
+            var tipoParametro = idParametro is { } p ? await ObterTipoEspecificoAsync(p, ct) : null;
+            var padrao = EntidadeTipoEspecifico.Padrao(idParametro, tipoParametro, tipoPessoa, erros);
+            id ??= padrao;
+        }
+
+        var tipo = id is { } i ? await ObterTipoEspecificoAsync(i, ct) : null;
+        EntidadeTipoEspecifico.ValidarTipo(id, tipo, tipoPessoa, erros);
+        if (EntidadeTipoEspecifico.MarcaCaracteristica(tipo, tipoPessoa) && !dto.FisicaTipoJuridica)
+            dto = dto with { FisicaTipoJuridica = true };
+        return (dto, id, erros);
     }
 
     /// <summary>

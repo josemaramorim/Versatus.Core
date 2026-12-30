@@ -93,6 +93,21 @@ export const aoTrocarTipoPessoa = (tipoPessoa: number, nome: string) =>
     ? { fisicaTipoJuridica: false, contribuinteIcms: CONTRIBUINTE.Contribuinte as number }
     : { fisicaTipoJuridica: false, ...aoTrocarJuridica(false, nome) };
 
+// ---- Tipo específico (RV-39b)
+
+/** OP-TE-01: padrão do PAR-48 (física) ou PAR-49 (jurídica); número maior que zero, senão sem padrão. */
+export const tipoEspecificoPadrao = (tipoPessoa: number, parFisica: string | null, parJuridica: string | null) => {
+  const n = Number(tipoPessoa === 2 ? parFisica : parJuridica);
+  return Number.isInteger(n) && n > 0 ? n : null;
+};
+
+/** OP-TE-02: tipo de física com "Auto marcar física/jurídica" marca a característica de jurídica. */
+export const marcaCaracteristica = (tipo: { fisicaJuridica?: number; autoMarcarEntidadeFisicaJuridica?: boolean } | null, tipoPessoa: number) =>
+  !!tipo && tipoPessoa === 2 && tipo.fisicaJuridica === 2 && !!tipo.autoMarcarEntidadeFisicaJuridica;
+
+/** VAL-TE-02: a busca só mostra os tipos do tipo de pessoa da entidade. */
+export const rotaTipoEspecifico = (tipoPessoa: number) => `/api/TipoEspecificoEntidade/lookup?fisicaJuridica=${tipoPessoa}`;
+
 /** OP-DG-02: Isento → inscrição estadual "ISENTO". */
 export const inscricaoAoTrocarContribuinte = (contribuinte: number | null, inscricaoAtual: string) =>
   contribuinte === CONTRIBUINTE.Isento ? 'ISENTO' : inscricaoAtual;

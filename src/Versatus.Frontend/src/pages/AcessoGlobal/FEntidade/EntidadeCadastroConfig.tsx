@@ -89,6 +89,7 @@ export class EntidadeCadastroConfig extends BaseCadastroConfig<IEntidadeForm> {
       contribuinteIcms: contribuinteLido(backend.contribuinteICMS, mappedTipoPessoa, fisicaTipoJuridica),
       anexarBoleto: !!backend.anexarBoletoEmailNfe,
       observacao: backend.observacao || '',
+      idTipoEspecificoEntidade: codigoOuNulo(backend.idTipoEspecificoEntidade),
       isCliente: backend.isCliente || false,
       isFornecedor: backend.isFornecedor || false,
       isFuncionario: backend.isFuncionario || false,
@@ -152,6 +153,7 @@ export class EntidadeCadastroConfig extends BaseCadastroConfig<IEntidadeForm> {
       // RV-39a — Dados gerais.
       idNaturezaJuridica: form.naturezaJuridica ?? null,
       contribuinteICMS: form.contribuinteIcms ?? null,
+      idTipoEspecificoEntidade: form.idTipoEspecificoEntidade ?? null,
       anexarBoletoEmailNfe: !!form.anexarBoleto,
       sexo: fisica ? form.sexo ?? null : null,
       estadoCivil: fisica ? form.estadoCivil ?? null : null,
@@ -196,8 +198,9 @@ export class EntidadeCadastroConfig extends BaseCadastroConfig<IEntidadeForm> {
   override getAvisoAposGravar(dados: any): string | null {
     // + VAL-EN-13: aviso do bairro (AcaoBairroEntidade = Avisar ou sem valor)
     // + VAL-DG-06: aviso da inscrição estadual (TipoValidacaoInscricaoEstadual = Avisar)
+    // + VAL-TE-03: aviso do tipo específico vazio (PAR-52/53/54 = Avisar), que o legado mostrava antes de gravar
     const avisos = [
-      dados?.mensagemValidacaoIE, dados?.mensagemValidacaoCpfCnpj, dados?.avisoBloqueioCpfCnpj, dados?.avisoBairro,
+      dados?.avisoTipoEspecifico, dados?.mensagemValidacaoIE, dados?.mensagemValidacaoCpfCnpj, dados?.avisoBloqueioCpfCnpj, dados?.avisoBairro,
     ].filter(Boolean);
     return avisos.length ? avisos.join('\r\n') : null;
   }

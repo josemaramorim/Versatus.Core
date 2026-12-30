@@ -33,14 +33,19 @@ describe('EP-04 ClienteConsumidor', () => {
   });
 });
 
-describe('EP-07 Tipo Específico fora da tela', () => {
+describe('EP-07 Tipo Específico: só a coluna do legado (RV-39b)', () => {
   const fontes = import.meta.glob('./**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+  // O campo inventado (sem a coluna IDGLOTIPOESPECIFICOENTIDADE) não volta; o tipo do Lookup pode aparecer.
   it('nenhum arquivo da Entidade usa o campo inventado tipoEspecificoEntidade', () => {
     const usam = Object.entries(fontes)
       .filter(([p]) => !p.endsWith('parametrosEntidade.test.ts'))
-      .filter(([, t]) => t.includes('tipoEspecificoEntidade'))
+      .filter(([, t]) => /name="tipoEspecificoEntidade"|[{,\s]tipoEspecificoEntidade\s*[:?]/.test(t))
       .map(([p]) => p);
     expect(usam).toEqual([]);
+  });
+  it('a tela usa o campo da coluna com o Lookup do cadastro PX-23', () => {
+    expect(fontes['./index.tsx']).toContain('name="idTipoEspecificoEntidade"');
+    expect(fontes['./index.tsx']).toContain('tipo="tipoEspecificoEntidade"');
   });
 });
 
