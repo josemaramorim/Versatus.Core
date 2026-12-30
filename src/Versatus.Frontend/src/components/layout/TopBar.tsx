@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AppBar,
   Toolbar,
@@ -22,6 +22,7 @@ import { ModuleSelectorButton } from './ModuleSelectorButton';
 import { FavoritesSelectorButton } from './FavoritesSelectorButton';
 import { useThemeMode } from '../../context/ThemeContext';
 import { useResponsivo } from '../../hooks/useResponsivo';
+import { BuscaMenuDialog } from './BuscaMenuDialog';
 
 interface TopBarProps {
   /** FR-02: abre o menu temporário (abaixo de md). */
@@ -33,6 +34,19 @@ export const TopBar: React.FC<TopBarProps> = ({ onAbrirMenu }) => {
   const { modoMenu, estreita } = useResponsivo();
   // FR-05: abaixo de sm, tema, busca e notificações ficam no menu "⋮".
   const [ancoraMais, setAncoraMais] = useState<HTMLElement | null>(null);
+  // BM-01: lupa, item do "⋮" e Ctrl+K (⌘K) abrem a busca de rotinas (docs/spec_busca_menu.md).
+  const [buscaAberta, setBuscaAberta] = useState(false);
+
+  useEffect(() => {
+    const aoTeclar = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setBuscaAberta(true);
+      }
+    };
+    window.addEventListener('keydown', aoTeclar);
+    return () => window.removeEventListener('keydown', aoTeclar);
+  }, []);
 
   return (
     <AppBar
@@ -105,9 +119,14 @@ export const TopBar: React.FC<TopBarProps> = ({ onAbrirMenu }) => {
                   <ListItemIcon>{mode === 'dark' ? <Sun size={20} /> : <Moon size={20} />}</ListItemIcon>
                   <ListItemText>{mode === 'dark' ? 'Tema claro' : 'Tema escuro'}</ListItemText>
                 </MenuItem>
-                <MenuItem onClick={() => setAncoraMais(null)}>
+                <MenuItem
+                  onClick={() => {
+                    setAncoraMais(null);
+                    setBuscaAberta(true);
+                  }}
+                >
                   <ListItemIcon><SearchIcon fontSize="small" /></ListItemIcon>
-                  <ListItemText>Busca (em breve)</ListItemText>
+                  <ListItemText>Buscar rotina</ListItemText>
                 </MenuItem>
                 <MenuItem onClick={() => setAncoraMais(null)}>
                   <ListItemIcon><NotificationsNoneIcon fontSize="small" /></ListItemIcon>
@@ -132,8 +151,8 @@ export const TopBar: React.FC<TopBarProps> = ({ onAbrirMenu }) => {
             </IconButton>
           </Tooltip>
 
-          <Tooltip title="Busca (⌘K — Em breve)">
-            <IconButton size="small" sx={{ color: 'text.secondary' }}>
+          <Tooltip title="Buscar rotina (Ctrl+K)">
+            <IconButton size="small" aria-label="Buscar rotina" onClick={() => setBuscaAberta(true)} sx={{ color: 'text.secondary' }}>
               <SearchIcon />
             </IconButton>
           </Tooltip>
@@ -162,6 +181,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onAbrirMenu }) => {
           </Avatar>
         </Box>
       </Toolbar>
+      <BuscaMenuDialog aberto={buscaAberta} onFechar={() => setBuscaAberta(false)} />
     </AppBar>
   );
 };

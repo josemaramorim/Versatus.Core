@@ -33,6 +33,15 @@ describe('front responsivo — componentes (Fase 2)', () => {
     expect(culpados).toEqual([]);
   });
 
+  it('busca no menu (spec_busca_menu BM-01/BM-02): diálogo responsivo, lupa e Ctrl+K ligados', () => {
+    expect(de('/BuscaMenuDialog.tsx')).toContain('<DialogoResponsivo');
+    const topo = de('/TopBar.tsx');
+    expect(topo).toContain('<BuscaMenuDialog');
+    expect(topo).toContain("e.key.toLowerCase() === 'k'");
+    expect(topo).not.toContain('em breve');
+    expect(topo).not.toContain('Em breve');
+  });
+
   it('o DialogoResponsivo usa tela cheia abaixo de sm', () => {
     const texto = de('/DialogoResponsivo.tsx');
     expect(texto).toContain("breakpoints.down('sm')");
