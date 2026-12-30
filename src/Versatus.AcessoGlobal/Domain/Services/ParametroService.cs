@@ -530,7 +530,7 @@ public class ParametroService : IParametroService
     {
         return enumName switch
         {
-            "PermitirSemValidacao" => "Permitir sem validação",
+            "NaoValidar" => "Permitir sem validação",
             "Avisar" => "Avisar e permitir salvar",
             "BloquearSalvar" => "Avisar e não salvar (Bloquear)",
             _ => System.Text.RegularExpressions.Regex.Replace(enumName, "([a-z])([A-Z])", "$1 $2")

@@ -16,52 +16,59 @@ public enum EntidadeTipoPessoa
     Juridica = 3
 }
 
+// Regra 19 (spec_entidade_dados_gerais §1): os códigos abaixo são os do legado (geral/tipoenumerado.cs), iguais aos do
+// GLOTIPOENUMERADO do banco. A trava EnumeradosEntidadeBancoRealTests compara cada um com o banco.
+
+/// <summary>GLOTIPOENUMERADO pai 1146 — GLOENTIDADE.IDINDICADORCONTRIBUINTEICMS.</summary>
 public enum IndicadorContribuinteICMS
 {
-    Contribuinte = 1,
-    ContribuinteIsento = 2,
-    NaoContribuinte = 9
+    Contribuinte = 1147,
+    Isento = 1148,
+    NaoContribuinte = 1149
 }
 
+/// <summary>GLOTIPOENUMERADO pai 93 — GLOENTIDADE.IDSTATUSCNPJCPF (o legado grava 0 na inclusão).</summary>
 public enum StatusCnpjCpf
 {
-    Regular = 1,
-    PendenteRegularizacao = 2,
-    Suspensa = 3,
-    Cancelada = 4,
-    Nula = 5
+    Certo = 94,
+    Errado = 95,
+    NaoInformado = 96
 }
 
+/// <summary>GLOTIPOENUMERADO pai 198 — GLOENTIDADEFISICA.IDSEXO (0 = não informado).</summary>
 public enum SexoTipo
 {
-    Masculino = 1,
-    Feminino = 2,
-    Outro = 3
+    Masculino = 199,
+    Feminino = 200
 }
 
+/// <summary>GLOTIPOENUMERADO pai 201 — GLOENTIDADEFISICA.IDESTADOCIVIL (0 = não informado).</summary>
 public enum EstadoCivilTipo
 {
-    Solteiro = 1,
-    Casado = 2,
-    Divorciado = 3,
-    Viuvo = 4,
-    Separado = 5,
-    UniaoEstavel = 6
+    Solteiro = 202,
+    Casado = 203,
+    Desquitado = 204,
+    Divorciado = 205,
+    Viuvo = 206
 }
 
+/// <summary>GLOTIPOENUMERADO pai 191 — GLOENTIDADEJURIDICA.IDREGIMETRIBUTARIO (0 = não informado).</summary>
 public enum RegimeTributarioTipo
 {
-    SimplesNacional = 1,
-    SimplesNacionalExcesso = 2,
-    RegimeNormal = 3
+    Simples = 192,
+    LucroReal = 193,
+    LucroPresumido = 194,
+    SimplesSublimite = 844,
+    MEI = 2009
 }
 
+/// <summary>GLOTIPOENUMERADO pai 89 — GLOENTIDADEJURIDICA.IDENQUADRAMENTO (0 = não informado).</summary>
 public enum EnquadramentoTipo
 {
-    MEI = 1,
-    ME = 2,
-    EPP = 3,
-    Demais = 4
+    EPP = 90,
+    MicroEmpresa = 91,
+    Normal = 92,
+    MEI = 1087
 }
 
 public enum SituacaoClienteSPC
@@ -129,10 +136,11 @@ public enum DivisaoParcelamentoTipo
     Quantidade = 604
 }
 
+/// <summary>GLOTIPOENUMERADO pai 1159. Os parâmetros gravam o nome do valor (ParametroValor.GetEnumerator).</summary>
 public enum TipoValidacaoCampo
 {
-    PermitirSemValidacao = 0,
-    Avisar = 1,
-    BloquearSalvar = 2
+    NaoValidar = 1160,
+    Avisar = 1161,
+    BloquearSalvar = 1162
 }
 

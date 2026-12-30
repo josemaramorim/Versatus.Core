@@ -26,8 +26,9 @@ public class DadosPessoaJuridicaMapping : IEntityTypeConfiguration<DadosPessoaJu
             .HasMaxLength(100)
             .IsRequired();
 
-        builder.Property(p => p.RegimeTributario).HasColumnName("IdRegimeTributario");
-        builder.Property(p => p.Enquadramento).HasColumnName("IdEnquadramento");
+        // 0 no banco = não informado (o legado grava 0): spec_entidade_dados_gerais DG-D3.
+        builder.Property(p => p.RegimeTributario).HasColumnName("IdRegimeTributario").HasConversion(EnumZeroNulo.Conversor<RegimeTributarioTipo>());
+        builder.Property(p => p.Enquadramento).HasColumnName("IdEnquadramento").HasConversion(EnumZeroNulo.Conversor<EnquadramentoTipo>());
         builder.Property(p => p.IdCnaePrincipal).HasColumnName("IdGloCnaePrincipal");
     }
 }

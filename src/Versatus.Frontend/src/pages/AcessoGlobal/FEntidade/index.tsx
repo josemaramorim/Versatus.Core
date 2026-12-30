@@ -34,6 +34,7 @@ import { InfoGeraisTab } from './tabs/InfoGeraisTab';
 import { PapelEmMigracao } from './tabs/PapelEmMigracao';
 import { useParametro } from '../../../hooks/useParametro';
 import { tipoPessoaPadrao, ehClienteConsumidor, MSG_CLIENTE_CONSUMIDOR } from './parametrosEntidade';
+import { aoTrocarTipoPessoa, contribuintePadrao } from './dadosGerais';
 
 export interface IEntidadeFormViewProps {
   mode: CadastroModalMode;
@@ -101,11 +102,16 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
     mode: 'onChange',
   });
 
-  const { handleSubmit, reset, control, formState: { errors, isDirty }, watch } = methods;
+  const { handleSubmit, reset, control, formState: { errors, isDirty }, watch, setValue, getValues } = methods;
 
   // Sincronizar record do CRUD com o Form State
   useEffect(() => {
-    reset(mode === 'insert' ? { ...record, tipoPessoa: tipoPessoaPadrao(parametroTipoPessoa) } : record);
+    if (mode === 'insert') {
+      const tipo = tipoPessoaPadrao(parametroTipoPessoa);
+      reset({ ...record, tipoPessoa: tipo, contribuinteIcms: contribuintePadrao(tipo, false) }); // OP-DG-01
+    } else {
+      reset(record);
+    }
   }, [record, reset, mode, parametroTipoPessoa]);
 
   // Sincronizar estado de formulário alterado (dirty) com a aba proprietária
@@ -187,15 +193,15 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
         fields = [
           'razaoSocial', 'apelido', 'tipoPessoa',
           'cpf', 'rg', 'rgEmissor', 'rgEmissao', 'dataNascimento', 'sexo',
-          'estadoCivil', 'cidadeNascimento', 'grauInstrucao', 'fisicaTipoJuridica',
-          'inscricaoEstadual', 'inscricaoMunicipal', 'inscricaoSuframa', 'inscricaoRural',
-          'contribuinteIcms', 'cnpj', 'regimeTributario', 'naturezaJuridica', 'enquadramento'
+          'estadoCivil', 'idCidadeNascimento', 'idGrauInstrucao', 'fisicaTipoJuridica',
+          'inscricaoEstadual', 'inscricaoMunicipal', 'inscricaoSuframa',
+          'contribuinteIcms', 'cnpj', 'regimeTributario', 'naturezaJuridica', 'enquadramento',
+          'emailPrincipal', 'emailVendas', 'emailCompras', 'emailFinanceiro', 'emailNfe', 'homePage', 'observacao'
         ];
         break;
       case 'info_gerais':
         fields = [
-          'enderecos', 'telefones', 'contatos', 'emailPrincipal', 'emailVendas',
-          'emailCompras', 'emailFinanceiro', 'emailNfe', 'homePage', 'cnaes', 'empresas'
+          'enderecos', 'telefones', 'contatos', 'cnaes', 'empresas'
         ];
         break;
       case 'cliente':
@@ -407,7 +413,7 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
                 )}
               />
             </Grid>
-            <Grid size={{ xs: 12, sm: tipoPessoa === 3 ? 5 : 10 }}>
+            <Grid size={{ xs: 12, sm: tipoPessoa === 3 || watch('fisicaTipoJuridica') ? 5 : 10 }}>
               <Controller
                 name="razaoSocial"
                 control={control}
@@ -424,7 +430,7 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
                 )}
               />
             </Grid>
-            {tipoPessoa === 3 && (
+            {(tipoPessoa === 3 || watch('fisicaTipoJuridica')) && ( // VAL-DG-05: razão social também da física com característica
               <Grid size={{ xs: 12, sm: 5 }}>
                 <Controller
                   name="apelido"
@@ -477,6 +483,14 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
                     <InputLabel>Tipo de Pessoa</InputLabel>
                     <Select
                       {...field}
+                      onChange={(ev) => {
+                        const tipo = Number(ev.target.value);
+                        field.onChange(tipo);
+                        // OP-DG-01 / OP-DG-04 ao trocar o tipo de pessoa.
+                        for (const [campo, valor] of Object.entries(aoTrocarTipoPessoa(tipo, getValues('razaoSocial')))) {
+                          setValue(campo as keyof IEntidadeForm, valor as never, { shouldDirty: true });
+                        }
+                      }}
                       label="Tipo de Pessoa"
                       disabled={isBrowse}
                     >
