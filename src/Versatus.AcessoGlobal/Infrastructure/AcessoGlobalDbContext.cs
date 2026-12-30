@@ -6,6 +6,7 @@ using Versatus.AcessoGlobal.Domain.Entities;
 using Versatus.AcessoGlobal.Domain.Security;
 using Versatus.AcessoGlobal.Domain.Finance;
 using Versatus.AcessoGlobal.Domain.Configuration;
+using Versatus.AcessoGlobal.Domain.Commercial;
 
 namespace Versatus.AcessoGlobal.Infrastructure;
 
@@ -35,6 +36,14 @@ public class AcessoGlobalDbContext : DbContext
     public DbSet<NaturezaJuridica> NaturezasJuridicas => Set<NaturezaJuridica>();
     public DbSet<GrauInstrucao> GrausInstrucao => Set<GrauInstrucao>();
     public DbSet<Endereco> Enderecos => Set<Endereco>();
+    // Cadastros do papel Cliente — spec_cadastros_cliente_grade
+    public DbSet<ClienteConceito> ClientesConceito => Set<ClienteConceito>();
+    public DbSet<ClienteConceitoTipoFormaPagamento> ClientesConceitoTipoFormaPagamento => Set<ClienteConceitoTipoFormaPagamento>();
+    public DbSet<TipoBem> TiposBem => Set<TipoBem>();
+    public DbSet<MeioPublicidade> MeiosPublicidade => Set<MeioPublicidade>();
+    public DbSet<AreaVenda> AreasVenda => Set<AreaVenda>();
+    public DbSet<Rota> Rotas => Set<Rota>();
+    public DbSet<Portador> Portadores => Set<Portador>();
 
     public DbSet<Grupo> Grupos => Set<Grupo>();
     public DbSet<Empresa> Empresas => Set<Empresa>();

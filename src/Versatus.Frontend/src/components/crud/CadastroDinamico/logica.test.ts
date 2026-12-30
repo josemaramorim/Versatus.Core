@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { alterarCampo, bloqueado, chaveEhCampo, comOpcoesDoBanco, doBackend, editavel, listasDoBanco, modoEfetivo, MSG, paraBackend, rotuloOpcao, soDigitos, validarRegistro, valoresIniciais, visivelNo } from './logica';
+import { alterarCampo, bloqueado, rotulosDaLista, chaveEhCampo, comOpcoesDoBanco, doBackend, editavel, listasDoBanco, modoEfetivo, MSG, paraBackend, rotuloOpcao, soDigitos, validarRegistro, valoresIniciais, visivelNo } from './logica';
 import { CadastroDinamicoConfig } from './CadastroDinamicoConfig';
 import type { IDescricaoCadastroDinamico } from './tipos';
 
@@ -249,5 +249,34 @@ describe('E8 — campo inteiro', () => {
     expect(validarRegistro(I, valoresIniciais(I), 'insert')).toEqual([]);
     expect(paraBackend(I, { ...valoresIniciais(I), n: '' }).n).toBe(0);
     expect(paraBackend(I, { ...valoresIniciais(I), n: '15' }).n).toBe(15);
+  });
+});
+
+describe('E9 — lista de enumerados (tabela filha)', () => {
+  const L: IDescricaoCadastroDinamico = {
+    titulo: 'Lista', api: '/api/L', campoId: 'id', temAtivo: true,
+    campoPrincipal: { campo: 'descricao', titulo: 'Descrição', tipo: 'texto', obrigatorio: true },
+    campos: [{ campo: 'tipos', titulo: 'Tipos', tipo: 'listaEnumerado', opcoesDoBanco: 121 }],
+  };
+  const d = comOpcoesDoBanco(L, { 121: [{ value: 122, label: 'Dinheiro' }, { value: 124, label: 'Cheque cliente' }, { value: 1962, label: 'Pix estático' }] });
+
+  it('começa vazia e vai ao servidor só com opções, sem repetir, na ordem das opções', () => {
+    expect(valoresIniciais(d).tipos).toEqual([]);
+    expect(paraBackend(d, { ...valoresIniciais(d), descricao: 'A', tipos: [1962, 122, 122, 999] }).tipos).toEqual([122, 1962]);
+    expect(paraBackend(d, { ...valoresIniciais(d), descricao: 'A' }).tipos).toEqual([]);
+  });
+
+  it('volta do servidor como lista e a grade mostra os rótulos', () => {
+    expect(doBackend(d, { id: 1, descricao: 'A', ativo: true, tipos: [124, 122] }).tipos).toEqual([124, 122]);
+    expect(doBackend(d, { id: 1, descricao: 'A', ativo: true }).tipos).toEqual([]);
+    expect(rotulosDaLista(d.campos[0], [124, 122])).toBe('Dinheiro, Cheque cliente');
+    expect(listasDoBanco(L)).toEqual([121]);
+  });
+
+  it('obrigatória vazia recusa; opcional vazia aceita', () => {
+    expect(validarRegistro(d, { ...valoresIniciais(d), descricao: 'A' }, 'insert')).toEqual([]);
+    const o = { ...d, campos: [{ ...d.campos[0], obrigatorio: true }] };
+    expect(validarRegistro(o, { ...valoresIniciais(o), descricao: 'A', tipos: [999] }, 'insert')).toEqual([MSG.obrigatorio('Tipos')]);
+    expect(validarRegistro(o, { ...valoresIniciais(o), descricao: 'A', tipos: [122] }, 'insert')).toEqual([]);
   });
 });

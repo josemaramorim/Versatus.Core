@@ -195,6 +195,31 @@ export const CATALOGO_LOOKUP = {
       async () => (await import('../../../pages/AcessoGlobal/FGrauInstrucao/descricao')).DESCRICAO_GRAU_INSTRUCAO,
     ),
   },
+  // Cadastros do papel Cliente (spec_cadastros_cliente_grade): Rota, Área de venda e Portador são da filial logada.
+  clienteConceito: {
+    busca: buscaLookup('/api/ClienteConceito'),
+    cadastro: cadastroDinamico('/acesso-global/clienteconceito', async () => (await import('../../../pages/AcessoGlobal/FClienteConceito/descricao')).DESCRICAO_CLIENTE_CONCEITO),
+  },
+  tipoBem: {
+    busca: buscaLookup('/api/TipoBem'),
+    cadastro: cadastroDinamico('/acesso-global/itipobem', async () => (await import('../../../pages/AcessoGlobal/FTipoBem/descricao')).DESCRICAO_TIPO_BEM),
+  },
+  meioPublicidade: {
+    busca: buscaLookup('/api/MeioPublicidade'),
+    cadastro: cadastroDinamico('/acesso-global/imeiopublicidade', async () => (await import('../../../pages/AcessoGlobal/FMeioPublicidade/descricao')).DESCRICAO_MEIO_PUBLICIDADE),
+  },
+  areaVenda: {
+    busca: buscaLookup('/api/AreaVenda'),
+    cadastro: cadastroDinamico('/acesso-global/iareavenda', async () => (await import('../../../pages/AcessoGlobal/FAreaVenda/descricao')).DESCRICAO_AREA_VENDA),
+  },
+  rota: {
+    busca: buscaLookup('/api/Rota'),
+    cadastro: cadastroDinamico('/acesso-global/irota', async () => (await import('../../../pages/AcessoGlobal/FRota/descricao')).DESCRICAO_ROTA),
+  },
+  portador: {
+    busca: buscaLookup('/api/Portador'),
+    cadastro: cadastroDinamico('/acesso-global/iportador', async () => (await import('../../../pages/AcessoGlobal/FPortador/descricao')).DESCRICAO_PORTADOR),
+  },
   entidade: {
     busca: buscaPaginada('/api/Entidade', 'idEntidade', 'nome'),
     cadastro: {
@@ -218,7 +243,6 @@ export const CATALOGO_LOOKUP = {
   empresa: { busca: buscaEmLista('/api/Organizacao/empresas', 'idEmpresa', 'nome'), pendencia: 'PX-09' },
   tributo: { busca: `${LK}/tributos`, pendencia: 'PX-13' },
   planoContabil: { busca: `${LK}/planos-contabeis`, pendencia: 'PX-14' },
-  portador: { busca: `${LK}/portadores`, pendencia: 'PX-17' },
   formaCobranca: { busca: buscaEmLista('/api/condicaopagamento/formas-cobranca', 'idFormaCobranca', 'descricao'), pendencia: 'PX-18' },
   grupoCondicao: {
     busca: buscaEmLista('/api/condicaopagamento/grupos', 'idGrupoCondicaoPagamento', 'descricao'),
@@ -228,7 +252,8 @@ export const CATALOGO_LOOKUP = {
   /** Papéis da entidade (tabelas próprias): o cadastro é o da Entidade, com o papel — F1b (RV-29). */
   agencia: { busca: `${LK}/agencias`, pendencia: 'RV-29' },
   instituicaoFinanceira: { busca: `${LK}/instituicoes-financeiras`, pendencia: 'RV-29' },
-  comissionado: { busca: `${LK}/comissionados`, pendencia: 'RV-29' },
+  // Papel Comissionado ainda não migrado: só busca, sem botão Info (spec_cadastros_cliente_grade CG-D2).
+  comissionado: { busca: `${LK}/comissionados`, pendencia: 'PX-32' },
 } satisfies Record<string, IEntradaLookup>;
 
 export type TipoLookup = keyof typeof CATALOGO_LOOKUP;

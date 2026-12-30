@@ -54,6 +54,14 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITipoEspecificoEntidadeService, TipoEspecificoEntidadeService>();
         services.AddScoped<INaturezaJuridicaService, NaturezaJuridicaService>();
         services.AddScoped<IGrauInstrucaoService, GrauInstrucaoService>();
+        // Cadastros do papel Cliente — spec_cadastros_cliente_grade
+        services.AddScoped<IComissionadoConsulta, ComissionadoConsultaSqlServer>();
+        services.AddScoped<IClienteConceitoService, ClienteConceitoService>();
+        services.AddScoped<ITipoBemService, TipoBemService>();
+        services.AddScoped<IMeioPublicidadeService, MeioPublicidadeService>();
+        services.AddScoped<IAreaVendaService, AreaVendaService>();
+        services.AddScoped<IRotaService, RotaService>();
+        services.AddScoped<IPortadorService, PortadorService>();
         services.AddScoped<CidadeService>();
         services.AddScoped<ICidadeService>(sp => sp.GetRequiredService<CidadeService>());
         services.AddScoped<BairroService>();

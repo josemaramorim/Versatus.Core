@@ -1,0 +1,176 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using Versatus.AcessoGlobal.Domain.Commercial;
+using Versatus.AcessoGlobal.Domain.DTOs;
+using Versatus.AcessoGlobal.Infrastructure;
+using Versatus.Framework.Context;
+using Versatus.Framework.Pagination;
+using Versatus.Framework.Sequences;
+using Versatus.Framework.Validation;
+
+namespace Versatus.AcessoGlobal.Domain.Services;
+
+public interface IPortadorService
+{
+    Task<PagedResult<PortadorResponseDto>> ListarPaginadoAsync(int page, int limit, string? search, bool? ativo, CancellationToken ct = default);
+    Task<PortadorResponseDto?> ObterPorIdAsync(int id, CancellationToken ct = default);
+    Task<IReadOnlyList<CadastroLookupDto>> LookupAsync(string? texto, CancellationToken ct = default);
+    Task<Result<PortadorResponseDto>> CriarAsync(SalvarPortadorDto dto, CancellationToken ct = default);
+    Task<Result<PortadorResponseDto>> AtualizarAsync(int id, SalvarPortadorDto dto, CancellationToken ct = default);
+    Task<Result<bool>> ExcluirAsync(int id, CancellationToken ct = default);
+}
+
+// Origem: acesso.global/Portador.cs (FormGrade; OnBeforeExecutarPersistir = auditoria); Dependencia(Filial) e SequencialTipo.Filial — só a filial logada (CG-D2).
+// Rotina 39 (cadastro em grade). Spec: docs/spec_cadastros_cliente_grade.md v1.0 — campo obrigatório, VAL-CD-01, OP-CD-01.
+public class PortadorService : IPortadorService
+{
+    private const string SequencialNome = "Portador";
+
+    private readonly AcessoGlobalDbContext _context;
+    private readonly AcessoGlobalReadDbContext _read;
+    private readonly IGeradorSequencial _sequencial;
+    private readonly IContextoExecucao _contexto;
+    private readonly IViolacaoChaveEstrangeira _fk;
+
+    public PortadorService(AcessoGlobalDbContext context, AcessoGlobalReadDbContext read, IGeradorSequencial sequencial,
+        IContextoExecucao contexto, IViolacaoChaveEstrangeira fk)
+    {
+        _context = context;
+        _read = read;
+        _sequencial = sequencial;
+        _contexto = contexto;
+        _fk = fk;
+    }
+
+    public async Task<PagedResult<PortadorResponseDto>> ListarPaginadoAsync(int page, int limit, string? search, bool? ativo,
+        CancellationToken ct = default)
+    {
+        var query = _read.Portadores.AsNoTracking().Where(t => t.IdFilial == _contexto.IdFilial).AsQueryable();
+        if (!string.IsNullOrWhiteSpace(search))
+            query = query.Where(t => t.Nome.Contains(search));
+        if (ativo.HasValue)
+            query = query.Where(t => t.Ativo == ativo.Value);
+
+        // SQL Server 2008: materializa antes de paginar.
+        var todos = await query.OrderBy(t => t.Nome).ToListAsync(ct);
+        if (page < 1) page = 1;
+        if (limit < 1) limit = 10;
+        var pagina = todos.Skip((page - 1) * limit).Take(limit).ToList();
+        return new PagedResult<PortadorResponseDto>(pagina.Select(t => ParaDto(t)).ToList(), todos.Count);
+    }
+
+    public async Task<PortadorResponseDto?> ObterPorIdAsync(int id, CancellationToken ct = default)
+    {
+        var t = await _read.Portadores.AsNoTracking().FirstOrDefaultAsync(x => x.IdPortador == id && x.IdFilial == _contexto.IdFilial, ct);
+        if (t == null)
+            return null;
+        return ParaDto(t);
+    }
+
+    public async Task<IReadOnlyList<CadastroLookupDto>> LookupAsync(string? texto, CancellationToken ct = default)
+    {
+        var query = _read.Portadores.AsNoTracking().Where(t => t.IdFilial == _contexto.IdFilial);
+        if (!string.IsNullOrWhiteSpace(texto))
+        {
+            var t = texto.Trim();
+            // O código exato acha também o inativo (descrição de um valor já gravado); a busca por texto, só os ativos.
+            query = int.TryParse(t, out var id)
+                ? query.Where(x => x.IdPortador == id || (x.Ativo && x.Nome.Contains(t)))
+                : query.Where(x => x.Ativo && x.Nome.Contains(t));
+        }
+        else
+            query = query.Where(x => x.Ativo);
+        var lista = await query.OrderBy(x => x.Nome).ToListAsync(ct);
+        return lista.Select(x => new CadastroLookupDto(x.IdPortador.ToString(), x.Nome)).ToList();
+    }
+
+    public async Task<Result<PortadorResponseDto>> CriarAsync(SalvarPortadorDto dto, CancellationToken ct = default)
+    {
+        var erro = await ValidarAsync(dto, ct);
+        if (erro != null)
+            return Result<PortadorResponseDto>.Fail(erro);
+
+        var agora = DateTime.Now;
+        var t = new Portador
+        {
+            IdPortador = await _sequencial.ProximoAsync(SequencialNome, SequencialTipo.Filial, ct),
+            IdFilial = _contexto.IdFilial,
+            IdUsuarioInclusao = _contexto.IdUsuario,
+            DataInclusao = agora.Date,
+            HoraInclusao = agora,
+        };
+        Aplicar(t, dto);
+        _context.Portadores.Add(t);
+        await _context.SaveChangesAsync(ct);
+        return Result<PortadorResponseDto>.Ok(await DtoAsync(t, ct));
+    }
+
+    public async Task<Result<PortadorResponseDto>> AtualizarAsync(int id, SalvarPortadorDto dto, CancellationToken ct = default)
+    {
+        var t = await _context.Portadores.FirstOrDefaultAsync(x => x.IdPortador == id && x.IdFilial == _contexto.IdFilial, ct);
+        if (t == null)
+            return Result<PortadorResponseDto>.Fail(new ValidationError("IdPortador", $"Portador com ID {id} não encontrado."));
+
+        var erro = await ValidarAsync(dto, ct);
+        if (erro != null)
+            return Result<PortadorResponseDto>.Fail(erro);
+
+        var agora = DateTime.Now;
+        Aplicar(t, dto);
+        t.IdUsuarioAlteracao = _contexto.IdUsuario;
+        t.DataAlteracao = agora.Date;
+        t.HoraAlteracao = agora;
+        await _context.SaveChangesAsync(ct);
+        return Result<PortadorResponseDto>.Ok(await DtoAsync(t, ct));
+    }
+
+    public async Task<Result<bool>> ExcluirAsync(int id, CancellationToken ct = default)
+    {
+        var t = await _context.Portadores.FirstOrDefaultAsync(x => x.IdPortador == id && x.IdFilial == _contexto.IdFilial, ct);
+        if (t == null)
+            return Result<bool>.Fail(new ValidationError("IdPortador", $"Portador com ID {id} não encontrado."));
+
+        _context.Portadores.Remove(t);
+        try
+        {
+            await _context.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException e) when (_fk.Eh(e))
+        {
+            _context.ChangeTracker.Clear();
+            return Result<bool>.Fail(new ValidationError("IdPortador", CadastroRegras.MsgEmUso));
+        }
+        return Result<bool>.Ok(true);
+    }
+
+    internal static ValidationError? ValidarCampos(SalvarPortadorDto dto) =>
+        CadastroRegras.Obrigatorio("Nome", "Descrição", dto.Nome)
+        ?? CadastroRegras.Tamanho("Nome", "Descrição", dto.Nome, 50);                                   // VAL-CD-01
+
+    private async Task<ValidationError?> ValidarAsync(SalvarPortadorDto dto, CancellationToken ct)
+    {
+        var erro = ValidarCampos(dto);
+        await Task.CompletedTask;
+        return erro;
+    }
+
+    private void Aplicar(Portador t, SalvarPortadorDto dto)
+    {
+        t.Nome = dto.Nome!;
+        t.Ativo = dto.Ativo;
+    }
+
+    private async Task<PortadorResponseDto> DtoAsync(Portador t, CancellationToken ct)
+    {
+        await Task.CompletedTask;
+        return ParaDto(t);
+    }
+
+    private static PortadorResponseDto ParaDto(Portador t) =>
+        new(t.IdPortador, t.Nome, t.Ativo, t.IdUsuarioInclusao, t.DataInclusao, t.HoraInclusao,
+            t.IdUsuarioAlteracao, t.DataAlteracao, t.HoraAlteracao);
+}

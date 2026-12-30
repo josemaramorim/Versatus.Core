@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 
 namespace Versatus.AcessoGlobal.Domain.DTOs;
@@ -64,6 +65,50 @@ public sealed record SalvarCnaeDto(string? Descricao, string? Classificacao, boo
 
 public sealed record CnaeResponseDto(
     int IdCnae, string Descricao, string Classificacao, string? ClassificacaoAnterior, bool Ativo,
+    int? IdUsuarioInclusao, DateTime? DataInclusao, DateTime? HoraInclusao,
+    int? IdUsuarioAlteracao, DateTime? DataAlteracao, DateTime? HoraAlteracao);
+
+/// <summary>Cadastros do papel Cliente (rotinas 40, 161, 41, 7, 38, 39) — spec_cadastros_cliente_grade.</summary>
+public sealed record SalvarClienteConceitoDto(string? Descricao, bool Ativo, IReadOnlyList<int>? TiposFormaPagamento);
+
+public sealed record ClienteConceitoResponseDto(
+    int IdClienteConceito, string Descricao, bool Ativo, IReadOnlyList<int> TiposFormaPagamento,
+    int? IdUsuarioInclusao, DateTime? DataInclusao, DateTime? HoraInclusao,
+    int? IdUsuarioAlteracao, DateTime? DataAlteracao, DateTime? HoraAlteracao);
+
+public sealed record SalvarTipoBemDto(string? Descricao, bool Ativo);
+
+public sealed record TipoBemResponseDto(
+    int IdTipoBem, string Descricao, bool Ativo,
+    int? IdUsuarioInclusao, DateTime? DataInclusao, DateTime? HoraInclusao,
+    int? IdUsuarioAlteracao, DateTime? DataAlteracao, DateTime? HoraAlteracao);
+
+public sealed record SalvarMeioPublicidadeDto(string? Descricao, bool Ativo);
+
+public sealed record MeioPublicidadeResponseDto(
+    int IdMeioPublicidade, string Descricao, bool Ativo,
+    int? IdUsuarioInclusao, DateTime? DataInclusao, DateTime? HoraInclusao,
+    int? IdUsuarioAlteracao, DateTime? DataAlteracao, DateTime? HoraAlteracao);
+
+public sealed record SalvarAreaVendaDto(string? Descricao, bool Ativo, int? IdComissionado);
+
+public sealed record AreaVendaResponseDto(
+    int IdAreaVenda, string Descricao, bool Ativo, int? IdComissionado, string? NomeComissionado,
+    int? IdUsuarioInclusao, DateTime? DataInclusao, DateTime? HoraInclusao,
+    int? IdUsuarioAlteracao, DateTime? DataAlteracao, DateTime? HoraAlteracao);
+
+public sealed record SalvarRotaDto(string? Descricao, bool Ativo);
+
+public sealed record RotaResponseDto(
+    int IdRota, string Descricao, bool Ativo,
+    int? IdUsuarioInclusao, DateTime? DataInclusao, DateTime? HoraInclusao,
+    int? IdUsuarioAlteracao, DateTime? DataAlteracao, DateTime? HoraAlteracao);
+
+/// <summary>Portador: a coluna é NOME, com o título "Descrição" no FormGrade.</summary>
+public sealed record SalvarPortadorDto(string? Nome, bool Ativo);
+
+public sealed record PortadorResponseDto(
+    int IdPortador, string Nome, bool Ativo,
     int? IdUsuarioInclusao, DateTime? DataInclusao, DateTime? HoraInclusao,
     int? IdUsuarioAlteracao, DateTime? DataAlteracao, DateTime? HoraAlteracao);
 
