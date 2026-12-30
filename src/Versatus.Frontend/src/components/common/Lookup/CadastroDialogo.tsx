@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, DialogActions, DialogContent, DialogTitle } from '@mui/material';
+import { DialogoResponsivo } from '../DialogoResponsivo';
 import { TabScopeContext } from '../../../context/TabsContext';
 import { carregarCadastro, persistirCadastro } from '../../crud/persistirCadastro';
 import type { BaseCadastroConfig, CadastroModalMode } from '../../../types/cadastro';
@@ -72,7 +73,7 @@ export const CadastroDialogo: React.FC<ICadastroDialogoProps> = ({ aberto, cadas
 
   const Form = carregado?.Form;
   return (
-    <Dialog open={aberto} onClose={onFechar} maxWidth="lg" fullWidth>
+    <DialogoResponsivo open={aberto} onClose={onFechar} maxWidth="lg" fullWidth>
       <DialogTitle>
         {carregado ? `${carregado.config.getTitulo()} — ${TITULO_MODO[modo] ?? ''}` : 'Carregando...'}
       </DialogTitle>
@@ -102,6 +103,6 @@ export const CadastroDialogo: React.FC<ICadastroDialogoProps> = ({ aberto, cadas
           </Button>
         )}
       </DialogActions>
-    </Dialog>
+    </DialogoResponsivo>
   );
 };

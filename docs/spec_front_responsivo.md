@@ -39,13 +39,17 @@ largura (`overflow: hidden`); só 4 das 10 abas internas rolam; o arquivo princi
 | FR-05 | Abaixo de `sm` (600px), os botões Módulo e Favoritos mostram só o ícone; tema, busca e notificações vão para um menu "⋮". |
 | FR-06 | Os ícones do módulo vêm de uma lista explícita (`iconesModulo.ts`) com os 28 nomes de `GLOMODULO.IconeMui` do banco; nome fora da lista usa o ícone padrão. Proibido `import * as` de `@mui/icons-material`. |
 
-### Fase 2 — componentes comuns (tarefa seguinte)
+### Fase 2 — componentes comuns (tarefa `feat/front-responsivo-componentes`, RV-52)
 
 - CrudModal e demais diálogos em tela cheia abaixo de `sm`.
 - CrudTable e CadastroDinamico com rolagem horizontal (`overflowX: auto`).
 - Todas as `Tabs` internas com `variant="scrollable"` e `allowScrollButtonsMobile`.
 - Barras de botões com quebra de linha.
 - Trava (teste de fonte) que reprova `Tabs` sem `scrollable` e `Dialog` sem `fullScreen` responsivo nos componentes comuns.
+
+Como ficou: todo diálogo usa `components/common/DialogoResponsivo.tsx` (o `Dialog` do MUI com `fullScreen` abaixo
+de `sm`); a trava `responsivoComponentes.test.ts` reprova `<Dialog` solto, `Tabs` sem `variant="scrollable"` e
+`allowScrollButtonsMobile`, e `TableContainer` com `overflow: 'hidden'`.
 
 ### Fase 3 — telas densas e usos de celular
 

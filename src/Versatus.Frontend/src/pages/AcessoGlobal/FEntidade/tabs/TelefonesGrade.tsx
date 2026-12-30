@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import {
-  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, Grid, InputLabel, MenuItem, Paper,
+  Alert, Box, Button, DialogActions, DialogContent, DialogTitle, FormControl, Grid, InputLabel, MenuItem, Paper,
   Select, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography,
 } from '@mui/material';
+import { DialogoResponsivo } from '../../../../components/common/DialogoResponsivo';
 import { useFieldArray, useFormContext } from 'react-hook-form';
 import type { IEntidadeForm } from '../types';
 import {
@@ -26,7 +27,7 @@ const TelefoneDialogo: React.FC<{
   };
 
   return (
-    <Dialog open onClose={onCancelar} maxWidth="sm" fullWidth>
+    <DialogoResponsivo open onClose={onCancelar} maxWidth="sm" fullWidth>
       <DialogTitle>Telefone</DialogTitle>
       <DialogContent>
         {erros.length > 0 && (
@@ -65,7 +66,7 @@ const TelefoneDialogo: React.FC<{
         <Button onClick={onCancelar}>Cancelar</Button>
         <Button variant="contained" onClick={confirmar}>Confirmar</Button>
       </DialogActions>
-    </Dialog>
+    </DialogoResponsivo>
   );
 };
 

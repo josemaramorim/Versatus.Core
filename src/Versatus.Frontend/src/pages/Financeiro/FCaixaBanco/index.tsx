@@ -430,7 +430,7 @@ export const CaixaBancoFormView: React.FC<ICaixaBancoFormViewProps> = ({ mode, r
 
         {/* Abas — desabilitadas até escolher o Tipo (UI-01). */}
         <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
-          <Tabs value={abaAtiva} onChange={trocarAba}>
+          <Tabs value={abaAtiva} onChange={trocarAba} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile>
             {abas.map((a) => (
               <Tab key={a.chave} label={a.rotulo} disabled={!tipoEscolhido} />
             ))}

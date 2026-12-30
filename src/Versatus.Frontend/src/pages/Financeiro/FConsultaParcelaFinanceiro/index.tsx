@@ -6,7 +6,6 @@ import {
   Card,
   CardContent,
   CircularProgress,
-  Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
@@ -27,6 +26,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { DialogoResponsivo } from '../../../components/common/DialogoResponsivo';
 import { Eraser, FileSearch, Search } from 'lucide-react';
 import { useEnumOptions } from '../../../hooks/useEnums';
 import { getApiHeaders } from '../../../config/api';
@@ -268,13 +268,13 @@ export const FConsultaParcelaFinanceiro: React.FC = () => {
         </Paper>
       )}
 
-      <Dialog open={documento !== null} onClose={() => setDocumento(null)} maxWidth="lg" fullWidth>
+      <DialogoResponsivo open={documento !== null} onClose={() => setDocumento(null)} maxWidth="lg" fullWidth>
         <DialogTitle>Documento financeiro</DialogTitle>
         <DialogContent dividers>{documento && <DocumentoConsulta doc={documento} />}</DialogContent>
         <DialogActions>
           <Button onClick={() => setDocumento(null)}>Fechar</Button>
         </DialogActions>
-      </Dialog>
+      </DialogoResponsivo>
     </Box>
   );
 };

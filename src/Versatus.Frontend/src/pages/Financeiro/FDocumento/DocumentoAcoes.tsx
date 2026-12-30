@@ -5,7 +5,6 @@ import {
   Button,
   Checkbox,
   CircularProgress,
-  Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
@@ -27,6 +26,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { DialogoResponsivo } from '../../../components/common/DialogoResponsivo';
 import { Trash2 } from 'lucide-react';
 import { Lookup } from '../../../components/common/Lookup';
 import { LOOKUP, useCampoPorId, useFormasCobranca } from './descricoes';
@@ -101,7 +101,7 @@ export const CancelarParcelasDialog: React.FC<IAcaoProps> = ({ doc, aberto, onFe
   };
 
   return (
-    <Dialog open={aberto} onClose={gravando ? undefined : onFechar} maxWidth="lg" fullWidth>
+    <DialogoResponsivo open={aberto} onClose={gravando ? undefined : onFechar} maxWidth="lg" fullWidth>
       <DialogTitle>Cancelar parcelas — documento {doc.numeroDocumento || `#${doc.idDocumento}`}</DialogTitle>
       <DialogContent dividers>
         <ErroAlerta mensagem={erro} onClose={() => setErro(null)} />
@@ -183,7 +183,7 @@ export const CancelarParcelasDialog: React.FC<IAcaoProps> = ({ doc, aberto, onFe
           Cancelar parcelas
         </Button>
       </DialogActions>
-    </Dialog>
+    </DialogoResponsivo>
   );
 };
 
@@ -262,7 +262,7 @@ export const ManutencaoDialog: React.FC<IAcaoProps & { tipoSequencial: boolean }
   );
 
   return (
-    <Dialog open={aberto} onClose={gravando ? undefined : onFechar} maxWidth="lg" fullWidth>
+    <DialogoResponsivo open={aberto} onClose={gravando ? undefined : onFechar} maxWidth="lg" fullWidth>
       <DialogTitle>Manutenção — documento {doc.numeroDocumento || `#${doc.idDocumento}`}</DialogTitle>
       <DialogContent dividers>
         <ErroAlerta mensagem={erro} onClose={() => setErro(null)} />
@@ -528,6 +528,6 @@ export const ManutencaoDialog: React.FC<IAcaoProps & { tipoSequencial: boolean }
           Gravar manutenção
         </Button>
       </DialogActions>
-    </Dialog>
+    </DialogoResponsivo>
   );
 };

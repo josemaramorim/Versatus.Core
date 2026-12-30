@@ -214,6 +214,8 @@ export function CadastroBasePage<T>({
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 1.5,
           mb: 2.5 
         }}
       >
@@ -221,7 +223,7 @@ export function CadastroBasePage<T>({
           {config.getTitulo()}
         </Typography>
 
-        <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+        <Stack direction="row" spacing={2} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
           {/* Botão de Filtros com Badge de contagem de filtros ativos */}
           {activeFilters.length > 0 && (
             <Badge 
@@ -260,7 +262,7 @@ export function CadastroBasePage<T>({
           severity="error"
           variant="outlined"
           action={
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
               <Button
                 color="error"
                 variant="contained"
