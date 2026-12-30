@@ -597,7 +597,7 @@ public class EntidadeService : IEntidadeService
             if (entidade.PessoaFisica != null) entidade.PessoaFisica.IdEntidade = entidade.IdEntidade;
             if (entidade.PessoaJuridica != null) entidade.PessoaJuridica.IdEntidade = entidade.IdEntidade;
 
-            // Endereços (spec_entidade_enderecos OP-EN-12). CNAEs ainda não (RV-38c).
+            // Endereços (spec_entidade_enderecos OP-EN-12).
             var enderecos = await PrepararEnderecosAsync(entidade.IdEntidade, dto.Enderecos ?? [], [], cancellationToken);
             if (enderecos.Erros.Count > 0)
             {
@@ -616,6 +616,21 @@ public class EntidadeService : IEntidadeService
             }
             entidade.DefinirTelefones(fones.Telefones);
             entidade.DefinirContatos(fones.Contatos);
+
+            // CNAEs da jurídica e empresas vinculadas (spec_entidade_cnaes_empresas OP-CN-03/04, OP-EE-01).
+            var cnaes = await PrepararCnaesAsync(entidade.IdEntidade, entidade.PessoaJuridica != null ? dto.Cnaes ?? [] : [], [], cancellationToken);
+            if (cnaes.Erros.Count > 0)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result<Entidade>.Fail(cnaes.Erros.ToArray());
+            }
+            if (entidade.PessoaJuridica != null)
+            {
+                entidade.PessoaJuridica.Cnaes = cnaes.Lista;
+                entidade.PessoaJuridica.IdCnaePrincipal = EntidadeCnaeEmpresaService.CnaePrincipal(cnaes.Lista);
+            }
+            entidade.DefinirEmpresas(await _serviceProvider.GetRequiredService<EntidadeCnaeEmpresaService>()
+                .EmpresasDaInclusaoAsync(entidade.IdEntidade, cancellationToken));
 
             var validation = await ValidarEntidadeAsync(entidade, isNew: true, cancellationToken);
             if (!validation.IsValid)
@@ -658,6 +673,9 @@ public class EntidadeService : IEntidadeService
                 return Result<Entidade>.Fail(new ValidationError("IdEntidade", $"Entidade com ID {id} não encontrada para atualização."));
             }
             var cpfCnpjAnterior = entidade.TipoPessoa == EntidadeTipoPessoa.Fisica ? entidade.PessoaFisica?.Cpf : entidade.PessoaJuridica?.Cnpj;
+            var juridicaGravada = entidade.PessoaJuridica; // spec_entidade_cnaes_empresas: CNAEs gravados
+            var cnaesGravados = juridicaGravada?.Cnaes.ToList() ?? [];
+            var empresasGravadas = entidade.Empresas.ToList();
 
             var tipoEnum = dto.TipoPessoa == (int)EntidadeTipoPessoa.Juridica ? EntidadeTipoPessoa.Juridica : EntidadeTipoPessoa.Fisica;
 
@@ -719,7 +737,6 @@ public class EntidadeService : IEntidadeService
             }
 
             // Endereços (spec_entidade_enderecos OP-EN-12): sem lista, os gravados ficam e são conferidos.
-            // CNAEs ainda não (RV-38c).
             var gravados = entidade.Enderecos.ToList();
             var listaDto = dto.Enderecos ?? gravados.Select(ParaDto).ToList();
             var enderecos = await PrepararEnderecosAsync(id, listaDto, gravados, cancellationToken);
@@ -748,6 +765,33 @@ public class EntidadeService : IEntidadeService
             RastrearTelefonesContatos(id, fones, fonesGravados, contatosGravados);
             entidade.DefinirTelefones(fones.Telefones);
             entidade.DefinirContatos(fones.Contatos);
+
+            // CNAEs (OP-CN-03/04): só pessoa jurídica (ED-D5); sem lista, os gravados ficam. Empresas (VAL-EE-01..06,
+            // OP-EE-02): sem lista ou com DisponibilizaEntidadeEmpresa ligado, as gravadas ficam.
+            var juridica = tipoEnum == EntidadeTipoPessoa.Juridica;
+            var cnaes = await PrepararCnaesAsync(id,
+                juridica ? dto.Cnaes ?? cnaesGravados.Select(EntidadeCnaeEmpresaService.ParaDto).ToList() : [],
+                cnaesGravados, cancellationToken);
+            if (cnaes.Erros.Count > 0)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result<Entidade>.Fail(cnaes.Erros.ToArray());
+            }
+            var empresas = await _serviceProvider.GetRequiredService<EntidadeCnaeEmpresaService>()
+                .EmpresasDaAlteracaoAsync(id, dto.Empresas, empresasGravadas, cancellationToken);
+            if (empresas.Erros.Count > 0)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result<Entidade>.Fail(empresas.Erros.ToArray());
+            }
+            RastrearCnaesEmpresas(id, cnaes, cnaesGravados, juridica && juridicaGravada != null ? entidade.PessoaJuridica : null,
+                empresas.Lista, empresas.Excluir, empresasGravadas);
+            if (entidade.PessoaJuridica != null)
+            {
+                entidade.PessoaJuridica.Cnaes = cnaes.Lista;
+                entidade.PessoaJuridica.IdCnaePrincipal = EntidadeCnaeEmpresaService.CnaePrincipal(cnaes.Lista);
+            }
+            entidade.DefinirEmpresas(empresas.Lista);
 
             var validation = await ValidarEntidadeAsync(entidade, isNew: false, cancellationToken, cpfCnpjAnterior);
             if (!validation.IsValid)
@@ -891,6 +935,66 @@ public class EntidadeService : IEntidadeService
         }
         foreach (var i in lista.ExcluirContatos)
             _context.EntidadeContatos.Remove(new EntidadeContato { IdEntidadeContato = i, IdEntidade = idEntidade });
+    }
+
+    /// <summary>CNAEs como vão ficar, os ids gravados que saem e os erros.</summary>
+    internal sealed record CnaesPreparados(List<EntidadeJuridicaCnae> Lista, List<int> Excluir, List<ValidationError> Erros);
+
+    /// <summary>
+    /// OP-CN-04 e VAL-CN-01..03 (spec_entidade_cnaes_empresas). CNAE com id que não é desta entidade conta como novo;
+    /// novo recebe o id pelo sequencial EntidadeJuridicaCnae (o gerador cria o sequencial na primeira vez, como o legado).
+    /// </summary>
+    internal async Task<CnaesPreparados> PrepararCnaesAsync(int idEntidade, IReadOnlyList<SalvarEntidadeCnaeDto> dto,
+        IReadOnlyList<EntidadeJuridicaCnae> gravados, CancellationToken ct)
+    {
+        var regras = _serviceProvider.GetRequiredService<EntidadeCnaeEmpresaService>();
+        var ids = gravados.Select(g => g.IdEntidadeJuridicaCnae).ToHashSet();
+        var lista = dto.Select(d => EntidadeCnaeEmpresaService.ParaEntidade(idEntidade,
+            d.IdEntidadeJuridicaCnae is int i && ids.Contains(i) ? d : d with { IdEntidadeJuridicaCnae = null })).ToList();
+
+        var erros = await regras.ValidarCnaesAsync(lista, ct);
+        if (erros.Count > 0) return new(lista, [], erros);
+
+        foreach (var c in lista.Where(c => c.IdEntidadeJuridicaCnae <= 0))
+            c.IdEntidadeJuridicaCnae = await _geradorSequencial.ProximoAsync("EntidadeJuridicaCnae", SequencialTipo.Geral, ct);
+        var ficam = lista.Select(c => c.IdEntidadeJuridicaCnae).ToHashSet();
+        return new(lista, ids.Where(i => !ficam.Contains(i)).ToList(), []);
+    }
+
+    /// <summary>
+    /// OP-CN-03/04 e OP-EE-02 na alteração: gravado fica Update, novo Add, tirado da lista Remove (stub). A jurídica
+    /// gravada é marcada como alterada para gravar o IDGLOCNAEPRINCIPAL.
+    /// </summary>
+    internal void RastrearCnaesEmpresas(int idEntidade, CnaesPreparados cnaes, IEnumerable<EntidadeJuridicaCnae> cnaesGravados,
+        DadosPessoaJuridica? juridica, IEnumerable<EntidadeEmpresa> empresas, IEnumerable<int> excluirEmpresas,
+        IEnumerable<EntidadeEmpresa> empresasGravadas)
+    {
+        var idsCnae = cnaesGravados.Select(g => g.IdEntidadeJuridicaCnae).ToHashSet();
+        foreach (var c in cnaes.Lista) // montados do dto: sem a navegação do CNAE
+        {
+            if (idsCnae.Contains(c.IdEntidadeJuridicaCnae)) _context.EntidadeJuridicaCnaes.Update(c);
+            else _context.EntidadeJuridicaCnaes.Add(c);
+        }
+        foreach (var i in cnaes.Excluir)
+            _context.EntidadeJuridicaCnaes.Remove(new EntidadeJuridicaCnae { IdEntidadeJuridicaCnae = i, IdEntidade = idEntidade });
+
+        if (juridica != null)
+        {
+            // A lista nova antes de rastrear a jurídica: os CNAEs gravados (sem rastreio) não podem ficar na navegação.
+            juridica.Cnaes = cnaes.Lista;
+            juridica.IdCnaePrincipal = EntidadeCnaeEmpresaService.CnaePrincipal(cnaes.Lista);
+            var entrada = _context.Entry(juridica);
+            if (entrada.State == EntityState.Detached) entrada.State = EntityState.Modified;
+        }
+
+        var idsEmpresa = empresasGravadas.Select(g => g.IdEmpresa).ToHashSet();
+        foreach (var e in empresas)
+        {
+            if (idsEmpresa.Contains(e.IdEmpresa)) _context.EntidadeEmpresas.Update(e);
+            else _context.EntidadeEmpresas.Add(e);
+        }
+        foreach (var i in excluirEmpresas)
+            _context.EntidadeEmpresas.Remove(new EntidadeEmpresa { IdEmpresa = i, IdEntidade = idEntidade });
     }
 
     public async Task ExcluirAsync(int id, CancellationToken cancellationToken = default)

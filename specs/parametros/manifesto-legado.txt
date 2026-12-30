@@ -20,14 +20,20 @@ cliente/cliente.aplicativo/aplicativo.gestao.financeira/FMovimentoCaixaBanco.cs
 cliente/cliente.aplicativo/aplicativo.gestao.financeira/Objeto negocio/FinanceiroUtil.cs
 servidor/objeto de negócio/acesso.global/Cliente.cs
 servidor/objeto de negócio/acesso.global/CondicaoPagamento.cs
+servidor/objeto de negócio/acesso.global/Consulta/EntidadeEmpresaConsulta.cs
+servidor/objeto de negócio/acesso.global/Empresa.cs
 servidor/objeto de negócio/acesso.global/Endereco.cs
 servidor/objeto de negócio/acesso.global/Entidade.cs
 servidor/objeto de negócio/acesso.global/EntidadeContato.cs
 servidor/objeto de negócio/acesso.global/EntidadeContatoLista.cs
+servidor/objeto de negócio/acesso.global/EntidadeEmpresa.cs
+servidor/objeto de negócio/acesso.global/EntidadeEmpresaLista.cs
 servidor/objeto de negócio/acesso.global/EntidadeEndereco.cs
 servidor/objeto de negócio/acesso.global/EntidadeEnderecoLista.cs
 servidor/objeto de negócio/acesso.global/EntidadeFisica.cs
 servidor/objeto de negócio/acesso.global/EntidadeJuridica.cs
+servidor/objeto de negócio/acesso.global/EntidadeJuridicaCnae.cs
+servidor/objeto de negócio/acesso.global/EntidadeJuridicaCnaeLista.cs
 servidor/objeto de negócio/acesso.global/EntidadeTelefone.cs
 servidor/objeto de negócio/acesso.global/EntidadeTelefoneLista.cs
 servidor/objeto de negócio/acesso.global/Fornecedor.cs

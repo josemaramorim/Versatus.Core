@@ -1,16 +1,21 @@
 import React from 'react';
 import { Box, Tabs, Tab } from '@mui/material';
 import type { IInfoGeraisTabProps } from '../types';
-import { PapelEmMigracao } from './PapelEmMigracao';
+import { Alert } from '@mui/material';
+import { useFormContext } from 'react-hook-form';
 import { EnderecosGrade } from './EnderecosGrade';
 import { TelefonesGrade } from './TelefonesGrade';
 import { ContatosGrade } from './ContatosGrade';
+import { CnaesGrade } from './CnaesGrade';
+import { EmpresasGrade } from './EmpresasGrade';
 
 export const InfoGeraisTab: React.FC<IInfoGeraisTabProps> = ({
   isBrowse,
   activeInfoTab,
   setActiveInfoTab
 }) => {
+  const { watch } = useFormContext();
+  const juridica = watch('tipoPessoa') === 3;
   return (
     <Box>
       <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
@@ -36,9 +41,11 @@ export const InfoGeraisTab: React.FC<IInfoGeraisTabProps> = ({
       {activeInfoTab === 1 && <TelefonesGrade isBrowse={isBrowse} />}
       {activeInfoTab === 2 && <ContatosGrade isBrowse={isBrowse} />}
 
-      {/* CNAE e empresas: ainda em migração (RV-38c) */}
-      {activeInfoTab === 3 && <PapelEmMigracao papel="CNAE" />}
-      {activeInfoTab === 4 && <PapelEmMigracao papel="empresas vinculadas" />}
+      {/* CNAEs e empresas vinculadas (spec_entidade_cnaes_empresas). CNAE só da jurídica (ED-D5, RV-54). */}
+      {activeInfoTab === 3 && (juridica
+        ? <CnaesGrade isBrowse={isBrowse} />
+        : <Alert severity="info">O CNAE é informado só para pessoa jurídica.</Alert>)}
+      {activeInfoTab === 4 && <EmpresasGrade isBrowse={isBrowse} />}
     </Box>
   );
 };

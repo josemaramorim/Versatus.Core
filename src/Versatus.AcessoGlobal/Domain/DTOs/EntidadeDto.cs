@@ -52,6 +52,30 @@ public record SalvarEntidadeDto
 
     /// <summary>Contatos (spec_entidade_telefones_contatos OP-CO-03): a lista inteira. Null: os gravados ficam.</summary>
     public IReadOnlyList<SalvarEntidadeContatoDto>? Contatos { get; init; }
+
+    /// <summary>CNAEs da jurídica (spec_entidade_cnaes_empresas OP-CN-04): a lista inteira. Null: os gravados ficam.</summary>
+    public IReadOnlyList<SalvarEntidadeCnaeDto>? Cnaes { get; init; }
+
+    /// <summary>
+    /// Empresas vinculadas (spec_entidade_cnaes_empresas §3): a lista inteira, só na alteração. Null, ou o parâmetro
+    /// DisponibilizaEntidadeEmpresa ligado (UI-EE-02): os gravados ficam.
+    /// </summary>
+    public IReadOnlyList<SalvarEntidadeEmpresaDto>? Empresas { get; init; }
+}
+
+/// <summary>Um CNAE da jurídica (GLOENTIDADEJURIDICACNAE). Sem id: CNAE novo.</summary>
+public record SalvarEntidadeCnaeDto
+{
+    public int? IdEntidadeJuridicaCnae { get; init; }
+    public int? IdCnae { get; init; }
+    public bool CnaePrincipal { get; init; }
+}
+
+/// <summary>Uma empresa em que a entidade está disponível (GLOENTIDADEEMPRESA).</summary>
+public record SalvarEntidadeEmpresaDto
+{
+    public int? IdEmpresa { get; init; }
+    public bool Ativo { get; init; } = true;
 }
 
 /// <summary>Um telefone da entidade (GLOENTIDADETELEFONE). Sem id: telefone novo. TipoTelefone: 14, 15, 16 ou 17.</summary>

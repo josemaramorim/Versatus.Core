@@ -23,12 +23,11 @@ public class EntidadeEnderecoTravaTests
         => Assert.Equal(new[] { 10, 11, 12, 327 }, Enum.GetValues<EnderecoTipo>().Select(v => (int)v).OrderBy(v => v));
 
     [Fact]
-    public void SalvarEntidadeDto_AindaNaoRecebeCnaes()
+    public void SalvarEntidadeDto_RecebeTodasAsListasDaEntidade()
     {
-        // Endereços entram no RV-38a1, telefones e contatos no RV-38b; CNAEs só no RV-38c.
+        // Endereços no RV-38a1, telefones e contatos no RV-38b, CNAEs e empresas no RV-38c.
         var nomes = typeof(SalvarEntidadeDto).GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(p => p.Name).ToList();
-        foreach (var lista in new[] { "Enderecos", "Telefones", "Contatos" })
+        foreach (var lista in new[] { "Enderecos", "Telefones", "Contatos", "Cnaes", "Empresas" })
             Assert.Contains(lista, nomes);
-        Assert.DoesNotContain("Cnaes", nomes);
     }
 }

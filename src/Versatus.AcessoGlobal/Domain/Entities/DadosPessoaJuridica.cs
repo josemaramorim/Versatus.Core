@@ -14,6 +14,9 @@ public class DadosPessoaJuridica
     public EnquadramentoTipo? Enquadramento { get; set; }
     public int? IdCnaePrincipal { get; set; }
 
+    /// <summary>CNAEs (GLOENTIDADEJURIDICACNAE) — spec_entidade_cnaes_empresas §2.</summary>
+    public List<EntidadeJuridicaCnae> Cnaes { get; set; } = [];
+
     // Relacionamento reverso
     public Entidade? Entidade { get; set; }
 }

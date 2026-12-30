@@ -36,10 +36,28 @@ describe('FEntidade — sem opções de FK inventadas', () => {
 // O tipo usa os códigos do legado (GLOTIPOENUMERADO pai 9, Regra 19).
 import { TIPOS_ENDERECO } from './enderecoTipo';
 describe('FEntidade — endereços', () => {
-  it('envia endereços, telefones e contatos, mas não CNAEs', () => {
-    const corpo = new EntidadeCadastroConfig().mapFormToBackend({ ...defaultValues, razaoSocial: 'X' } as never);
-    for (const lista of ['enderecos', 'telefones', 'contatos']) expect(corpo).toHaveProperty(lista, []);
-    expect(corpo).not.toHaveProperty('cnaes');
+  it('envia todas as listas; CNAEs só da jurídica e empresas só na alteração (spec_entidade_cnaes_empresas)', () => {
+    const cfg = new EntidadeCadastroConfig();
+    const fisicaNova = cfg.mapFormToBackend({ ...defaultValues, razaoSocial: 'X', tipoPessoa: 2 } as never);
+    for (const lista of ['enderecos', 'telefones', 'contatos']) expect(fisicaNova).toHaveProperty(lista, []);
+    expect(fisicaNova).toHaveProperty('cnaes', null);
+    expect(fisicaNova).toHaveProperty('empresas', null);
+    const juridicaGravada = cfg.mapFormToBackend({
+      ...defaultValues, razaoSocial: 'X', tipoPessoa: 3, idEntidade: 9,
+      cnaes: [{ id: 4, idCnae: 7, cnae: 'C', principal: true }],
+      empresas: [{ idEmpresa: 1, empresa: 'Matriz', ativo: true, gravada: true }],
+    } as never);
+    expect(juridicaGravada).toHaveProperty('cnaes', [{ idEntidadeJuridicaCnae: 4, idCnae: 7, cnaePrincipal: true }]);
+    expect(juridicaGravada).toHaveProperty('empresas', [{ idEmpresa: 1, ativo: true }]);
+  });
+  it('lê os CNAEs da jurídica e as empresas do GET completo', () => {
+    const form = new EntidadeCadastroConfig().mapBackendToForm({
+      idEntidade: 9, nome: 'X', tipoPessoa: 3,
+      pessoaJuridica: { cnaes: [{ idEntidadeJuridicaCnae: 4, idCnae: 7, cnaePrincipal: true, cnae: { classificacao: '01', descricao: 'A' } }] },
+      empresas: [{ idEmpresa: 1, ativo: true, empresa: { nome: 'Matriz' } }],
+    } as never);
+    expect(form.cnaes).toEqual([{ id: 4, idCnae: 7, cnae: '01 - A', principal: true }]);
+    expect(form.empresas).toEqual([{ idEmpresa: 1, empresa: 'Matriz', ativo: true, gravada: true }]);
   });
   it('lê o endereço do GET completo (cidade com país, bairro e tipo de logradouro)', () => {
     const form = new EntidadeCadastroConfig().mapBackendToForm({

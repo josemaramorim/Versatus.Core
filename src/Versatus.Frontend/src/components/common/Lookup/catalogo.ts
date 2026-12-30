@@ -214,6 +214,8 @@ export const CATALOGO_LOOKUP = {
   formaPagamento: { busca: buscaEmLista('/api/financeiro/formas-pagamento', 'idForma', 'nome'), pendencia: 'PX-04' },
   bandeira: { busca: `${LK}/bandeiras-cartao`, pendencia: 'PX-07' },
   usuario: { busca: `${LK}/usuarios`, pendencia: 'PX-10' },
+  /** Empresa vem do login (PX-09): sem botão Info. */
+  empresa: { busca: buscaEmLista('/api/Organizacao/empresas', 'idEmpresa', 'nome'), pendencia: 'PX-09' },
   tributo: { busca: `${LK}/tributos`, pendencia: 'PX-13' },
   planoContabil: { busca: `${LK}/planos-contabeis`, pendencia: 'PX-14' },
   portador: { busca: `${LK}/portadores`, pendencia: 'PX-17' },
