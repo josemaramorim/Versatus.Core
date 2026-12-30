@@ -4,7 +4,7 @@ import type { ZodTypeAny } from 'zod';
 import type { IColunaConfig, IFiltroConfig } from '../../../types/cadastro';
 import { BaseCadastroConfig } from '../../../types/cadastro';
 import { buildApiEndpoint } from '../../../config/api';
-import { bloqueado, chaveEhCampo, doBackend, mensagemBloqueio, paraBackend, rotuloOpcao, valoresIniciais } from './logica';
+import { bloqueado, chaveEhCampo, doBackend, mensagemBloqueio, paraBackend, rotuloOpcao, rotulosDaLista, valoresIniciais } from './logica';
 import type { IDescricaoCadastroDinamico, RegistroDinamico } from './tipos';
 
 // Configuração da lista do cadastro em grade, montada a partir da descrição — docs/spec_cadastro_dinamico.md §2.
@@ -64,6 +64,7 @@ export class CadastroDinamicoConfig extends BaseCadastroConfig<RegistroDinamico>
         ...(c.largura ? { width: c.largura } : {}),
         ...(c.tipo === 'booleano' ? { renderCell: (r: RegistroDinamico) => sim(Boolean(r[c.campo])) } : {}),
         ...(c.tipo === 'enumerado' ? { renderCell: (r: RegistroDinamico) => rotuloOpcao(c, r[c.campo]) } : {}),
+        ...(c.tipo === 'listaEnumerado' ? { renderCell: (r: RegistroDinamico) => rotulosDaLista(c, r[c.campo]) } : {}),
       })),
     ];
     if (d.temAtivo) colunas.push({ header: 'Ativo', field: 'ativo', width: 100, renderCell: (r) => sim(Boolean(r.ativo)) });

@@ -21,6 +21,12 @@ import { FTipoLogradouro } from '../../pages/AcessoGlobal/FTipoLogradouro';
 import { FCidade } from '../../pages/AcessoGlobal/FCidade';
 import { FBairro } from '../../pages/AcessoGlobal/FBairro';
 import { FTipoContato } from '../../pages/AcessoGlobal/FTipoContato';
+import { FClienteConceito } from '../../pages/AcessoGlobal/FClienteConceito';
+import { FTipoBem } from '../../pages/AcessoGlobal/FTipoBem';
+import { FMeioPublicidade } from '../../pages/AcessoGlobal/FMeioPublicidade';
+import { FAreaVenda } from '../../pages/AcessoGlobal/FAreaVenda';
+import { FRota } from '../../pages/AcessoGlobal/FRota';
+import { FPortador } from '../../pages/AcessoGlobal/FPortador';
 import { FCnae } from '../../pages/AcessoGlobal/FCnae';
 import { FTipoEspecificoEntidade } from '../../pages/AcessoGlobal/FTipoEspecificoEntidade';
 import { FNaturezaJuridica } from '../../pages/AcessoGlobal/FNaturezaJuridica';
@@ -52,6 +58,13 @@ const PAGINA_MAP: Record<string, React.ComponentType> = {
   '/acesso-global/bairro': FBairro,
   // PX-21 (spec_cadastro_tipo_contato): rotina 80 (CadastroDinamico ITipoContato → MenuService.FormatRota).
   '/acesso-global/itipocontato': FTipoContato,
+  // Cadastros do papel Cliente (spec_cadastros_cliente_grade): rotinas 40, 161, 41, 7, 38 e 39 (MenuService.FormatRota).
+  '/acesso-global/clienteconceito': FClienteConceito,
+  '/acesso-global/itipobem': FTipoBem,
+  '/acesso-global/imeiopublicidade': FMeioPublicidade,
+  '/acesso-global/iareavenda': FAreaVenda,
+  '/acesso-global/irota': FRota,
+  '/acesso-global/iportador': FPortador,
   // PX-22 (spec_cadastro_cnae): rotina 14 (FCnae), no cadastro em grade.
   '/acesso-global/cnae': FCnae,
   // PX-23 (spec_cadastro_tipo_especifico): rotina 417 (FTipoEspecificoEntidade), no cadastro em grade (E5, E6).

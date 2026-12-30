@@ -15,8 +15,10 @@ export interface ICampoDinamico {
   /**
    * `fk`: campo de chave estrangeira, com o componente Lookup (Regra 20) — extensão E1. `enumerado`: lista fixa de
    * opções (coluna de enum, Regra 19) — extensão E5. `inteiro`: só dígitos, gravado como número — extensão E8.
+   * `listaEnumerado`: vários valores de uma lista de opções (E5/E7), gravados pelo servidor numa tabela filha, um por
+   * linha (ex.: tipos de forma de pagamento do Conceito do cliente) — extensão E9.
    */
-  tipo: 'texto' | 'booleano' | 'fk' | 'enumerado' | 'inteiro';
+  tipo: 'texto' | 'booleano' | 'fk' | 'enumerado' | 'inteiro' | 'listaEnumerado';
   /** Opções do `enumerado` (E5): o valor gravado e o rótulo do legado. */
   opcoes?: { valor: number | string; rotulo: string }[];
   /**

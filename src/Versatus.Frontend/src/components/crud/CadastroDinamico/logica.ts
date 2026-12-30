@@ -54,13 +54,24 @@ export const rotuloOpcao = (c: ICampoDinamico, valor: any): string =>
 
 const semValor = (c: ICampoDinamico): boolean => c.tipo === 'fk' || c.tipo === 'enumerado';
 
+/** E9 — valores marcados de um `listaEnumerado`: só os que são opções, sem repetir, na ordem das opções. */
+export function valoresDaLista(c: ICampoDinamico, valor: any): (number | string)[] {
+  const marcados = new Set((Array.isArray(valor) ? valor : []).map((v) => String(v)));
+  return (c.opcoes ?? []).filter((o) => marcados.has(String(o.valor))).map((o) => o.valor);
+}
+
+/** E9 — rótulos dos valores marcados (para a lista). */
+export const rotulosDaLista = (c: ICampoDinamico, valor: any): string =>
+  valoresDaLista(c, valor).map((v) => rotuloOpcao(c, v)).join(', ');
+
 /** A chave é um dos campos (ex.: UF do Estado): sem o campo Código só de leitura e sem a coluna Id. */
 export const chaveEhCampo = (d: IDescricaoCadastroDinamico): boolean => todosOsCampos(d).some((c) => c.campo === d.campoId);
 
 /** Novo registro: textos vazios, booleanos desmarcados, Ativo marcado (construtor do legado). */
 export function valoresIniciais(d: IDescricaoCadastroDinamico): RegistroDinamico {
   const r: RegistroDinamico = { [d.campoId]: null };
-  for (const c of todosOsCampos(d)) r[c.campo] = c.tipo === 'booleano' ? false : c.tipo === 'inteiro' ? 0 : semValor(c) ? null : '';
+  for (const c of todosOsCampos(d))
+    r[c.campo] = c.tipo === 'booleano' ? false : c.tipo === 'inteiro' ? 0 : c.tipo === 'listaEnumerado' ? [] : semValor(c) ? null : '';
   if (d.temAtivo) r.ativo = true;
   return r;
 }
@@ -102,6 +113,10 @@ export function validarRegistro(d: IDescricaoCadastroDinamico, registro: Registr
       if (c.obrigatorio && !rotuloOpcao(c, registro[c.campo])) mensagens.push(MSG.obrigatorio(c.titulo));
       continue;
     }
+    if (c.tipo === 'listaEnumerado') {
+      if (c.obrigatorio && valoresDaLista(c, registro[c.campo]).length === 0) mensagens.push(MSG.obrigatorio(c.titulo));
+      continue;
+    }
     if (c.tipo === 'fk' || c.tipo === 'inteiro') {
       if (c.obrigatorio && vazio(registro[c.campo])) mensagens.push(MSG.obrigatorio(c.titulo));
       continue;
@@ -130,6 +145,10 @@ export function paraBackend(d: IDescricaoCadastroDinamico, registro: RegistroDin
       dto[c.campo] = vazio(v) ? 0 : Number(v); // E8: o legado guarda int, 0 quando vazio
       continue;
     }
+    if (c.tipo === 'listaEnumerado') {
+      dto[c.campo] = valoresDaLista(c, v); // E9: só opções, sem repetir (o servidor confere de novo — Regra 19)
+      continue;
+    }
     dto[c.campo] = c.tipo === 'booleano' ? Boolean(v) : v == null || (String(v) === '' && !c.obrigatorio) ? null : String(v);
   }
   if (d.temAtivo) dto.ativo = Boolean(registro.ativo);
@@ -142,7 +161,16 @@ export function doBackend(d: IDescricaoCadastroDinamico, b: any): RegistroDinami
   if (!b) return r;
   r[d.campoId] = b[d.campoId] ?? null;
   for (const c of todosOsCampos(d))
-    r[c.campo] = c.tipo === 'booleano' ? Boolean(b[c.campo]) : c.tipo === 'inteiro' ? (b[c.campo] ?? 0) : semValor(c) ? (b[c.campo] ?? null) : (b[c.campo] ?? '');
+    r[c.campo] =
+      c.tipo === 'booleano'
+        ? Boolean(b[c.campo])
+        : c.tipo === 'inteiro'
+          ? (b[c.campo] ?? 0)
+          : c.tipo === 'listaEnumerado'
+            ? (Array.isArray(b[c.campo]) ? [...b[c.campo]] : [])
+            : semValor(c)
+              ? (b[c.campo] ?? null)
+              : (b[c.campo] ?? '');
   if (d.temAtivo) r.ativo = b.ativo ?? true;
   if (d.campoPermiteAlterar) r[d.campoPermiteAlterar] = b[d.campoPermiteAlterar] !== false;
   for (const c of todosOsCampos(d)) if (c.colunaLista) r[c.colunaLista] = b[c.colunaLista] ?? '';

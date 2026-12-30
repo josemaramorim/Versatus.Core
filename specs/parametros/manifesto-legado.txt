@@ -2,6 +2,7 @@
 # Toda tarefa que migra um arquivo do legado acrescenta o caminho aqui e roda
 # scripts/parametros/extrair.py para atualizar inventario.json. Linhas com # são comentário.
 cliente/cliente.aplicativo/aplicativo.acesso.global/FCadastroBairroCidade.cs
+cliente/cliente.aplicativo/aplicativo.acesso.global/FClienteConceito.cs
 cliente/cliente.aplicativo/aplicativo.acesso.global/FCondicaoPagamento.cs
 cliente/cliente.aplicativo/aplicativo.acesso.global/FEntidade.cs
 cliente/cliente.aplicativo/aplicativo.acesso.global/FEntidadeEndereco.cs
@@ -18,7 +19,10 @@ cliente/cliente.aplicativo/aplicativo.gestao.financeira/FDocumentoManutencao.cs
 cliente/cliente.aplicativo/aplicativo.gestao.financeira/FItemFinanceiro.cs
 cliente/cliente.aplicativo/aplicativo.gestao.financeira/FMovimentoCaixaBanco.cs
 cliente/cliente.aplicativo/aplicativo.gestao.financeira/Objeto negocio/FinanceiroUtil.cs
+servidor/objeto de negócio/acesso.global/AreaVenda.cs
 servidor/objeto de negócio/acesso.global/Cliente.cs
+servidor/objeto de negócio/acesso.global/ClienteConceito.cs
+servidor/objeto de negócio/acesso.global/ClienteConceitoFormaPagamento.cs
 servidor/objeto de negócio/acesso.global/CondicaoPagamento.cs
 servidor/objeto de negócio/acesso.global/Consulta/EntidadeEmpresaConsulta.cs
 servidor/objeto de negócio/acesso.global/Empresa.cs
@@ -40,9 +44,13 @@ servidor/objeto de negócio/acesso.global/Fornecedor.cs
 servidor/objeto de negócio/acesso.global/Funcionario.cs
 servidor/objeto de negócio/acesso.global/HistoricoPadrao.cs
 servidor/objeto de negócio/acesso.global/IndiceEconomico.cs
+servidor/objeto de negócio/acesso.global/MeioPublicidade.cs
+servidor/objeto de negócio/acesso.global/Portador.cs
+servidor/objeto de negócio/acesso.global/Rota.cs
 servidor/objeto de negócio/acesso.global/Saldo/Helpers/SaldoCaixaHelper.cs
 servidor/objeto de negócio/acesso.global/Saldo/SaldoItem.cs
 servidor/objeto de negócio/acesso.global/Saldo/SaldoTransacao.cs
+servidor/objeto de negócio/acesso.global/TipoBem.cs
 servidor/objeto de negócio/acesso.global/TipoDocumento.cs
 servidor/objeto de negócio/acesso.global/Transportadora.cs
 servidor/objeto de negócio/acesso.global/View/GlobalUtil.cs

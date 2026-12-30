@@ -66,6 +66,9 @@ interface IDescricaoCadastroDinamico {
   visível por condição (`visivel(registro)`; escondido, não é conferido) (spec_cadastro_tipo_especifico); E7 opções do
   enumerado vindas do banco (`opcoesDoBanco: idPai`, GET /api/TipoEnumerado/{idPai}, carregadas pela tela e pelo botão
   Info) e E8 campo inteiro (`tipo: 'inteiro'`: só dígitos, começa em 0, vai como número) (spec_cadastro_natureza_grau).
+- **E9 — lista de enumerados** (`tipo: 'listaEnumerado'`, com `opcoesDoBanco`): marca vários valores da lista do banco; vai ao
+  servidor como lista de códigos, só opções e sem repetir, e o servidor grava um por linha numa tabela filha, conferindo
+  cada código (Regra 19) (spec_cadastros_cliente_grade — tipos de forma de pagamento do Conceito do cliente).
 - **Regra 22:** todo formulário ou cadastro novo é conferido contra este componente antes da spec, mesmo com tela
   própria no legado; quando couber, a spec pede a aprovação do usuário para usá-lo.
 - Os outros 21 cadastros dinâmicos do legado (Portador, Forma de cobrança, Grupo da condição — PX-17..19 —, Categoria,
