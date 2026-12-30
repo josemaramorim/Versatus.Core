@@ -19,9 +19,9 @@ public class CategoriaMapping : IEntityTypeConfiguration<Categoria>
         builder.Property(c => c.IdCategoriaPai)
             .HasColumnName("IdGloCategoriaPai");
 
-        builder.Property(c => c.Nome)
+        builder.Property(c => c.Descricao)
             .HasColumnName("Descricao")
-            .HasMaxLength(100)
+            .HasMaxLength(20) // CT-D4: o banco tem varchar(20)
             .IsRequired();
 
         builder.Property(c => c.IdSinteticoAnalitico)

@@ -2,6 +2,7 @@
 # Toda tarefa que migra um arquivo do legado acrescenta o caminho aqui e roda
 # scripts/parametros/extrair.py para atualizar inventario.json. Linhas com # são comentário.
 cliente/cliente.aplicativo/aplicativo.acesso.global/FCadastroBairroCidade.cs
+cliente/cliente.aplicativo/aplicativo.acesso.global/FCategoria.cs
 cliente/cliente.aplicativo/aplicativo.acesso.global/FClienteConceito.cs
 cliente/cliente.aplicativo/aplicativo.acesso.global/FCondicaoPagamento.cs
 cliente/cliente.aplicativo/aplicativo.acesso.global/FEntidade.cs
@@ -20,6 +21,7 @@ cliente/cliente.aplicativo/aplicativo.gestao.financeira/FItemFinanceiro.cs
 cliente/cliente.aplicativo/aplicativo.gestao.financeira/FMovimentoCaixaBanco.cs
 cliente/cliente.aplicativo/aplicativo.gestao.financeira/Objeto negocio/FinanceiroUtil.cs
 servidor/objeto de negócio/acesso.global/AreaVenda.cs
+servidor/objeto de negócio/acesso.global/Categoria.cs
 servidor/objeto de negócio/acesso.global/Cliente.cs
 servidor/objeto de negócio/acesso.global/ClienteConceito.cs
 servidor/objeto de negócio/acesso.global/ClienteConceitoFormaPagamento.cs
@@ -54,6 +56,7 @@ servidor/objeto de negócio/acesso.global/TipoBem.cs
 servidor/objeto de negócio/acesso.global/TipoDocumento.cs
 servidor/objeto de negócio/acesso.global/Transportadora.cs
 servidor/objeto de negócio/acesso.global/View/GlobalUtil.cs
+servidor/objeto de negócio/acesso.global/View/ValidacaoSinteticoAnalitico.cs
 servidor/objeto de negócio/gestao.financeira/AplicacaoItemFinReversao.cs
 servidor/objeto de negócio/gestao.financeira/CaixaBanco.cs
 servidor/objeto de negócio/gestao.financeira/CaixaBancoUsuario.cs

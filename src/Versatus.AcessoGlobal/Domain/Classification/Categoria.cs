@@ -1,8 +1,8 @@
 namespace Versatus.AcessoGlobal.Domain.Classification;
 
 /// <summary>
-/// Entidade que representa uma Categoria (Classificação Geral).
-/// Mapeada da tabela legada GloCategoria.
+/// Categoria (GLOCATEGORIA) — legado acesso.global/Categoria.cs. Rotina 9 (FCategoria), no cadastro em grade.
+/// Spec docs/spec_cadastro_categoria.md.
 /// </summary>
 public class Categoria
 {
@@ -17,14 +17,14 @@ public class Categoria
     public int? IdCategoriaPai { get; set; }
 
     /// <summary>
-    /// Descrição da categoria.
+    /// Descrição da categoria (CT-D4: o nome do legado).
     /// </summary>
-    public string Nome { get; set; } = string.Empty;
+    public string Descricao { get; set; } = string.Empty;
 
     /// <summary>
-    /// Define se é Sintética (Pai) ou Analítica (Folha).
+    /// SinteticoAnalitico (GLOTIPOENUMERADO pai 32): 33 Sintética, 34 Analítica. Nasce Analítica (construtor do legado).
     /// </summary>
-    public int IdSinteticoAnalitico { get; set; }
+    public int IdSinteticoAnalitico { get; set; } = 34;
 
     /// <summary>
     /// Define se a categoria está ativa.

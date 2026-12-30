@@ -195,6 +195,10 @@ export const CATALOGO_LOOKUP = {
       async () => (await import('../../../pages/AcessoGlobal/FGrauInstrucao/descricao')).DESCRICAO_GRAU_INSTRUCAO,
     ),
   },
+  categoria: {
+    busca: buscaLookup('/api/Categoria'),
+    cadastro: cadastroDinamico('/acesso-global/categoria', async () => (await import('../../../pages/AcessoGlobal/FCategoria/descricao')).DESCRICAO_CATEGORIA),
+  },
   // Cadastros do papel Cliente (spec_cadastros_cliente_grade): Rota, Área de venda e Portador são da filial logada.
   clienteConceito: {
     busca: buscaLookup('/api/ClienteConceito'),
