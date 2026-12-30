@@ -112,5 +112,13 @@ public sealed record PortadorResponseDto(
     int? IdUsuarioInclusao, DateTime? DataInclusao, DateTime? HoraInclusao,
     int? IdUsuarioAlteracao, DateTime? DataAlteracao, DateTime? HoraAlteracao);
 
+/// <summary>Categoria (rotina 9) — spec_cadastro_categoria. Tipo vazio vale Analítica (construtor do legado).</summary>
+public sealed record SalvarCategoriaDto(string? Descricao, bool Ativo, int? IdCategoriaPai, int? IdSinteticoAnalitico);
+
+public sealed record CategoriaResponseDto(
+    int IdCategoria, string Descricao, bool Ativo, int? IdCategoriaPai, string? DescricaoPai, int IdSinteticoAnalitico,
+    int? IdUsuarioInclusao, DateTime? DataInclusao, DateTime? HoraInclusao,
+    int? IdUsuarioAlteracao, DateTime? DataAlteracao, DateTime? HoraAlteracao);
+
 /// <summary>Item do Lookup (Regra 20): o id como texto serve para a chave UF do Estado.</summary>
 public sealed record CadastroLookupDto(string Id, string Descricao);

@@ -21,6 +21,7 @@ import { FTipoLogradouro } from '../../pages/AcessoGlobal/FTipoLogradouro';
 import { FCidade } from '../../pages/AcessoGlobal/FCidade';
 import { FBairro } from '../../pages/AcessoGlobal/FBairro';
 import { FTipoContato } from '../../pages/AcessoGlobal/FTipoContato';
+import { FCategoria } from '../../pages/AcessoGlobal/FCategoria';
 import { FClienteConceito } from '../../pages/AcessoGlobal/FClienteConceito';
 import { FTipoBem } from '../../pages/AcessoGlobal/FTipoBem';
 import { FMeioPublicidade } from '../../pages/AcessoGlobal/FMeioPublicidade';
@@ -58,6 +59,8 @@ const PAGINA_MAP: Record<string, React.ComponentType> = {
   '/acesso-global/bairro': FBairro,
   // PX-21 (spec_cadastro_tipo_contato): rotina 80 (CadastroDinamico ITipoContato → MenuService.FormatRota).
   '/acesso-global/itipocontato': FTipoContato,
+  // PX-31 (spec_cadastro_categoria): rotina 9 (FCategoria), no cadastro em grade.
+  '/acesso-global/categoria': FCategoria,
   // Cadastros do papel Cliente (spec_cadastros_cliente_grade): rotinas 40, 161, 41, 7, 38 e 39 (MenuService.FormatRota).
   '/acesso-global/clienteconceito': FClienteConceito,
   '/acesso-global/itipobem': FTipoBem,
