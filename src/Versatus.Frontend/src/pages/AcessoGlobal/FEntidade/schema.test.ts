@@ -27,11 +27,11 @@ describe('FEntidade Schema Zod Validation Tests', () => {
     cpf: '',
     cnpj: '00000000000191',
     fisicaTipoJuridica: false,
-    contribuinteIcms: 'Sim',
+    contribuinteIcms: 1147,
     inscricaoEstadual: '12345678',
-    regimeTributario: 1,
+    regimeTributario: 192,
     naturezaJuridica: 1,
-    enquadramento: 'ME',
+    enquadramento: 91,
     fornCotacaoProd: false,
   };
 
@@ -105,6 +105,31 @@ describe('FEntidade Schema Zod Validation Tests', () => {
     if (!res.success) {
       expect(res.error.issues.some(i => i.message.includes('SUFRAMA'))).toBe(true);
     }
+  });
+
+  // RV-39a — spec_entidade_dados_gerais.md
+  it('DG-D5: natureza, regime, enquadramento e inscrição estadual do contribuinte não são exigidos', () => {
+    const data = { ...baseValida, naturezaJuridica: null, regimeTributario: null, enquadramento: null, inscricaoEstadual: '' };
+    expect(entidadeSchema.safeParse(data).success).toBe(true);
+  });
+
+  it('VAL-DG-05: razão social exigida também da física com característica de jurídica', () => {
+    const res = entidadeSchema.safeParse({ ...baseValida, tipoPessoa: 2, cnpj: '', fisicaTipoJuridica: true, apelido: '' });
+    expect(res.success).toBe(false);
+    if (!res.success) expect(res.error.issues.some((i) => i.path[0] === 'apelido')).toBe(true);
+  });
+
+  it('VAL-DG-01: nascimento no futuro é recusado', () => {
+    const res = entidadeSchema.safeParse({ ...baseValida, tipoPessoa: 2, cnpj: '', dataNascimento: '2999-01-01' });
+    expect(res.success).toBe(false);
+    if (!res.success) expect(res.error.issues.some((i) => i.path[0] === 'dataNascimento' && i.message.includes('INFERIOR'))).toBe(true);
+  });
+
+  it('VAL-DG-07: e-mail inválido é recusado; vários com ";" passam', () => {
+    const ruim = entidadeSchema.safeParse({ ...baseValida, emailNfe: 'a@b' });
+    expect(ruim.success).toBe(false);
+    if (!ruim.success) expect(ruim.error.issues.some((i) => i.path[0] === 'emailNfe' && i.message.includes("'a@b'"))).toBe(true);
+    expect(entidadeSchema.safeParse({ ...baseValida, emailPrincipal: 'a@b.com;c@d.com' }).success).toBe(true);
   });
 
   it('deve aprovar entidade válida com todos os requisitos', () => {

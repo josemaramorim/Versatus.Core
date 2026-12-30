@@ -6,7 +6,8 @@ namespace Versatus.AcessoGlobal.Domain.DTOs;
 public record SalvarEntidadeDto
 {
     public string Nome { get; init; } = string.Empty;
-    public string? Apelido { get; init; }
+    /// <summary>Razão social da jurídica e da física com característica de jurídica (OP-DG-03).</summary>
+    public string? RazaoSocial { get; init; }
     public string? Email { get; init; }
     public string? EmailNFE { get; init; }
     public string? EmailFinanceiro { get; init; }
@@ -22,6 +23,21 @@ public record SalvarEntidadeDto
     public string? Cpf { get; init; }
     public string? Cnpj { get; init; }
     public string? Rg { get; init; }
+
+    // Dados gerais (spec_entidade_dados_gerais): códigos dos enumerados do legado (Regra 19); null = não informado.
+    public int? IdNaturezaJuridica { get; init; }
+    public int? ContribuinteICMS { get; init; }
+    public bool AnexarBoletoEmailNfe { get; init; }
+    public int? Sexo { get; init; }
+    public int? EstadoCivil { get; init; }
+    public DateTime? DataNascimento { get; init; }
+    public string? OrgaoEmissorRg { get; init; }
+    public DateTime? DataEmissaoRg { get; init; }
+    public int? IdGrauInstrucao { get; init; }
+    public int? IdCidadeNascimento { get; init; }
+    public bool FisicaTipoJuridica { get; init; }
+    public int? RegimeTributario { get; init; }
+    public int? Enquadramento { get; init; }
 
     // Roles (Papéis)
     public bool IsCliente { get; init; }

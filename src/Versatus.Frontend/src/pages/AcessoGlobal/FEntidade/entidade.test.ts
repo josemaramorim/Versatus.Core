@@ -76,3 +76,34 @@ describe('FEntidade — endereços', () => {
     expect(TIPOS_ENDERECO.map(t => t.codigo)).toEqual([10, 11, 12, 327]);
   });
 });
+
+// RV-39a — spec_entidade_dados_gerais.md (DG-D2/D3, OP-DG-03, VAL-DG-06).
+describe('FEntidade — Dados gerais', () => {
+  it('lê os códigos do legado, 0 como não informado e o contribuinte 0 como o padrão', () => {
+    const form = new EntidadeCadastroConfig().mapBackendToForm({
+      idEntidade: 9, nome: 'Fulano', tipoPessoa: 2, contribuinteICMS: 0, idNaturezaJuridica: null, anexarBoletoEmailNfe: true,
+      pessoaFisica: { sexo: 199, estadoCivil: 0, dataNascimento: '2000-01-02T00:00:00', orgaoEmissorRg: 'SSP', idGrauInstrucao: 3, idCidadeNascimento: 0 },
+    } as never);
+    expect(form).toMatchObject({
+      razaoSocial: 'Fulano', sexo: 199, estadoCivil: null, dataNascimento: '2000-01-02', rgEmissor: 'SSP',
+      idGrauInstrucao: 3, idCidadeNascimento: null, contribuinteIcms: 1149, anexarBoleto: true, fisicaTipoJuridica: false,
+    });
+  });
+  it('lê a razão social da jurídica sem trocar com o Nome', () => {
+    const form = new EntidadeCadastroConfig().mapBackendToForm({
+      idEntidade: 9, nome: 'Fantasia', tipoPessoa: 3, contribuinteICMS: 1148,
+      pessoaJuridica: { razaoSocial: 'Razão LTDA', regimeTributario: 192, enquadramento: 0 },
+    } as never);
+    expect(form).toMatchObject({ razaoSocial: 'Fantasia', apelido: 'Razão LTDA', regimeTributario: 192, enquadramento: null, contribuinteIcms: 1148 });
+  });
+  it('envia o Nome e a razão social nos campos certos e os dados da física só para física', () => {
+    const cfg = new EntidadeCadastroConfig();
+    const pj = cfg.mapFormToBackend({ ...defaultValues, tipoPessoa: 3, razaoSocial: 'Fantasia', apelido: 'Razão LTDA', sexo: 199, regimeTributario: 193 } as never);
+    expect(pj).toMatchObject({ nome: 'Fantasia', razaoSocial: 'Razão LTDA', sexo: null, regimeTributario: 193 });
+    const pf = cfg.mapFormToBackend({ ...defaultValues, tipoPessoa: 2, razaoSocial: 'Fulano', apelido: 'X', sexo: 200, regimeTributario: 193 } as never);
+    expect(pf).toMatchObject({ nome: 'Fulano', razaoSocial: null, sexo: 200, regimeTributario: null, fisicaTipoJuridica: false });
+  });
+  it('o aviso da inscrição estadual aparece depois de gravar', () => {
+    expect(new EntidadeCadastroConfig().getAvisoAposGravar({ mensagemValidacaoIE: 'IE' })).toBe('IE');
+  });
+});

@@ -17,7 +17,7 @@ public class ParametrosConferidosTests
     /// Teto de lacunas. Só pode descer: quem fecha uma lacuna (status coberto, com testes) baixa este
     /// número no mesmo commit. Subir exige registrar o motivo no RV e passa pela revisão do usuário.
     /// </summary>
-    private const int LacunasTeto = 54;
+    private const int LacunasTeto = 52;
 
     private static readonly string Raiz = AcharRaiz();
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { validarDatas, emailEntidadeValido, msgEmailEntidade } from './dadosGerais';
 
 export function isValidCPF(cpf: string): boolean {
   const cleanCpf = cpf.replace(/[^\d]/g, '');
@@ -256,33 +257,34 @@ export const entidadeSchema = z.object({
   rgEmissor: z.string().optional().default(''),
   rgEmissao: z.string().optional().default(''),
   dataNascimento: z.string().optional().default(''),
-  sexo: z.string().optional().default(''),
-  estadoCivil: z.string().optional().default(''),
-  cidadeNascimento: z.string().optional().default(''),
-  grauInstrucao: z.string().optional().default(''),
+  sexo: z.number().nullable().optional().default(null),
+  estadoCivil: z.number().nullable().optional().default(null),
+  idCidadeNascimento: z.number().nullable().optional().default(null),
+  idGrauInstrucao: z.number().nullable().optional().default(null),
   fisicaTipoJuridica: z.boolean(),
 
   // Caracteristicas Fiscais
   inscricaoEstadual: z.string().optional().default(''),
   inscricaoMunicipal: z.string().optional().default(''),
   inscricaoSuframa: z.string().optional().default(''),
-  inscricaoRural: z.string().optional().default(''),
-  contribuinteIcms: z.string().optional().default('Sim'),
+  contribuinteIcms: z.number().nullable().optional().default(null),
 
   // Pessoa Jurídica
   cnpj: z.string().optional().default(''),
-  regimeTributario: z.number().optional().default(1),
-  naturezaJuridica: z.number().optional().default(1),
-  enquadramento: z.string().optional().default('ME'),
+  regimeTributario: z.number().nullable().optional().default(null),
+  naturezaJuridica: z.number().nullable().optional().default(null),
+  enquadramento: z.number().nullable().optional().default(null),
 
   // E-mail / Internet
-  emailPrincipal: z.string().email('E-mail principal inválido').or(z.literal('')).optional().default(''),
-  emailVendas: z.string().email('E-mail vendas inválido').or(z.literal('')).optional().default(''),
-  emailCompras: z.string().email('E-mail compras inválido').or(z.literal('')).optional().default(''),
-  emailFinanceiro: z.string().email('E-mail financeiro inválido').or(z.literal('')).optional().default(''),
-  emailNfe: z.string().email('E-mail NFe inválido').or(z.literal('')).optional().default(''),
+  // VAL-DG-07: expressão do legado, vários e-mails separados por ";" (texto 8).
+  emailPrincipal: z.string().optional().default(''),
+  emailVendas: z.string().optional().default(''),
+  emailCompras: z.string().optional().default(''),
+  emailFinanceiro: z.string().optional().default(''),
+  emailNfe: z.string().optional().default(''),
   homePage: z.string().optional().default(''),
   anexarBoleto: z.boolean().optional().default(false),
+  observacao: z.string().optional().default(''),
 
   // Auditoria
   usuarioInclusao: z.string().optional().default(''),
@@ -502,8 +504,8 @@ export const entidadeSchema = z.object({
   // decididos pelo servidor, como no legado (EntidadeFisica/Juridica.Validate). A tela só pergunta ao
   // sair do campo quando o parâmetro aceita inválido (cpfCnpj.ts).
 
-  // Pessoa Jurídica
-  if (data.tipoPessoa === 3) {
+  // VAL-DG-05: razão social da jurídica e da física com característica de jurídica (coluna NOT NULL).
+  if (data.tipoPessoa === 3 || data.fisicaTipoJuridica) {
     if (!data.apelido || data.apelido.trim().length === 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -513,52 +515,26 @@ export const entidadeSchema = z.object({
     }
   }
 
-  // Validação Condicional das Características Fiscais (se PJ ou PF com Carac. Jurídica)
-  const temCaracJuridica = data.tipoPessoa === 3 || data.fisicaTipoJuridica;
-  if (temCaracJuridica) {
-    if (!data.contribuinteIcms) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Contribuinte ICMS é obrigatório',
-        path: ['contribuinteIcms'],
-      });
-    }
-    
-    if (data.tipoPessoa === 3) {
-      if (!data.regimeTributario) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'Regime Tributário é obrigatório',
-          path: ['regimeTributario'],
-        });
-      }
-      if (!data.naturezaJuridica) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'Natureza Jurídica é obrigatória',
-          path: ['naturezaJuridica'],
-        });
-      }
-      if (!data.enquadramento) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'Enquadramento é obrigatório',
-          path: ['enquadramento'],
-        });
-      }
+  // VAL-DG-01..03: datas da física.
+  if (data.tipoPessoa === 2) {
+    for (const msg of validarDatas(data.dataNascimento ?? '', data.rgEmissao ?? '', new Date())) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: msg, path: [msg.includes('nascimento \'') ? 'dataNascimento' : 'rgEmissao'] });
     }
   }
 
-  // 3. Validação Condicional de Inscrição Estadual (se PJ ou PF com Carac. Jurídica)
-  const precisaInscEstadual = data.tipoPessoa === 3 || data.fisicaTipoJuridica;
-  if (precisaInscEstadual && data.contribuinteIcms === 'Sim') {
-    if (!data.inscricaoEstadual) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Inscrição Estadual é obrigatória para Contribuinte ICMS',
-        path: ['inscricaoEstadual'],
-      });
+  // VAL-DG-07: e-mails.
+  for (const campo of ['emailPrincipal', 'emailCompras', 'emailFinanceiro', 'emailVendas', 'emailNfe'] as const) {
+    const valor = data[campo] ?? '';
+    if (!emailEntidadeValido(valor)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: msgEmailEntidade(valor), path: [campo] });
     }
+  }
+
+  // Contribuinte ICMS (coluna NOT NULL; a tela já vem com o padrão da OP-DG-01). Natureza jurídica, regime,
+  // enquadramento e a inscrição estadual não são obrigatórios na tela (DG-D5): a inscrição segue o parâmetro
+  // TipoValidacaoInscricaoEstadual, conferido no servidor (VAL-DG-06).
+  if (!data.contribuinteIcms) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Contribuinte ICMS é obrigatório', path: ['contribuinteIcms'] });
   }
 
   // 4. Validação Condicional de Cliente (isCliente)

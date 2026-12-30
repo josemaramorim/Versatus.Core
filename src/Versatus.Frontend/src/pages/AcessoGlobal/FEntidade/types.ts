@@ -130,24 +130,24 @@ export interface IEntidadeForm {
   rgEmissor: string;
   rgEmissao: string;
   dataNascimento: string;
-  sexo: string;
-  estadoCivil: string;
-  cidadeNascimento: string;
-  grauInstrucao: string;
+  // RV-39a (DG-D2/D3): códigos do legado; null = não informado (o banco guarda 0).
+  sexo: number | null;
+  estadoCivil: number | null;
+  idCidadeNascimento: number | null;
+  idGrauInstrucao: number | null;
   fisicaTipoJuridica: boolean;
 
   // Caracteristicas Fiscais (PF com caracteristica juridica ou PJ)
   inscricaoEstadual: string;
   inscricaoMunicipal: string;
   inscricaoSuframa: string;
-  inscricaoRural: string;
-  contribuinteIcms: string;
+  contribuinteIcms: number | null;
 
   // Pessoa Jurídica
   cnpj: string;
-  regimeTributario: number;
-  naturezaJuridica: number;
-  enquadramento: string;
+  regimeTributario: number | null;
+  naturezaJuridica: number | null;
+  enquadramento: number | null;
 
   // E-mail / Internet
   emailPrincipal: string;
@@ -157,6 +157,7 @@ export interface IEntidadeForm {
   emailNfe: string;
   homePage: string;
   anexarBoleto: boolean;
+  observacao: string;
 
   // Auditoria
   usuarioInclusao: string;
@@ -390,20 +391,19 @@ export const defaultValues: IEntidadeForm = {
   rgEmissor: '',
   rgEmissao: '',
   dataNascimento: '',
-  sexo: '',
-  estadoCivil: '',
-  cidadeNascimento: '',
-  grauInstrucao: '',
+  sexo: null,
+  estadoCivil: null,
+  idCidadeNascimento: null,
+  idGrauInstrucao: null,
   fisicaTipoJuridica: false,
   inscricaoEstadual: '',
   inscricaoMunicipal: '',
   inscricaoSuframa: '',
-  inscricaoRural: '',
-  contribuinteIcms: 'Sim',
+  contribuinteIcms: null,
   cnpj: '',
-  regimeTributario: 1,
-  naturezaJuridica: 1,
-  enquadramento: 'ME',
+  regimeTributario: null,
+  naturezaJuridica: null,
+  enquadramento: null,
   emailPrincipal: '',
   emailVendas: '',
   emailCompras: '',
@@ -411,6 +411,7 @@ export const defaultValues: IEntidadeForm = {
   emailNfe: '',
   homePage: '',
   anexarBoleto: false,
+  observacao: '',
   usuarioInclusao: '',
   dataInclusao: '',
   horaInclusao: '',

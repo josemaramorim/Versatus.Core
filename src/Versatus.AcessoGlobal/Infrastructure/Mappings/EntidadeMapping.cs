@@ -53,10 +53,13 @@ public class EntidadeMapping : IEntityTypeConfiguration<Entidade>
         builder.Ignore(e => e.MensagemValidacaoCpfCnpj); // aviso, não é coluna
         builder.Ignore(e => e.AvisoBloqueioCpfCnpj); // aviso, não é coluna
         builder.Ignore(e => e.AvisoBairro); // aviso, não é coluna (VAL-EN-13)
+        builder.Ignore(e => e.MensagemValidacaoIE); // aviso, não é coluna (VAL-DG-06)
+        builder.Property(e => e.IdNaturezaJuridica).HasColumnName("IDGLONATUREZAJURIDICA");
+        builder.Property(e => e.AnexarBoletoEmailNfe).HasColumnName("ANEXARBOLETOEMAILNFE").IsRequired();
 
         builder.Property(e => e.TipoPessoa).HasColumnName("IdFisicaJuridica").IsRequired();
         builder.Property(e => e.ContribuinteICMS).HasColumnName("IDINDICADORCONTRIBUINTEICMS").IsRequired();
-        builder.Property(e => e.StatusCnpjCpf).HasColumnName("IdStatusCnpjCpf").IsRequired();
+        builder.Property(e => e.StatusCnpjCpf).HasColumnName("IdStatusCnpjCpf").HasConversion(EnumZeroNulo.Conversor<StatusCnpjCpf>());
         builder.Property(e => e.IdTipoPlataforma).HasColumnName("IDTIPOPLATAFORMA").IsRequired();
 
         // Auditoria

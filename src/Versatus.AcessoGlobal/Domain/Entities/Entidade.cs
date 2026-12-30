@@ -59,9 +59,18 @@ public class Entidade
     /// </summary>
     public string? AvisoBairro { get; set; }
 
+    /// <summary>
+    /// VAL-DG-06 (spec_entidade_dados_gerais): aviso do parâmetro TipoValidacaoInscricaoEstadual = Avisar (legado:
+    /// Entidade.MensagemValidacaoIE). Não é coluna.
+    /// </summary>
+    public string? MensagemValidacaoIE { get; set; }
+
+    public int? IdNaturezaJuridica { get; set; } // IDGLONATUREZAJURIDICA (PX-24)
+    public bool AnexarBoletoEmailNfe { get; set; }
+
     public EntidadeTipoPessoa TipoPessoa { get; set; }
     public IndicadorContribuinteICMS ContribuinteICMS { get; set; }
-    public StatusCnpjCpf StatusCnpjCpf { get; set; }
+    public StatusCnpjCpf? StatusCnpjCpf { get; set; } // 0 no banco = não informado (o legado grava 0)
     public int IdTipoPlataforma { get; set; } = 1309;
 
     // Relacionamentos 1:1 (Complementares)

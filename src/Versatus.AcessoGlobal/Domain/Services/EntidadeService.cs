@@ -191,23 +191,10 @@ public class EntidadeService : IEntidadeService
             }
         }
 
-        if (entidade.ContribuinteICMS == IndicadorContribuinteICMS.ContribuinteIsento)
-        {
-            entidade.InscricaoEstadual = "ISENTO";
-        }
-
-        if (!string.IsNullOrWhiteSpace(entidade.InscricaoEstadual) && entidade.InscricaoEstadual.ToUpper() != "ISENTO")
-        {
-            var cleanIE = new string(entidade.InscricaoEstadual.Where(char.IsDigit).ToArray());
-            if (string.IsNullOrEmpty(cleanIE))
-            {
-                errors.Add(new ValidationError("InscricaoEstadual", "Deve ser informado para inscrição estadual somente caracteres numéricos."));
-            }
-            if (cleanIE.Length < 2 || cleanIE.Length > 14)
-            {
-                errors.Add(new ValidationError("InscricaoEstadual", "Deve ser informado no mínimo 2 e no máximo 14 caracteres numéricos para inscrição estadual."));
-            }
-        }
+        // Entidade.ValidarInscricaoEstadual com o PAR-51 (spec_entidade_dados_gerais VAL-DG-06).
+        EntidadeDadosGerais.ValidarInscricaoEstadual(entidade, await _parametroRepository.GetParametroValorAsync(
+            EntidadeDadosGerais.ParTipoValidacaoInscricaoEstadual, _contexto.IdEmpresa, _contexto.IdFilial, cancellationToken), errors);
+        EntidadeDadosGerais.ValidarEmails(entidade, errors); // VAL-DG-07
 
         if (!string.IsNullOrWhiteSpace(entidade.InscricaoSuframa))
         {
@@ -231,7 +218,8 @@ public class EntidadeService : IEntidadeService
         }
 
         // 1. Validação de Razão Social
-        if (entidade.TipoPessoa == EntidadeTipoPessoa.Juridica && entidade.PessoaJuridica != null)
+        // Jurídica ou física com característica de jurídica (Entidade.ValidarEntidadeFisicaJuridica).
+        if (entidade.PessoaJuridica != null)
         {
             var razaoSocial = entidade.PessoaJuridica.RazaoSocial;
             if (!string.IsNullOrEmpty(razaoSocial))
@@ -540,9 +528,7 @@ public class EntidadeService : IEntidadeService
             var tipoEnum = dto.TipoPessoa == (int)EntidadeTipoPessoa.Juridica ? EntidadeTipoPessoa.Juridica : EntidadeTipoPessoa.Fisica;
             var entidade = new Entidade
             {
-                Nome = (tipoEnum == EntidadeTipoPessoa.Juridica && !string.IsNullOrWhiteSpace(dto.Apelido)) 
-                    ? dto.Apelido 
-                    : dto.Nome,
+                Nome = dto.Nome, // OP-DG-03: o Nome é o Nome (a razão social vai para a jurídica)
                 Email = dto.Email,
                 EmailNFE = dto.EmailNFE,
                 EmailFinanceiro = dto.EmailFinanceiro,
@@ -576,21 +562,14 @@ public class EntidadeService : IEntidadeService
                 HoraInclusao = DateTime.Now
             };
 
-            if (tipoEnum == EntidadeTipoPessoa.Fisica)
+            // Dados gerais da física e da jurídica (spec_entidade_dados_gerais RV-39a).
+            var sexoPadrao = EntidadeDadosGerais.LerSexoPadrao(await _parametroRepository.GetParametroValorAsync(
+                EntidadeDadosGerais.ParSexoPadrao, _contexto.IdEmpresa, _contexto.IdFilial, cancellationToken));
+            var errosDados = EntidadeDadosGerais.Aplicar(entidade, dto, 0, inclusao: true, sexoPadrao, DateTime.Today);
+            if (errosDados.Count > 0)
             {
-                entidade.PessoaFisica = new DadosPessoaFisica
-                {
-                    Cpf = dto.Cpf ?? string.Empty,
-                    Rg = dto.Rg ?? string.Empty
-                };
-            }
-            else
-            {
-                entidade.PessoaJuridica = new DadosPessoaJuridica
-                {
-                    Cnpj = dto.Cnpj ?? string.Empty,
-                    RazaoSocial = dto.Nome
-                };
+                await transaction.RollbackAsync(cancellationToken);
+                return Result<Entidade>.Fail(errosDados.ToArray());
             }
 
             entidade.IdEntidade = await _geradorSequencial.ProximoAsync("Entidade", SequencialTipo.Geral, cancellationToken);
@@ -679,9 +658,7 @@ public class EntidadeService : IEntidadeService
 
             var tipoEnum = dto.TipoPessoa == (int)EntidadeTipoPessoa.Juridica ? EntidadeTipoPessoa.Juridica : EntidadeTipoPessoa.Fisica;
 
-            entidade.Nome = (tipoEnum == EntidadeTipoPessoa.Juridica && !string.IsNullOrWhiteSpace(dto.Apelido)) 
-                ? dto.Apelido 
-                : dto.Nome;
+            entidade.Nome = dto.Nome; // OP-DG-03
             entidade.Email = dto.Email;
             entidade.EmailNFE = dto.EmailNFE;
             entidade.EmailFinanceiro = dto.EmailFinanceiro;
@@ -715,25 +692,12 @@ public class EntidadeService : IEntidadeService
             entidade.DataAlteracao = DateTime.Today;
             entidade.HoraAlteracao = DateTime.Now;
 
-            if (tipoEnum == EntidadeTipoPessoa.Fisica)
+            // Dados gerais da física e da jurídica (spec_entidade_dados_gerais RV-39a).
+            var errosDados = EntidadeDadosGerais.Aplicar(entidade, dto, id, inclusao: false, null, DateTime.Today);
+            if (errosDados.Count > 0)
             {
-                if (entidade.PessoaFisica == null)
-                {
-                    entidade.PessoaFisica = new DadosPessoaFisica { IdEntidade = id };
-                }
-                entidade.PessoaFisica.Cpf = dto.Cpf ?? string.Empty;
-                entidade.PessoaFisica.Rg = dto.Rg ?? string.Empty;
-                entidade.PessoaJuridica = null;
-            }
-            else
-            {
-                if (entidade.PessoaJuridica == null)
-                {
-                    entidade.PessoaJuridica = new DadosPessoaJuridica { IdEntidade = id };
-                }
-                entidade.PessoaJuridica.Cnpj = dto.Cnpj ?? string.Empty;
-                entidade.PessoaJuridica.RazaoSocial = dto.Nome;
-                entidade.PessoaFisica = null;
+                await transaction.RollbackAsync(cancellationToken);
+                return Result<Entidade>.Fail(errosDados.ToArray());
             }
 
             // Endereços (spec_entidade_enderecos OP-EN-12): sem lista, os gravados ficam e são conferidos.

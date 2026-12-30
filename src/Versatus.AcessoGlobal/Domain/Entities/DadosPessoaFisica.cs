@@ -16,6 +16,8 @@ public class DadosPessoaFisica
     public SexoTipo? Sexo { get; set; }
     public EstadoCivilTipo? EstadoCivil { get; set; }
     public bool? FisicaTipoJuridica { get; set; }
+    public int? IdGrauInstrucao { get; set; } // IDRHGRAUINSTRUCAO (PX-25)
+    public int? IdCidadeNascimento { get; set; } // IDGLOCIDADE (PX-20b)
 
     // Relacionamento reverso
     public Entidade? Entidade { get; set; }

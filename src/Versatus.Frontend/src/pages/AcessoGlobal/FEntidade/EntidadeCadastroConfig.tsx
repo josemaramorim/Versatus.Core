@@ -2,6 +2,7 @@
 import { enderecoDoBackend, enderecoParaBackend } from './enderecos';
 import { contatoDoBackend, contatoParaBackend, telefoneDoBackend, telefoneParaBackend } from './telefonesContatos';
 import { cnaeDoBackend, cnaeParaBackend, empresaDoBackend, empresaParaBackend } from './cnaesEmpresas';
+import { codigoOuNulo, contribuinteLido, dataDoBackend, temJuridica } from './dadosGerais';
 import { Box, Chip, Tooltip } from '@mui/material';
 import type { ZodTypeAny } from 'zod';
 import type { IColunaConfig, IFiltroConfig } from '../../../types/cadastro';
@@ -57,18 +58,37 @@ export class EntidadeCadastroConfig extends BaseCadastroConfig<IEntidadeForm> {
     const rawId = backend.idEntidade ?? backend.id ?? backend.codigo;
     // Backend C# (DEC-007) e frontend Zod usam a mesma convenção do legado: 2 = Fisica, 3 = Juridica.
     const mappedTipoPessoa = backend.tipoPessoa || 2;
+    const pf = backend.pessoaFisica ?? {};
+    const pj = backend.pessoaJuridica ?? {};
+    const fisicaTipoJuridica = mappedTipoPessoa === 2 && !!pf.fisicaTipoJuridica;
 
     return {
       ...defaultValues,
       idEntidade: Number(rawId || 0),
       codigo: String(rawId || ''),
-      razaoSocial: backend.razaoSocial || backend.nome || '',
-      apelido: backend.apelido || backend.pessoaJuridica?.razaoSocial || '',
+      // Nos campos da tela, `razaoSocial` é o Nome e `apelido` é a razão social (GLOENTIDADEJURIDICA.RAZAOSOCIAL).
+      razaoSocial: backend.nome || '',
+      apelido: pj.razaoSocial || '',
       tipoPessoa: mappedTipoPessoa,
       ativo: backend.ativo ?? true,
       cpf: backend.cpf || backend.pessoaFisica?.cpf || '',
       cnpj: backend.cnpj || backend.pessoaJuridica?.cnpj || '',
       rg: backend.rg || backend.pessoaFisica?.rg || '',
+      // RV-39a — Dados gerais (DG-D3: 0 = não informado).
+      rgEmissor: pf.orgaoEmissorRg || '',
+      rgEmissao: dataDoBackend(pf.dataEmissaoRg),
+      dataNascimento: dataDoBackend(pf.dataNascimento),
+      sexo: codigoOuNulo(pf.sexo),
+      estadoCivil: codigoOuNulo(pf.estadoCivil),
+      idGrauInstrucao: codigoOuNulo(pf.idGrauInstrucao),
+      idCidadeNascimento: codigoOuNulo(pf.idCidadeNascimento),
+      fisicaTipoJuridica,
+      regimeTributario: codigoOuNulo(pj.regimeTributario),
+      enquadramento: codigoOuNulo(pj.enquadramento),
+      naturezaJuridica: codigoOuNulo(backend.idNaturezaJuridica),
+      contribuinteIcms: contribuinteLido(backend.contribuinteICMS, mappedTipoPessoa, fisicaTipoJuridica),
+      anexarBoleto: !!backend.anexarBoletoEmailNfe,
+      observacao: backend.observacao || '',
       isCliente: backend.isCliente || false,
       isFornecedor: backend.isFornecedor || false,
       isFuncionario: backend.isFuncionario || false,
@@ -107,18 +127,20 @@ export class EntidadeCadastroConfig extends BaseCadastroConfig<IEntidadeForm> {
     const rawId = Number(form.codigo || 0);
     // Backend C# (DEC-007) usa a mesma convenção do frontend Zod: 2 = Fisica, 3 = Juridica.
     const backendTipoPessoa = Number(form.tipoPessoa);
+    const fisica = backendTipoPessoa === 2;
+    const comJuridica = temJuridica(backendTipoPessoa, form.fisicaTipoJuridica);
 
     return {
       idEntidade: rawId,
       nome: form.razaoSocial || '',
-      apelido: form.apelido || '',
+      razaoSocial: comJuridica ? form.apelido || '' : null,
       email: form.emailPrincipal || '',
       emailNFE: form.emailNfe || '',
       emailFinanceiro: form.emailFinanceiro || '',
       emailVenda: form.emailVendas || '',
       emailCompra: form.emailCompras || '',
       homePage: form.homePage || '',
-      observacao: (form as any).observacao || '',
+      observacao: form.observacao || '',
       inscricaoEstadual: form.inscricaoEstadual || '',
       inscricaoMunicipal: form.inscricaoMunicipal || '',
       inscricaoSuframa: form.inscricaoSuframa || '',
@@ -127,6 +149,20 @@ export class EntidadeCadastroConfig extends BaseCadastroConfig<IEntidadeForm> {
       cpf: form.cpf || '',
       cnpj: form.cnpj || '',
       rg: form.rg || '',
+      // RV-39a — Dados gerais.
+      idNaturezaJuridica: form.naturezaJuridica ?? null,
+      contribuinteICMS: form.contribuinteIcms ?? null,
+      anexarBoletoEmailNfe: !!form.anexarBoleto,
+      sexo: fisica ? form.sexo ?? null : null,
+      estadoCivil: fisica ? form.estadoCivil ?? null : null,
+      dataNascimento: fisica && form.dataNascimento ? form.dataNascimento : null,
+      orgaoEmissorRg: fisica ? form.rgEmissor || '' : null,
+      dataEmissaoRg: fisica && form.rgEmissao ? form.rgEmissao : null,
+      idGrauInstrucao: fisica ? form.idGrauInstrucao ?? null : null,
+      idCidadeNascimento: fisica ? form.idCidadeNascimento ?? null : null,
+      fisicaTipoJuridica: fisica && !!form.fisicaTipoJuridica,
+      regimeTributario: comJuridica ? form.regimeTributario ?? null : null,
+      enquadramento: comJuridica ? form.enquadramento ?? null : null,
       isCliente: form.isCliente || false,
       isFornecedor: form.isFornecedor || false,
       isFuncionario: form.isFuncionario || false,
@@ -159,7 +195,10 @@ export class EntidadeCadastroConfig extends BaseCadastroConfig<IEntidadeForm> {
   // e TipoBloqueioCpfCnpjDuplicado = "Avisar" (spec_entidade_parametros EP-01): os dois avisos juntos, como o legado.
   override getAvisoAposGravar(dados: any): string | null {
     // + VAL-EN-13: aviso do bairro (AcaoBairroEntidade = Avisar ou sem valor)
-    const avisos = [dados?.mensagemValidacaoCpfCnpj, dados?.avisoBloqueioCpfCnpj, dados?.avisoBairro].filter(Boolean);
+    // + VAL-DG-06: aviso da inscrição estadual (TipoValidacaoInscricaoEstadual = Avisar)
+    const avisos = [
+      dados?.mensagemValidacaoIE, dados?.mensagemValidacaoCpfCnpj, dados?.avisoBloqueioCpfCnpj, dados?.avisoBairro,
+    ].filter(Boolean);
     return avisos.length ? avisos.join('\r\n') : null;
   }
 
@@ -317,16 +356,9 @@ export class EntidadeCadastroConfig extends BaseCadastroConfig<IEntidadeForm> {
   // Gancho opcional para processamento antes de salvar (OOP)
   override beforeSave(record: IEntidadeForm): IEntidadeForm {
     console.log('FEntidade - Executando processamento pré-salvamento:', record.codigo);
-    if (record.tipoPessoa === 2) {
-      return {
-        ...record,
-        cnpj: '',
-        inscricaoEstadual: '',
-        inscricaoMunicipal: '',
-        inscricaoSuframa: '',
-        contribuinteIcms: 'Sim'
-      };
-    }
+    // A limpeza da OP-DG-04 (LimparEdicaoPessoa) acontece ao trocar o tipo de pessoa ou a característica de
+    // jurídica (index.tsx), como no legado; aqui só o CNPJ, que a física não tem.
+    if (record.tipoPessoa === 2) return { ...record, cnpj: '' };
     return record;
   }
 }
