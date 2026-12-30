@@ -561,6 +561,7 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
               indicatorColor="primary"
               variant="scrollable"
               scrollButtons="auto"
+              allowScrollButtonsMobile
             >
               <Tab label={renderTabLabel("Dados Gerais", "dados_gerais")} />
               <Tab label={renderTabLabel("Informações Gerais", "info_gerais")} />

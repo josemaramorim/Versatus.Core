@@ -606,7 +606,7 @@ export const CondicaoPagamentoFormView: React.FC<ICondicaoPagamentoFormViewProps
 
           {/* Abas dinâmicas baseadas no Tipo da Condição */}
           <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
-            <Tabs value={activeTab} onChange={handleTabChange} aria-label="Abas da Condição de Pagamento">
+            <Tabs value={activeTab} onChange={handleTabChange} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile aria-label="Abas da Condição de Pagamento">
               {idTipoCondicaoPagto === 36 && <Tab label="Aba 1: Parcelamento" />}
               {idTipoCondicaoPagto === 37 && <Tab label="Aba 2: Faixas" />}
               {idTipoCondicaoPagto === 38 && <Tab label="Aba 3: Semanal" />}

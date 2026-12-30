@@ -16,7 +16,10 @@ export const InfoGeraisTab: React.FC<IInfoGeraisTabProps> = ({
       <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
         <Tabs 
           value={activeInfoTab} 
-          onChange={(_, val) => setActiveInfoTab(val)} 
+          onChange={(_, val) => setActiveInfoTab(val)}
+          variant="scrollable"
+          scrollButtons="auto"
+          allowScrollButtonsMobile
         >
           <Tab label="1. Endereços" />
           <Tab label="2. Telefones" />

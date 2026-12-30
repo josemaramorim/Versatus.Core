@@ -33,7 +33,7 @@ export function CrudTable<T>({
   onDeletarClick
 }: ICrudTableProps<T>) {
   return (
-    <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 1.5, overflow: 'hidden' }}>
+    <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 1.5, overflowX: 'auto' }}>
       <Table size="medium">
         <TableHead sx={{ bgcolor: 'background.default' }}>
           <TableRow>

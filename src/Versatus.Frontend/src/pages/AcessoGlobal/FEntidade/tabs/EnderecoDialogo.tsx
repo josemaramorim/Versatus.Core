@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Alert, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, FormControlLabel,
+  Alert, Box, Button, Checkbox, DialogActions, DialogContent, DialogTitle, FormControl, FormControlLabel,
   Grid, IconButton, InputLabel, MenuItem, Select, TextField, Tooltip,
 } from '@mui/material';
+import { DialogoResponsivo } from '../../../../components/common/DialogoResponsivo';
 import AddIcon from '@mui/icons-material/Add';
 import { Lookup } from '../../../../components/common/Lookup';
 import { CEPMask } from '../../../../components/common/TextMasks';
@@ -118,7 +119,7 @@ export const EnderecoDialogo: React.FC<IEnderecoDialogoProps> = ({ aberto, inici
   };
 
   return (
-    <Dialog open={aberto} onClose={onCancelar} maxWidth="md" fullWidth>
+    <DialogoResponsivo open={aberto} onClose={onCancelar} maxWidth="md" fullWidth>
       <DialogTitle>Endereço</DialogTitle>
       <DialogContent>
         <Box sx={{ pt: 1 }}>
@@ -218,6 +219,6 @@ export const EnderecoDialogo: React.FC<IEnderecoDialogoProps> = ({ aberto, inici
         <Button onClick={onCancelar}>Cancelar</Button>
         <Button variant="contained" onClick={confirmar}>Confirmar</Button>
       </DialogActions>
-    </Dialog>
+    </DialogoResponsivo>
   );
 };

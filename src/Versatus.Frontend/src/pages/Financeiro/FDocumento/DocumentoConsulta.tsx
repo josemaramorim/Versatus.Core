@@ -283,7 +283,7 @@ export const DocumentoConsulta: React.FC<{ doc: IDocumentoForm }> = ({ doc }) =>
         <Alert severity="info" sx={{ mb: 2 }}>
           Consulta do documento {doc.numeroDocumento || `#${doc.idDocumento}`}.
         </Alert>
-        <Tabs value={atual.id} onChange={(_, valor) => setAba(valor)} variant="scrollable" sx={{ mb: 2 }}>
+        <Tabs value={atual.id} onChange={(_, valor) => setAba(valor)} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile sx={{ mb: 2 }}>
           {abas.map((a) => (
             <Tab key={a.id} value={a.id} label={a.titulo} />
           ))}

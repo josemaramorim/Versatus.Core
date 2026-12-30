@@ -1,6 +1,5 @@
 import React from 'react';
 import { 
-  Dialog, 
   DialogTitle, 
   DialogContent, 
   DialogActions, 
@@ -10,6 +9,7 @@ import {
   Box,
   LinearProgress
 } from '@mui/material';
+import { DialogoResponsivo } from '../common/DialogoResponsivo';
 import { X, Save, RotateCcw, Trash2 } from 'lucide-react';
 import type { CadastroModalMode } from '../../types/cadastro';
 
@@ -52,7 +52,7 @@ export const CrudModal: React.FC<ICrudModalProps> = ({
   };
 
   return (
-    <Dialog 
+    <DialogoResponsivo 
       open={open} 
       onClose={onClose} 
       maxWidth="lg" 
@@ -112,7 +112,7 @@ export const CrudModal: React.FC<ICrudModalProps> = ({
       {/* Rodapé do Modal (Ações) */}
       <DialogActions sx={{ p: 2.5, bgcolor: 'background.default', gap: 1.5 }}>
         {(mode === 'insert' || mode === 'edit') && (
-          <Box sx={{ display: 'flex', gap: 1.5, ml: 'auto' }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 1.5, ml: 'auto' }}>
             <Button
               variant="contained"
               color="primary"
@@ -147,7 +147,7 @@ export const CrudModal: React.FC<ICrudModalProps> = ({
         )}
 
         {mode === 'delete' && (
-          <Box sx={{ display: 'flex', gap: 1.5, ml: 'auto' }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 1.5, ml: 'auto' }}>
             <Button
               variant="contained"
               color="error"
@@ -169,6 +169,6 @@ export const CrudModal: React.FC<ICrudModalProps> = ({
           </Box>
         )}
       </DialogActions>
-    </Dialog>
+    </DialogoResponsivo>
   );
 };

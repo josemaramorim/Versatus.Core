@@ -355,7 +355,7 @@ export const DocumentoEdicaoForm: React.FC<IDocumentoEdicaoFormProps> = ({ mode,
       <Card variant="outlined">
         <CardContent>
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 2 }}>
-            <Tabs value={abaAtual} onChange={(_, v) => setAba(v)} variant="scrollable" sx={{ flex: 1 }}>
+            <Tabs value={abaAtual} onChange={(_, v) => setAba(v)} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile sx={{ flex: 1, minWidth: 0 }}>
               {abas.map((a) => (
                 <Tab key={a.id} value={a.id} label={a.titulo} />
               ))}

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Grid, TextField } from '@mui/material';
+import { Alert, Box, Button, DialogActions, DialogContent, DialogTitle, Grid, TextField } from '@mui/material';
+import { DialogoResponsivo } from '../../../../components/common/DialogoResponsivo';
 import { Lookup } from '../../../../components/common/Lookup';
 import { CEPMask } from '../../../../components/common/TextMasks';
 import { buildApiEndpoint, getApiHeaders } from '../../../../config/api';
@@ -76,7 +77,7 @@ export const CadastroCidadeBairroDialogo: React.FC<ICadastroCidadeBairroDialogoP
   };
 
   return (
-    <Dialog open onClose={onCancelar} maxWidth="sm" fullWidth>
+    <DialogoResponsivo open onClose={onCancelar} maxWidth="sm" fullWidth>
       <DialogTitle>{tituloCadastroRapido(modo)}</DialogTitle>
       <DialogContent>
         <Box sx={{ pt: 1 }}>
@@ -120,6 +121,6 @@ export const CadastroCidadeBairroDialogo: React.FC<ICadastroCidadeBairroDialogoP
         <Button onClick={onCancelar}>Sair</Button>
         <Button variant="contained" onClick={() => void confirmar()} disabled={gravando}>Confirmar</Button>
       </DialogActions>
-    </Dialog>
+    </DialogoResponsivo>
   );
 };
