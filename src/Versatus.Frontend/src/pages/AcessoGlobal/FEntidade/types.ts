@@ -4,19 +4,8 @@ import type { IContato, ITelefone } from './telefonesContatos';
 export type { IEndereco } from './enderecos';
 export type { IContato, ITelefone } from './telefonesContatos';
 
-export interface ICnae {
-  key?: string;
-  codigo: string;
-  descricao: string;
-  principal: boolean;
-}
-
-export interface IEmpresa {
-  key?: string;
-  codigoEmpresa: string;
-  nomeEmpresa: string;
-  vinculada: boolean;
-}
+export type { ICnaeEntidade as ICnae, IEmpresaVinculada as IEmpresa } from './cnaesEmpresas';
+import type { ICnaeEntidade as ICnae, IEmpresaVinculada as IEmpresa } from './cnaesEmpresas';
 
 export interface ICliReferencia {
   key?: string;

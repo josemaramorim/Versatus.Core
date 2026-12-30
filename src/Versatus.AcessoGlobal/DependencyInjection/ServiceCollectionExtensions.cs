@@ -21,6 +21,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IOrganizacaoRepository, OrganizacaoRepository>();
         services.AddScoped<ITabelaReferencias, TabelaReferencias>();
         services.AddScoped<IIndiceEconomicoValores, IndiceEconomicoValores>();
+        services.AddScoped<IEntidadeEmpresaAcesso, EntidadeEmpresaAcesso>();
         services.AddScoped<IHistoricoPadraoReferencias, HistoricoPadraoReferencias>();
 
 
@@ -31,6 +32,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<EntidadeEnderecoService>();
         // Telefones e contatos da Entidade — docs/spec_entidade_telefones_contatos.md
         services.AddScoped<EntidadeTelefoneContatoService>();
+        services.AddScoped<EntidadeCnaeEmpresaService>();
         services.AddScoped<IAutenticacaoService, AutenticacaoService>();
         services.AddScoped<IClienteService, ClienteService>();
         services.AddScoped<IFornecedorService, FornecedorService>();

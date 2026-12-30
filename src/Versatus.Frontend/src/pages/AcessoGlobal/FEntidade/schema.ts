@@ -130,16 +130,19 @@ export const contatoSchema = z.object({
   observacao: z.string().default(''),
 });
 
+// CNAEs e empresas vinculadas (spec_entidade_cnaes_empresas): as regras ficam no diálogo (cnaesEmpresas.ts) e no servidor.
 export const cnaeSchema = z.object({
-  codigo: z.string().min(1, 'Código é obrigatório'),
-  descricao: z.string().min(1, 'Descrição é obrigatória'),
-  principal: z.boolean(),
+  id: z.number().optional(),
+  idCnae: z.number().nullable().default(null),
+  cnae: z.string().default(''),
+  principal: z.boolean().default(false),
 });
 
 export const empresaSchema = z.object({
-  codigoEmpresa: z.string().min(1, 'Código é obrigatório'),
-  nomeEmpresa: z.string().min(1, 'Nome é obrigatório'),
-  vinculada: z.boolean(),
+  idEmpresa: z.number().nullable().default(null),
+  empresa: z.string().default(''),
+  ativo: z.boolean().default(true),
+  gravada: z.boolean().default(false),
 });
 
 export const cliReferenciaSchema = z.object({

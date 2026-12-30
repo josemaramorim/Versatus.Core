@@ -1,6 +1,7 @@
 
 import { enderecoDoBackend, enderecoParaBackend } from './enderecos';
 import { contatoDoBackend, contatoParaBackend, telefoneDoBackend, telefoneParaBackend } from './telefonesContatos';
+import { cnaeDoBackend, cnaeParaBackend, empresaDoBackend, empresaParaBackend } from './cnaesEmpresas';
 import { Box, Chip, Tooltip } from '@mui/material';
 import type { ZodTypeAny } from 'zod';
 import type { IColunaConfig, IFiltroConfig } from '../../../types/cadastro';
@@ -96,6 +97,8 @@ export class EntidadeCadastroConfig extends BaseCadastroConfig<IEntidadeForm> {
       enderecos: (backend.enderecos || []).map(enderecoDoBackend),
       telefones: (backend.telefones || []).map(telefoneDoBackend),
       contatos: (backend.contatos || []).map(contatoDoBackend),
+      cnaes: (backend.pessoaJuridica?.cnaes || []).map(cnaeDoBackend),
+      empresas: (backend.empresas || []).map(empresaDoBackend),
     } as IEntidadeForm;
   }
 
@@ -145,6 +148,10 @@ export class EntidadeCadastroConfig extends BaseCadastroConfig<IEntidadeForm> {
       // spec_entidade_telefones_contatos: as duas listas inteiras vão junto (OP-TE-03 / OP-CO-03).
       telefones: (form.telefones || []).map(telefoneParaBackend),
       contatos: (form.contatos || []).map(contatoParaBackend),
+      // spec_entidade_cnaes_empresas: CNAEs só da jurídica (ED-D5); empresas só na alteração (OP-EE-02). Na inclusão
+      // o servidor vincula a empresa logada (OP-EE-01).
+      cnaes: form.tipoPessoa === 3 ? (form.cnaes || []).map(cnaeParaBackend) : null,
+      empresas: Number(form.idEntidade || 0) > 0 ? (form.empresas || []).map(empresaParaBackend) : null,
     };
   }
 

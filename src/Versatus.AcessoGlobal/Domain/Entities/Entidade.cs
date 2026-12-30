@@ -75,6 +75,8 @@ public class Entidade
     public IReadOnlyList<EntidadeTelefone> Telefones => _telefones.AsReadOnly();
     private readonly List<EntidadeContato> _contatos = [];
     public IReadOnlyList<EntidadeContato> Contatos => _contatos.AsReadOnly();
+    private readonly List<EntidadeEmpresa> _empresas = [];
+    public IReadOnlyList<EntidadeEmpresa> Empresas => _empresas.AsReadOnly();
 
     // Auditoria
     public int IdUsuarioInclusao { get; set; }
@@ -104,6 +106,14 @@ public class Entidade
         ArgumentNullException.ThrowIfNull(telefones);
         _telefones.Clear();
         _telefones.AddRange(telefones);
+    }
+
+    /// <summary>Troca a lista de empresas pela gravada (OP-EE-01/02, spec_entidade_cnaes_empresas).</summary>
+    public void DefinirEmpresas(IEnumerable<EntidadeEmpresa> empresas)
+    {
+        ArgumentNullException.ThrowIfNull(empresas);
+        _empresas.Clear();
+        _empresas.AddRange(empresas);
     }
 
     /// <summary>Troca a lista de contatos pela gravada (OP-CO-03, spec_entidade_telefones_contatos).</summary>
