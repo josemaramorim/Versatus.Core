@@ -6,7 +6,7 @@ using Xunit;
 namespace Versatus.AcessoGlobal.Tests;
 
 /// <summary>
-/// Códigos do tipo de endereço (Regra 19) e a trava que ainda vale para telefones, contatos e CNAEs (RV-38b/c).
+/// Códigos do tipo de endereço (Regra 19) e a trava que ainda vale para os CNAEs (RV-38c).
 /// </summary>
 public class EntidadeEnderecoTravaTests
 {
@@ -23,12 +23,12 @@ public class EntidadeEnderecoTravaTests
         => Assert.Equal(new[] { 10, 11, 12, 327 }, Enum.GetValues<EnderecoTipo>().Select(v => (int)v).OrderBy(v => v));
 
     [Fact]
-    public void SalvarEntidadeDto_AindaNaoRecebeTelefonesContatosCnaes()
+    public void SalvarEntidadeDto_AindaNaoRecebeCnaes()
     {
-        // Endereços entram no RV-38a1; telefones, contatos e CNAEs só no RV-38b/c.
+        // Endereços entram no RV-38a1, telefones e contatos no RV-38b; CNAEs só no RV-38c.
         var nomes = typeof(SalvarEntidadeDto).GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(p => p.Name).ToList();
-        Assert.Contains("Enderecos", nomes);
-        foreach (var lista in new[] { "Telefones", "Contatos", "Cnaes" })
-            Assert.DoesNotContain(lista, nomes);
+        foreach (var lista in new[] { "Enderecos", "Telefones", "Contatos" })
+            Assert.Contains(lista, nomes);
+        Assert.DoesNotContain("Cnaes", nomes);
     }
 }

@@ -1,5 +1,6 @@
 
 import { enderecoDoBackend, enderecoParaBackend } from './enderecos';
+import { contatoDoBackend, contatoParaBackend, telefoneDoBackend, telefoneParaBackend } from './telefonesContatos';
 import { Box, Chip, Tooltip } from '@mui/material';
 import type { ZodTypeAny } from 'zod';
 import type { IColunaConfig, IFiltroConfig } from '../../../types/cadastro';
@@ -93,6 +94,8 @@ export class EntidadeCadastroConfig extends BaseCadastroConfig<IEntidadeForm> {
       emailCompras: backend.emailCompras || backend.emailCompra || '',
       homePage: backend.homePage || '',
       enderecos: (backend.enderecos || []).map(enderecoDoBackend),
+      telefones: (backend.telefones || []).map(telefoneDoBackend),
+      contatos: (backend.contatos || []).map(contatoDoBackend),
     } as IEntidadeForm;
   }
 
@@ -139,6 +142,9 @@ export class EntidadeCadastroConfig extends BaseCadastroConfig<IEntidadeForm> {
       isIntermediador: form.isIntermediador || false,
       // spec_entidade_enderecos: a lista inteira vai junto e o servidor inclui, altera e exclui na mesma transação.
       enderecos: (form.enderecos || []).map(enderecoParaBackend),
+      // spec_entidade_telefones_contatos: as duas listas inteiras vão junto (OP-TE-03 / OP-CO-03).
+      telefones: (form.telefones || []).map(telefoneParaBackend),
+      contatos: (form.contatos || []).map(contatoParaBackend),
     };
   }
 

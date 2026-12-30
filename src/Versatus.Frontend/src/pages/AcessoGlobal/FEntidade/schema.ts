@@ -105,17 +105,29 @@ export const enderecoSchema = z.object({
   caixaPostal: z.string().default(''),
 });
 
+// Telefones e contatos (spec_entidade_telefones_contatos): as regras ficam no diálogo (telefonesContatos.ts) e no servidor.
 export const telefoneSchema = z.object({
-  tipo: z.string(),
-  numero: z.string().min(1, 'Número é obrigatório'),
-  contato: z.string().optional().default(''),
+  id: z.number().optional(),
+  tipo: z.number().nullable().default(null),
+  ddd: z.string().default(''),
+  ddi: z.string().default(''),
+  telefone: z.string().default(''),
+  observacao: z.string().default(''),
 });
 
 export const contatoSchema = z.object({
-  nome: z.string().min(1, 'Nome é obrigatório'),
-  cargo: z.string().optional().default(''),
-  email: z.string().email('E-mail inválido').or(z.literal('')).optional().default(''),
-  celular: z.string().optional().default(''),
+  id: z.number().optional(),
+  idTipoContato: z.number().nullable().default(null),
+  tipoContato: z.string().default(''),
+  nome: z.string().default(''),
+  cpf: z.string().default(''),
+  rg: z.string().default(''),
+  dataNascimento: z.string().default(''),
+  ddi: z.string().default(''),
+  ddd: z.string().default(''),
+  telefone: z.string().default(''),
+  email: z.string().default(''),
+  observacao: z.string().default(''),
 });
 
 export const cnaeSchema = z.object({

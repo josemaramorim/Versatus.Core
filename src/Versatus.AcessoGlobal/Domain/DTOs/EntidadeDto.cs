@@ -46,6 +46,39 @@ public record SalvarEntidadeDto
     /// estão (e são conferidos pelas regras da lista).
     /// </summary>
     public IReadOnlyList<SalvarEntidadeEnderecoDto>? Enderecos { get; init; }
+
+    /// <summary>Telefones (spec_entidade_telefones_contatos OP-TE-03): a lista inteira. Null: os gravados ficam.</summary>
+    public IReadOnlyList<SalvarEntidadeTelefoneDto>? Telefones { get; init; }
+
+    /// <summary>Contatos (spec_entidade_telefones_contatos OP-CO-03): a lista inteira. Null: os gravados ficam.</summary>
+    public IReadOnlyList<SalvarEntidadeContatoDto>? Contatos { get; init; }
+}
+
+/// <summary>Um telefone da entidade (GLOENTIDADETELEFONE). Sem id: telefone novo. TipoTelefone: 14, 15, 16 ou 17.</summary>
+public record SalvarEntidadeTelefoneDto
+{
+    public int? IdEntidadeTelefone { get; init; }
+    public int? TipoTelefone { get; init; }
+    public string? Ddd { get; init; }
+    public string? Ddi { get; init; }
+    public string? Telefone { get; init; }
+    public string? Observacao { get; init; }
+}
+
+/// <summary>Um contato da entidade (GLOENTIDADECONTATO). Sem id: contato novo.</summary>
+public record SalvarEntidadeContatoDto
+{
+    public int? IdEntidadeContato { get; init; }
+    public int? IdTipoContato { get; init; }
+    public string? Nome { get; init; }
+    public string? Cpf { get; init; }
+    public string? Rg { get; init; }
+    public DateTime? DataNascimento { get; init; }
+    public string? Ddi { get; init; }
+    public string? Ddd { get; init; }
+    public string? Telefone { get; init; }
+    public string? Email { get; init; }
+    public string? Observacao { get; init; }
 }
 
 /// <summary>Um endereço da entidade (GLOENTIDADEENDERECO). Sem id: endereço novo. TipoEndereco: 10, 11, 12 ou 327.</summary>

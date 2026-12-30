@@ -32,14 +32,14 @@ describe('FEntidade — sem opções de FK inventadas', () => {
   });
 });
 
-// Endereços (spec_entidade_enderecos): a lista vai junto com a Entidade; telefones, contatos e CNAEs ainda não (RV-38b/c).
+// Endereços, telefones e contatos vão junto com a Entidade; CNAEs ainda não (RV-38c).
 // O tipo usa os códigos do legado (GLOTIPOENUMERADO pai 9, Regra 19).
 import { TIPOS_ENDERECO } from './enderecoTipo';
 describe('FEntidade — endereços', () => {
-  it('envia os endereços, mas não telefones, contatos nem CNAEs', () => {
+  it('envia endereços, telefones e contatos, mas não CNAEs', () => {
     const corpo = new EntidadeCadastroConfig().mapFormToBackend({ ...defaultValues, razaoSocial: 'X' } as never);
-    expect(corpo).toHaveProperty('enderecos', []);
-    for (const lista of ['telefones', 'contatos', 'cnaes']) expect(corpo).not.toHaveProperty(lista);
+    for (const lista of ['enderecos', 'telefones', 'contatos']) expect(corpo).toHaveProperty(lista, []);
+    expect(corpo).not.toHaveProperty('cnaes');
   });
   it('lê o endereço do GET completo (cidade com país, bairro e tipo de logradouro)', () => {
     const form = new EntidadeCadastroConfig().mapBackendToForm({

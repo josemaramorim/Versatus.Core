@@ -71,6 +71,10 @@ public class Entidade
     // Relacionamentos 1:N
     private readonly List<EntidadeEndereco> _enderecos = [];
     public IReadOnlyList<EntidadeEndereco> Enderecos => _enderecos.AsReadOnly();
+    private readonly List<EntidadeTelefone> _telefones = [];
+    public IReadOnlyList<EntidadeTelefone> Telefones => _telefones.AsReadOnly();
+    private readonly List<EntidadeContato> _contatos = [];
+    public IReadOnlyList<EntidadeContato> Contatos => _contatos.AsReadOnly();
 
     // Auditoria
     public int IdUsuarioInclusao { get; set; }
@@ -92,5 +96,21 @@ public class Entidade
         ArgumentNullException.ThrowIfNull(enderecos);
         _enderecos.Clear();
         _enderecos.AddRange(enderecos);
+    }
+
+    /// <summary>Troca a lista de telefones pela gravada (OP-TE-03, spec_entidade_telefones_contatos).</summary>
+    public void DefinirTelefones(IEnumerable<EntidadeTelefone> telefones)
+    {
+        ArgumentNullException.ThrowIfNull(telefones);
+        _telefones.Clear();
+        _telefones.AddRange(telefones);
+    }
+
+    /// <summary>Troca a lista de contatos pela gravada (OP-CO-03, spec_entidade_telefones_contatos).</summary>
+    public void DefinirContatos(IEnumerable<EntidadeContato> contatos)
+    {
+        ArgumentNullException.ThrowIfNull(contatos);
+        _contatos.Clear();
+        _contatos.AddRange(contatos);
     }
 }

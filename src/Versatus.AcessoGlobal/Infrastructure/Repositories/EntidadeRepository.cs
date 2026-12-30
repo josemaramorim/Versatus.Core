@@ -38,6 +38,9 @@ public class EntidadeRepository : AcessoGlobalRepositorioBase<Entidade>, IEntida
             .Include(e => e.PessoaJuridica)
             .Include(e => e.Enderecos).ThenInclude(en => en.Cidade)
             .Include(e => e.Enderecos).ThenInclude(en => en.Bairro)
+            .Include(e => e.Telefones)
+            .Include(e => e.Contatos).ThenInclude(c => c.TipoContato)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(e => e.IdEntidade == (int)id, cancellationToken);
     }
 
@@ -176,6 +179,8 @@ public class EntidadeRepository : AcessoGlobalRepositorioBase<Entidade>, IEntida
             .Include(e => e.Enderecos).ThenInclude(en => en.Cidade).ThenInclude(c => c!.Pais)
             .Include(e => e.Enderecos).ThenInclude(en => en.Bairro)
             .Include(e => e.Enderecos).ThenInclude(en => en.TipoLogradouro)
+            .Include(e => e.Telefones)
+            .Include(e => e.Contatos).ThenInclude(c => c.TipoContato)
             .AsSplitQuery()
             .FirstOrDefaultAsync(e => e.IdEntidade == id, cancellationToken);
     }

@@ -48,6 +48,8 @@ public class AcessoGlobalDbContext : DbContext
     public DbSet<DadosPessoaFisica> PessoasFisicas => Set<DadosPessoaFisica>();
     public DbSet<DadosPessoaJuridica> PessoasJuridicas => Set<DadosPessoaJuridica>();
     public DbSet<EntidadeEndereco> EntidadeEnderecos => Set<EntidadeEndereco>();
+    public DbSet<EntidadeTelefone> EntidadeTelefones => Set<EntidadeTelefone>();
+    public DbSet<EntidadeContato> EntidadeContatos => Set<EntidadeContato>();
     public DbSet<Cliente> Clientes => Set<Cliente>();
     public DbSet<Fornecedor> Fornecedores => Set<Fornecedor>();
     public DbSet<Funcionario> Funcionarios => Set<Funcionario>();
