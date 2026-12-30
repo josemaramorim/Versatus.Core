@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   AppBar,
   Toolbar,
@@ -7,17 +7,32 @@ import {
   IconButton,
   Avatar,
   Tooltip,
+  Menu,
+  MenuItem,
+  ListItemIcon,
+  ListItemText,
   alpha
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
+import MenuIcon from '@mui/icons-material/Menu';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
 import { Sun, Moon } from 'lucide-react';
 import { ModuleSelectorButton } from './ModuleSelectorButton';
 import { FavoritesSelectorButton } from './FavoritesSelectorButton';
 import { useThemeMode } from '../../context/ThemeContext';
+import { useResponsivo } from '../../hooks/useResponsivo';
 
-export const TopBar: React.FC = () => {
+interface TopBarProps {
+  /** FR-02: abre o menu temporário (abaixo de md). */
+  onAbrirMenu?: () => void;
+}
+
+export const TopBar: React.FC<TopBarProps> = ({ onAbrirMenu }) => {
   const { mode, toggleTheme } = useThemeMode();
+  const { modoMenu, estreita } = useResponsivo();
+  // FR-05: abaixo de sm, tema, busca e notificações ficam no menu "⋮".
+  const [ancoraMais, setAncoraMais] = useState<HTMLElement | null>(null);
 
   return (
     <AppBar
@@ -33,12 +48,18 @@ export const TopBar: React.FC = () => {
         borderColor: 'divider'
       }}
     >
-      <Toolbar variant="dense" sx={{ height: 64, px: { xs: 2, sm: 3 } }}>
+      <Toolbar variant="dense" sx={{ height: 64, px: { xs: 1, sm: 3 }, gap: { xs: 0.5, sm: 0 } }}>
+        {modoMenu === 'temporario' && (
+          <IconButton aria-label="Abrir menu" edge="start" onClick={onAbrirMenu} sx={{ mr: { xs: 0, sm: 1 } }}>
+            <MenuIcon />
+          </IconButton>
+        )}
         <Typography
           variant="h6"
           component="div"
           sx={{
-            mr: 2.5,
+            mr: { xs: 1, sm: 2.5 },
+            fontSize: { xs: '1rem', sm: '1.25rem' },
             fontWeight: 800,
             letterSpacing: '-0.5px',
             color: 'primary.main',
@@ -49,17 +70,19 @@ export const TopBar: React.FC = () => {
           }}
         >
           VERSATUS{' '}
-          <Typography
-            component="span"
-            variant="caption"
-            sx={{ bgcolor: 'primary.main', color: '#fff', px: 0.8, py: 0.2, borderRadius: 1, fontWeight: 700 }}
-          >
-            ERP
-          </Typography>
+          {!estreita && (
+            <Typography
+              component="span"
+              variant="caption"
+              sx={{ bgcolor: 'primary.main', color: '#fff', px: 0.8, py: 0.2, borderRadius: 1, fontWeight: 700 }}
+            >
+              ERP
+            </Typography>
+          )}
         </Typography>
 
         {/* Botões seletores de Módulo e Favoritos */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.75, sm: 1.5 }, minWidth: 0 }}>
           <ModuleSelectorButton />
           <FavoritesSelectorButton />
         </Box>
@@ -67,6 +90,33 @@ export const TopBar: React.FC = () => {
         <Box sx={{ flexGrow: 1 }} />
 
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
+          {estreita ? (
+            <>
+              <IconButton size="small" aria-label="Mais opções" onClick={(e) => setAncoraMais(e.currentTarget)} sx={{ color: 'text.secondary' }}>
+                <MoreVertIcon />
+              </IconButton>
+              <Menu anchorEl={ancoraMais} open={Boolean(ancoraMais)} onClose={() => setAncoraMais(null)}>
+                <MenuItem
+                  onClick={() => {
+                    toggleTheme();
+                    setAncoraMais(null);
+                  }}
+                >
+                  <ListItemIcon>{mode === 'dark' ? <Sun size={20} /> : <Moon size={20} />}</ListItemIcon>
+                  <ListItemText>{mode === 'dark' ? 'Tema claro' : 'Tema escuro'}</ListItemText>
+                </MenuItem>
+                <MenuItem onClick={() => setAncoraMais(null)}>
+                  <ListItemIcon><SearchIcon fontSize="small" /></ListItemIcon>
+                  <ListItemText>Busca (em breve)</ListItemText>
+                </MenuItem>
+                <MenuItem onClick={() => setAncoraMais(null)}>
+                  <ListItemIcon><NotificationsNoneIcon fontSize="small" /></ListItemIcon>
+                  <ListItemText>Notificações</ListItemText>
+                </MenuItem>
+              </Menu>
+            </>
+          ) : (
+          <>
           {/* Seletor discreto de Tema Claro / Escuro (IconButton puro com Sol/Lua) */}
           <Tooltip title={mode === 'dark' ? 'Alternar para tema claro' : 'Alternar para tema escuro'}>
             <IconButton
@@ -93,13 +143,15 @@ export const TopBar: React.FC = () => {
               <NotificationsNoneIcon />
             </IconButton>
           </Tooltip>
+          </>
+          )}
 
           <Avatar
             alt="Usuário Demonstrador"
             sx={{
               width: 34,
               height: 34,
-              ml: 1,
+              ml: { xs: 0, sm: 1 },
               bgcolor: 'primary.main',
               fontSize: 14,
               fontWeight: 700,

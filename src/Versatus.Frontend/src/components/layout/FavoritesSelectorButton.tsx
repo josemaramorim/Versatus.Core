@@ -18,11 +18,14 @@ import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import CloseIcon from '@mui/icons-material/Close';
 import { useMenu } from '../../context/MenuContext';
 import { useTabs } from '../../context/TabsContext';
+import { useResponsivo } from '../../hooks/useResponsivo';
 
 export const FavoritesSelectorButton: React.FC = () => {
   const { favoritos, removerFavorito } = useMenu();
   const { abrirAba } = useTabs();
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
+  // FR-05: abaixo de sm o botão mostra só o ícone.
+  const { estreita } = useResponsivo();
 
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     setAnchorEl(event.currentTarget);
@@ -41,6 +44,7 @@ export const FavoritesSelectorButton: React.FC = () => {
     <>
       <Button
         aria-describedby={id}
+        aria-label="Favoritos"
         onClick={handleClick}
         variant="outlined"
         sx={{
@@ -48,7 +52,9 @@ export const FavoritesSelectorButton: React.FC = () => {
           borderColor: alpha(favColor, 0.4),
           color: 'text.primary',
           textTransform: 'none',
-          px: 2,
+          minWidth: 0,
+          '& .MuiButton-startIcon': estreita ? { mr: 0 } : {},
+          px: estreita ? 1.25 : 2,
           py: 0.75,
           bgcolor: alpha(favColor, 0.08),
           fontWeight: 600,
@@ -62,9 +68,9 @@ export const FavoritesSelectorButton: React.FC = () => {
             <StarIcon style={{ fontSize: 18, color: favColor }} />
           </Badge>
         }
-        endIcon={<KeyboardArrowDownIcon />}
+        endIcon={estreita ? undefined : <KeyboardArrowDownIcon />}
       >
-        Favoritos
+        {estreita ? null : 'Favoritos'}
       </Button>
 
       <Popover
@@ -86,7 +92,8 @@ export const FavoritesSelectorButton: React.FC = () => {
             sx: {
               p: 2,
               mt: 1,
-              width: { xs: 300, sm: 380 },
+              width: { xs: 'calc(100vw - 32px)', sm: 380 },
+              maxWidth: 380,
               maxHeight: 440,
               overflowY: 'auto',
               borderRadius: 3,

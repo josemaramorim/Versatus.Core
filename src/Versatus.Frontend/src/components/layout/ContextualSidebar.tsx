@@ -24,26 +24,41 @@ import StarIcon from '@mui/icons-material/Star';
 import StarBorderIcon from '@mui/icons-material/StarBorder';
 import FolderIcon from '@mui/icons-material/Folder';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
-import * as MuiIcons from '@mui/icons-material';
+import { iconeModulo } from './iconesModulo';
+import { useResponsivo } from '../../hooks/useResponsivo';
 import { useMenu } from '../../context/MenuContext';
 import type { MenuItemDto, RotinaItemDto } from '../../types/menu';
 
 const SIDEBAR_WIDTH_EXPANDED = 270;
 const SIDEBAR_WIDTH_COLLAPSED = 88;
 
+const SIDEBAR_WIDTH_MOVEL = 280;
+
 function getIconComponent(iconName: string | null) {
-  if (!iconName) return MuiIcons.Folder;
-  const Component = (MuiIcons as Record<string, any>)[iconName];
-  return Component || MuiIcons.Folder;
+  return iconeModulo(iconName, FolderIcon);
 }
 
-export const ContextualSidebar: React.FC = () => {
+interface ContextualSidebarProps {
+  /** Menu temporário (abaixo de md, FR-01): aberto pelo ☰ da barra de cima. */
+  abertoMovel?: boolean;
+  onFecharMovel?: () => void;
+}
+
+export const ContextualSidebar: React.FC<ContextualSidebarProps> = ({ abertoMovel = false, onFecharMovel }) => {
   const { modulos, moduloAtivo, setModuloAtivo, favoritos, adicionarFavorito, removerFavorito } = useMenu();
   const { abrirAba } = useTabs();
   const location = useLocation();
   const prevPathRef = useRef(location.pathname);
 
-  const [collapsed, setCollapsed] = useState<boolean>(false);
+  const { modoMenu } = useResponsivo();
+  const temporario = modoMenu === 'temporario';
+  // FR-04: de md a lg começa recolhido; acima, expandido. Ao mudar de faixa, volta ao padrão dela.
+  const [recolhidoManual, setCollapsed] = useState<boolean>(modoMenu === 'recolhido');
+  useEffect(() => {
+    setCollapsed(modoMenu === 'recolhido');
+  }, [modoMenu]);
+  // No menu temporário ele fica sempre expandido (FR-01).
+  const collapsed = temporario ? false : recolhidoManual;
   const [openAccordionIds, setOpenAccordionIds] = useState<number[]>([]);
 
   // Estado para o Menu Popover Flutuante (Flyout) no modo colapsado
@@ -121,6 +136,8 @@ export const ContextualSidebar: React.FC = () => {
         rota: rotina.rotaCompleta,
       });
       if (onRotinaClick) onRotinaClick();
+      // FR-03: no menu temporário, escolher a rotina fecha o menu.
+      if (temporario) onFecharMovel?.();
     };
 
     return (
@@ -314,12 +331,64 @@ export const ContextualSidebar: React.FC = () => {
     );
   };
 
+  // Cabeçalho + árvore de menus: o mesmo conteúdo no menu fixo e no temporário.
+  const conteudo = (
+    <>
+      {/* Cabeçalho da Sidebar */}
+      <Box sx={{ px: 2, pt: 2, pb: 1 }}>
+        <Typography
+          variant="overline"
+          sx={{
+            color: 'text.disabled',
+            fontWeight: 700,
+            letterSpacing: 1.1,
+            fontSize: '0.675rem',
+            display: 'block',
+            textAlign: collapsed ? 'center' : 'left'
+          }}
+        >
+          {collapsed ? 'MENU' : 'NAVEGAÇÃO'}
+        </Typography>
+      </Box>
+
+      {/* Conteúdo da Árvore de Menus */}
+      <Box sx={{ px: collapsed ? 0.5 : 1, pb: 4 }}>
+        {moduloAtivo?.menus.map((menu) =>
+          collapsed ? renderCollapsedMenuItem(menu) : renderExpandedMenuItem(menu)
+        )}
+      </Box>
+    </>
+  );
+
+  // FR-01: abaixo de md o menu abre por cima do conteúdo e fecha ao tocar fora (FR-03).
+  if (temporario) {
+    return (
+      <Drawer
+        variant="temporary"
+        open={abertoMovel}
+        onClose={onFecharMovel}
+        ModalProps={{ keepMounted: true }}
+        sx={{
+          '& .MuiDrawer-paper': {
+            width: SIDEBAR_WIDTH_MOVEL,
+            maxWidth: '85vw',
+            boxSizing: 'border-box',
+            bgcolor: 'background.paper'
+          }
+        }}
+      >
+        {conteudo}
+      </Drawer>
+    );
+  }
+
   return (
     <Box sx={{ position: 'relative' }}>
       {/* Botão Flutuante Circular de Toggle (< ou >) na linha divisória da Sidebar */}
       <IconButton
         size="small"
         onClick={() => setCollapsed(!collapsed)}
+        aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
         sx={{
           position: 'fixed',
           top: 80,
@@ -366,29 +435,7 @@ export const ContextualSidebar: React.FC = () => {
           }
         }}
       >
-        {/* Cabeçalho da Sidebar */}
-        <Box sx={{ px: 2, pt: 2, pb: 1 }}>
-          <Typography
-            variant="overline"
-            sx={{
-              color: 'text.disabled',
-              fontWeight: 700,
-              letterSpacing: 1.1,
-              fontSize: '0.675rem',
-              display: 'block',
-              textAlign: collapsed ? 'center' : 'left'
-            }}
-          >
-            {collapsed ? 'MENU' : 'NAVEGAÇÃO'}
-          </Typography>
-        </Box>
-
-        {/* Conteúdo da Árvore de Menus */}
-        <Box sx={{ px: collapsed ? 0.5 : 1, pb: 4 }}>
-          {moduloAtivo?.menus.map((menu) =>
-            collapsed ? renderCollapsedMenuItem(menu) : renderExpandedMenuItem(menu)
-          )}
-        </Box>
+        {conteudo}
       </Drawer>
 
       {/* Popover Flutuante (Flyout) para submenus no modo colapsado */}
