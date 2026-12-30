@@ -26,6 +26,7 @@ public record SalvarEntidadeDto
 
     // Dados gerais (spec_entidade_dados_gerais): códigos dos enumerados do legado (Regra 19); null = não informado.
     public int? IdNaturezaJuridica { get; init; }
+    public int? IdTipoEspecificoEntidade { get; init; } // RV-39b
     public int? ContribuinteICMS { get; init; }
     public bool AnexarBoletoEmailNfe { get; init; }
     public int? Sexo { get; init; }

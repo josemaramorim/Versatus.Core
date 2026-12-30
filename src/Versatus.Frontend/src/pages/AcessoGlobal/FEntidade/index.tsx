@@ -34,7 +34,11 @@ import { InfoGeraisTab } from './tabs/InfoGeraisTab';
 import { PapelEmMigracao } from './tabs/PapelEmMigracao';
 import { useParametro } from '../../../hooks/useParametro';
 import { tipoPessoaPadrao, ehClienteConsumidor, MSG_CLIENTE_CONSUMIDOR } from './parametrosEntidade';
-import { aoTrocarTipoPessoa, contribuintePadrao } from './dadosGerais';
+import {
+  aoTrocarJuridica, aoTrocarTipoPessoa, contribuintePadrao, marcaCaracteristica, rotaTipoEspecifico, tipoEspecificoPadrao,
+} from './dadosGerais';
+import { Lookup } from '../../../components/common/Lookup/Lookup';
+import { buildApiEndpoint, getApiHeaders } from '../../../config/api';
 
 export interface IEntidadeFormViewProps {
   mode: CadastroModalMode;
@@ -91,6 +95,9 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
   const isBrowse = mode === 'delete' || mode === 'view' || bloqueadoConsumidor;
   // EP-03: o Novo abre com o tipo de pessoa do parâmetro.
   const parametroTipoPessoa = useParametro('TipoPessoaPadraoEntidade');
+  // OP-TE-01: tipo específico padrão da física (PAR-48) e da jurídica (PAR-49).
+  const parTipoEspecificoFisica = useParametro('TipoEspecificoEntidadeFisica');
+  const parTipoEspecificoJuridica = useParametro('TipoEspecificoEntidadeJuridica');
 
   const { marcarDirty } = useTabs();
   const tabId = useCurrentTabId();
@@ -108,11 +115,26 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
   useEffect(() => {
     if (mode === 'insert') {
       const tipo = tipoPessoaPadrao(parametroTipoPessoa);
-      reset({ ...record, tipoPessoa: tipo, contribuinteIcms: contribuintePadrao(tipo, false) }); // OP-DG-01
+      reset({
+        ...record, tipoPessoa: tipo, contribuinteIcms: contribuintePadrao(tipo, false), // OP-DG-01
+        idTipoEspecificoEntidade: tipoEspecificoPadrao(tipo, parTipoEspecificoFisica, parTipoEspecificoJuridica), // OP-TE-01
+      });
     } else {
       reset(record);
     }
-  }, [record, reset, mode, parametroTipoPessoa]);
+  }, [record, reset, mode, parametroTipoPessoa, parTipoEspecificoFisica, parTipoEspecificoJuridica]);
+
+  /** OP-TE-02: tipo de física com "Auto marcar física/jurídica" marca a característica de jurídica. */
+  const aoEscolherTipoEspecifico = async (id: number | null) => {
+    if (!id || getValues('tipoPessoa') !== 2 || getValues('fisicaTipoJuridica')) return;
+    const r = await fetch(buildApiEndpoint(`/api/TipoEspecificoEntidade/${id}`), { headers: getApiHeaders() }).catch(() => null);
+    const tipo = r?.ok ? await r.json() : null;
+    if (!marcaCaracteristica(tipo, 2)) return;
+    setValue('fisicaTipoJuridica', true, { shouldDirty: true });
+    for (const [campo, valor] of Object.entries(aoTrocarJuridica(true, getValues('razaoSocial')))) {
+      setValue(campo as keyof IEntidadeForm, valor as never, { shouldDirty: true });
+    }
+  };
 
   // Sincronizar estado de formulário alterado (dirty) com a aba proprietária
   useEffect(() => {
@@ -191,7 +213,7 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
     switch (tabName) {
       case 'dados_gerais':
         fields = [
-          'razaoSocial', 'apelido', 'tipoPessoa',
+          'razaoSocial', 'apelido', 'tipoPessoa', 'idTipoEspecificoEntidade',
           'cpf', 'rg', 'rgEmissor', 'rgEmissao', 'dataNascimento', 'sexo',
           'estadoCivil', 'idCidadeNascimento', 'idGrauInstrucao', 'fisicaTipoJuridica',
           'inscricaoEstadual', 'inscricaoMunicipal', 'inscricaoSuframa',
@@ -449,7 +471,25 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
                 />
               </Grid>
             )}
-            {/* Tipo específico: volta como Lookup com o cadastro PX-23 (spec_entidade_parametros EP-07). */}
+            {/* Tipo específico (RV-39b): só os tipos do tipo de pessoa (VAL-TE-02). */}
+            <Grid size={{ xs: 12, sm: 4 }}>
+              <Controller
+                name="idTipoEspecificoEntidade"
+                control={control}
+                render={({ field, fieldState: { error } }) => (
+                  <Lookup
+                    tipo="tipoEspecificoEntidade"
+                    label="Tipo específico"
+                    endpoint={rotaTipoEspecifico(tipoPessoa)}
+                    value={field.value ?? null}
+                    onChange={(id) => { field.onChange(id); void aoEscolherTipoEspecifico(id); }}
+                    disabled={isBrowse}
+                    error={!!error}
+                    helperText={error?.message}
+                  />
+                )}
+              />
+            </Grid>
             <Grid size={{ xs: 12, sm: 2 }}>
               <Controller
                 name="ativo"
@@ -490,6 +530,9 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
                         for (const [campo, valor] of Object.entries(aoTrocarTipoPessoa(tipo, getValues('razaoSocial')))) {
                           setValue(campo as keyof IEntidadeForm, valor as never, { shouldDirty: true });
                         }
+                        // OP-TE-01: o tipo específico padrão do novo tipo de pessoa.
+                        setValue('idTipoEspecificoEntidade',
+                          tipoEspecificoPadrao(tipo, parTipoEspecificoFisica, parTipoEspecificoJuridica), { shouldDirty: true });
                       }}
                       label="Tipo de Pessoa"
                       disabled={isBrowse}

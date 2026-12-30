@@ -158,6 +158,7 @@ export interface IEntidadeForm {
   homePage: string;
   anexarBoleto: boolean;
   observacao: string;
+  idTipoEspecificoEntidade: number | null; // RV-39b
 
   // Auditoria
   usuarioInclusao: string;
@@ -412,6 +413,7 @@ export const defaultValues: IEntidadeForm = {
   homePage: '',
   anexarBoleto: false,
   observacao: '',
+  idTipoEspecificoEntidade: null,
   usuarioInclusao: '',
   dataInclusao: '',
   horaInclusao: '',

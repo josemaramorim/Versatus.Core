@@ -54,6 +54,8 @@ public class EntidadeMapping : IEntityTypeConfiguration<Entidade>
         builder.Ignore(e => e.AvisoBloqueioCpfCnpj); // aviso, não é coluna
         builder.Ignore(e => e.AvisoBairro); // aviso, não é coluna (VAL-EN-13)
         builder.Ignore(e => e.MensagemValidacaoIE); // aviso, não é coluna (VAL-DG-06)
+        builder.Ignore(e => e.AvisoTipoEspecifico); // aviso, não é coluna (VAL-TE-03)
+        builder.Property(e => e.IdTipoEspecificoEntidade).HasColumnName("IDGLOTIPOESPECIFICOENTIDADE");
         builder.Property(e => e.IdNaturezaJuridica).HasColumnName("IDGLONATUREZAJURIDICA");
         builder.Property(e => e.AnexarBoletoEmailNfe).HasColumnName("ANEXARBOLETOEMAILNFE").IsRequired();
 
