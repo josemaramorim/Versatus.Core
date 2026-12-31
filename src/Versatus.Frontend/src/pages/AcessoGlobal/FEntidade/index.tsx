@@ -229,7 +229,7 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
         break;
       case 'cliente':
         fields = [
-          'cliente', 'cliReferencias', 'cliBens', 'cliCartoes', 'cliParentes', 'cliSocios'
+          'cliente'
         ];
         break;
       case 'fornecedor':

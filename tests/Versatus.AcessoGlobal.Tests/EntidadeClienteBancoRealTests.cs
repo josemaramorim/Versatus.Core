@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Moq;
@@ -10,6 +11,7 @@ using Versatus.AcessoGlobal.Domain.Services;
 using Versatus.AcessoGlobal.Infrastructure;
 using Versatus.AcessoGlobal.Infrastructure.Repositories;
 using Versatus.Framework.Context;
+using Versatus.Framework.Sequences;
 using Versatus.SharedKernel.Enums;
 using Xunit;
 
@@ -42,13 +44,28 @@ public class EntidadeClienteBancoRealTests
         ctx.SetupGet(c => c.IdUsuario).Returns(1);
         ctx.SetupGet(c => c.IdEmpresa).Returns(idEmpresa);
         ctx.SetupGet(c => c.IdFilial).Returns(idFilial);
-        return new EntidadeClienteService(context, new ParametroRepository(context, read), new ProjetoConsultaSqlServer(read), ctx.Object);
+        return new EntidadeClienteService(context, new ParametroRepository(context, read), new ProjetoConsultaSqlServer(read), ctx.Object, Gerador());
+    }
+
+    /// <summary>Ids altos de teste (as cinco tabelas estão vazias no dev); o gerador real não entra na transação do teste.</summary>
+    private static IGeradorSequencial Gerador()
+    {
+        var proximo = 990000;
+        var g = new Mock<IGeradorSequencial>();
+        g.Setup(s => s.ProximoAsync(It.IsAny<string>(), It.IsAny<SequencialTipo>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => ++proximo);
+        return g.Object;
     }
 
     [Theory]
     [InlineData(typeof(Cliente), "IDGLOCLIENTE", "CONTACONTABIL")] // CL-D5: CONTACONTABIL não tem campo na tela
     [InlineData(typeof(ClienteFilial), "IDGLOCLIENTE,IDGLOFILIAL", "")]
     [InlineData(typeof(ClienteEmpresa), "IDGLOEMPRESA,IDGLOCLIENTE", "")]
+    [InlineData(typeof(ClienteCartao), "IDGLOCLIENTECARTAO", "")]          // parte 2
+    [InlineData(typeof(ClienteReferencia), "IDGLOCLIENTEREFERENCIA", "")]
+    [InlineData(typeof(ClienteBem), "IDGLOCLIENTEBEM", "")]
+    [InlineData(typeof(ClienteParente), "IDGLOCLIENTEPARENTE", "")]
+    [InlineData(typeof(ClienteSocio), "IDGLOCLIENTESOCIO", "")]
     public async Task Mapping_TamanhoENulidade_BatemComOBanco(Type tipo, string pk, string naoMapeadas)
     {
         await using var context = Escrita();
@@ -76,6 +93,11 @@ public class EntidadeClienteBancoRealTests
     [InlineData(EntidadeClienteService.GrupoTipoFrete, "19,20,767,768,1445,1446")]
     [InlineData(EntidadeClienteService.GrupoDiaSemana, "164,165,166,167,168,169,170")]
     [InlineData(EntidadeClienteService.GrupoImovel, "544,545,546")]
+    [InlineData(ClienteListasRegras.GrupoTipoCartao, "563,564")]                // parte 2 (Regra 19)
+    [InlineData(ClienteListasRegras.GrupoTipoReferencia, "553,554,555,556")]
+    [InlineData(ClienteListasRegras.GrupoSituacaoBem, "548,549,550,551")]
+    [InlineData(ClienteListasRegras.GrupoTipoParente, "558,559,560,561")]
+    [InlineData(ClienteListasRegras.GrupoGrauParente, "573,574,575,576,577")]
     public async Task Enumerados_DoBanco_SaoOsDoLegado(int grupo, string codigos)
     {
         await using var read = Leitura();
@@ -146,6 +168,79 @@ public class EntidadeClienteBancoRealTests
         Assert.NotNull(empresa);
         Assert.True(lido.Existe);
         Assert.Equal(164, lido.IdDiaSemanaCobranca);
+        Assert.False(await read.Clientes.AnyAsync(c => c.IdCliente == idEntidade)); // rollback
+    }
+
+    [Fact]
+    public void Enums_DoSistemaNovo_SaoOsCodigosDoBanco()
+    {
+        Assert.Equal("563,564", string.Join(",", Enum.GetValues<TipoCartao>().Select(e => (int)e)));
+        Assert.Equal("553,554,555,556", string.Join(",", Enum.GetValues<TipoReferencia>().Select(e => (int)e)));
+        Assert.Equal("548,549,550,551", string.Join(",", Enum.GetValues<SituacaoClienteBem>().Select(e => (int)e)));
+        Assert.Equal("558,559,560,561", string.Join(",", Enum.GetValues<TipoParente>().Select(e => (int)e)));
+        Assert.Equal("573,574,575,576,577", string.Join(",", Enum.GetValues<GrauParente>().Select(e => (int)e)));
+    }
+
+    [Fact]
+    public async Task EntidadeReal_AsCincoListas_IncluiAlteraExcluiETiraOPapel_ComRollback()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        var fe = await read.Database.SqlQueryRaw<FilialEmpresa>(
+            "SELECT TOP 1 IDGLOFILIAL AS IdFilial, IDGLOEMPRESA AS IdEmpresa FROM GLOFILIAL ORDER BY IDGLOFILIAL").SingleAsync();
+        var idEntidade = await read.Database.SqlQueryRaw<int>(
+            "SELECT TOP 1 e.IDGLOENTIDADE AS Value FROM GLOENTIDADE e WHERE NOT EXISTS (SELECT 1 FROM GLOCLIENTE c WHERE c.IDGLOCLIENTE = e.IDGLOENTIDADE) ORDER BY e.IDGLOENTIDADE")
+            .SingleAsync();
+        var idTipoBem = await read.TiposBem.AsNoTracking().Select(t => t.IdTipoBem).FirstAsync();
+        var svc = Svc(context, read, fe.IdFilial, fe.IdEmpresa);
+
+        await using var transacao = await context.Database.BeginTransactionAsync();
+        var erros1 = await svc.SincronizarAsync(idEntidade, true, new SalvarClienteDto
+        {
+            Cartoes = [new() { TipoCartao = 563, Nome = "Visa" }, new() { TipoCartao = 564, Nome = "Master" }],
+            Referencias = [new() { TipoReferencia = 553, Nome = "Loja", Telefone = "6533334444", DataCadastro = DateTime.Today, Observacao = "obs" }],
+            Bens = [new() { IdTipoBem = idTipoBem, Descricao = "Casa", Valor = 1234.5m, SituacaoBem = 548 }],
+            Parentes = [new() { TipoParente = 558, GrauParente = 573, Nome = "Filho", DataNascimento = new DateTime(2010, 1, 1), Renda = 10m }],
+            Socios = [new() { Nome = "Sócio", Cpf = "52998224725", Participacao = 12.5m, Assina = true }],
+        });
+        context.ChangeTracker.Clear();
+        var lido1 = await svc.ObterAsync(idEntidade);
+
+        var cartoes = lido1.Cartoes!;
+        var erros2 = await svc.SincronizarAsync(idEntidade, true, new SalvarClienteDto
+        {
+            Cartoes = [cartoes[0] with { Nome = "Visa Ouro" }],  // altera um, exclui o outro
+            Socios = [],                                          // exclui
+        });
+        context.ChangeTracker.Clear();
+        var lido2 = await svc.ObterAsync(idEntidade);
+
+        var erros3 = await svc.SincronizarAsync(idEntidade, false, null); // OP-CL2-03
+        context.ChangeTracker.Clear();
+        var restam = await context.ClientesCartao.CountAsync(c => c.IdCliente == idEntidade)
+                     + await context.ClientesBem.CountAsync(c => c.IdCliente == idEntidade)
+                     + await context.ClientesReferencia.CountAsync(c => c.IdCliente == idEntidade)
+                     + await context.ClientesParente.CountAsync(c => c.IdCliente == idEntidade);
+        var clienteFica = await context.Clientes.AnyAsync(c => c.IdCliente == idEntidade);
+        await transacao.RollbackAsync();
+
+        Assert.Empty(erros1);
+        Assert.Equal(2, lido1.Cartoes!.Count);
+        Assert.Equal("obs", lido1.Referencias!.Single().Observacao);
+        Assert.Equal(1234.5m, lido1.Bens!.Single().Valor);
+        Assert.Equal(573, lido1.Parentes!.Single().GrauParente);
+        Assert.True(lido1.Socios!.Single().Assina);
+        Assert.Equal(12.5m, lido1.Socios!.Single().Participacao);
+
+        Assert.Empty(erros2);
+        Assert.Equal("Visa Ouro", lido2.Cartoes!.Single().Nome);
+        Assert.Equal(cartoes[0].IdClienteCartao, lido2.Cartoes!.Single().IdClienteCartao);
+        Assert.Empty(lido2.Socios!);
+        Assert.Single(lido2.Bens!); // lista nula: não mexe
+
+        Assert.Empty(erros3);
+        Assert.Equal(0, restam);
+        Assert.False(clienteFica);
         Assert.False(await read.Clientes.AnyAsync(c => c.IdCliente == idEntidade)); // rollback
     }
 }

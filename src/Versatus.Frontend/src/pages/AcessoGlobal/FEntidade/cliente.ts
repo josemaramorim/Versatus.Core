@@ -1,4 +1,5 @@
-// Papel Cliente, parte 1 — docs/spec_entidade_cliente_parte1.md v1.0 (PX-26 / RV-31).
+// Papel Cliente, parte 1 — docs/spec_entidade_cliente_parte1.md v1.0 (PX-26 / RV-31); parte 2 (listas) em clienteListas.ts.
+import { listasDoBackend, listasParaBackend, type IClienteListas } from './clienteListas';
 
 /** Grupos do GLOTIPOENUMERADO (Regra 19): a lista vem do banco e o servidor confere o código. */
 export const GRUPO_TIPO_FRETE = 18;
@@ -10,7 +11,7 @@ export const DISPONIBILIDADE_RECEBIMENTO = 57;
 export const DISPONIBILIDADE_AMBAS = 101;
 
 /** Campos do papel Cliente no formulário: o que o servidor devolve em `GET api/Entidade/{id}/cliente`. */
-export interface IClienteForm {
+export interface IClienteForm extends IClienteListas {
   existe: boolean;
   idCategoria: number | null;
   idClienteConceito: number | null;
@@ -110,6 +111,7 @@ export const clienteDoBackend = (d: any): IClienteForm => ({
   idUsuarioAlteracao: num(d?.idUsuarioAlteracao),
   dataAlteracao: d?.dataAlteracao ?? null,
   horaAlteracao: d?.horaAlteracao ?? null,
+  ...listasDoBackend(d),
 });
 
 /**
@@ -145,6 +147,7 @@ export const clienteParaBackend = (c: IClienteForm) => ({
   profissao: c.profissao || null,
   dataAdmissao: c.dataAdmissao || null,
   rendaMensal: c.rendaMensal,
+  ...listasParaBackend(c),
 });
 
 export interface IRotas {

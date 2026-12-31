@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Versatus.AcessoGlobal.Domain.DTOs;
 
@@ -44,6 +45,69 @@ public record SalvarClienteDto
     public string? Profissao { get; init; }
     public DateTime? DataAdmissao { get; init; }
     public decimal? RendaMensal { get; init; }
+
+    // Parte 2 — as cinco listas (spec_entidade_cliente_parte2). null = não mexe no que está gravado (OP-CL2-05);
+    // lista vazia = exclui todas as linhas.
+    public List<SalvarClienteCartaoDto>? Cartoes { get; init; }
+    public List<SalvarClienteReferenciaDto>? Referencias { get; init; }
+    public List<SalvarClienteBemDto>? Bens { get; init; }
+    public List<SalvarClienteParenteDto>? Parentes { get; init; }
+    public List<SalvarClienteSocioDto>? Socios { get; init; }
+}
+
+// Linhas das listas. Id nulo = linha nova; enumerados como o código do GLOTIPOENUMERADO (Regra 19).
+
+public record SalvarClienteCartaoDto
+{
+    public int? IdClienteCartao { get; init; }
+    public int? TipoCartao { get; init; }        // grupo 562
+    public string? Nome { get; init; }
+}
+
+public record SalvarClienteReferenciaDto
+{
+    public int? IdClienteReferencia { get; init; }
+    public int? TipoReferencia { get; init; }    // grupo 552
+    public string? Nome { get; init; }
+    public string? Telefone { get; init; }
+    public DateTime? DataCadastro { get; init; }
+    public string? Observacao { get; init; }
+}
+
+public record SalvarClienteBemDto
+{
+    public int? IdClienteBem { get; init; }
+    public int? IdTipoBem { get; init; }
+    public string? Descricao { get; init; }
+    public decimal? Valor { get; init; }
+    public int? SituacaoBem { get; init; }       // grupo 547
+    public string? Observacao { get; init; }
+    /// <summary>Só na leitura: a "Descrição tipo" da grade (ColunaGradeLookup TipoBem.Descricao).</summary>
+    public string? DescricaoTipoBem { get; init; }
+}
+
+public record SalvarClienteParenteDto
+{
+    public int? IdClienteParente { get; init; }
+    public int? TipoParente { get; init; }       // grupo 557
+    public int? GrauParente { get; init; }       // grupo 572
+    public string? Nome { get; init; }
+    public DateTime? DataNascimento { get; init; }
+    public string? Telefone { get; init; }
+    public decimal? Renda { get; init; }
+    public string? Observacao { get; init; }
+}
+
+public record SalvarClienteSocioDto
+{
+    public int? IdClienteSocio { get; init; }
+    public string? Nome { get; init; }
+    public string? Cpf { get; init; }
+    public string? Rg { get; init; }
+    public DateTime? DataNascimento { get; init; }
+    public bool Assina { get; init; }
+    public decimal? Participacao { get; init; }
+    public bool Ativo { get; init; } = true;
 }
 
 /// <summary>
