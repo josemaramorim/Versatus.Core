@@ -37,7 +37,7 @@ import {
   type IClienteForm,
 } from '../cliente';
 import { mostraParentes } from '../clienteListas';
-import { BensGrade, CartoesGrade, ParentesGrade, ReferenciasGrade, SociosGrade } from './ClienteListasGrades';
+import { BensGrade, CartoesGrade, FiliaisGrade, ParentesGrade, ReferenciasGrade, SociosGrade } from './ClienteListasGrades';
 
 type Campo = keyof IClienteForm;
 
@@ -53,10 +53,6 @@ const buscaCondicaoCliente: BuscaLookup = async (texto) => {
   const vistos = new Set<string>();
   return [...a, ...b].filter((x) => (vistos.has(String(x.id)) ? false : (vistos.add(String(x.id)), true)));
 };
-
-const EmMigracao: React.FC<{ texto: string }> = ({ texto }) => (
-  <Alert severity="info" sx={{ mt: 1 }}>{texto} ainda em migração — não são gravados por esta tela.</Alert>
-);
 
 export const PapelClienteTab: React.FC<{ isBrowse: boolean; idEntidade: number }> = ({ isBrowse, idEntidade }) => {
   const { control, register, watch, getValues, setValue } = useFormContext<IEntidadeForm>();
@@ -215,7 +211,8 @@ export const PapelClienteTab: React.FC<{ isBrowse: boolean; idEntidade: number }
         {/* OP-CL2-04: "5 Pessoal" (parentes) só para física, "5 Sócio" só para jurídica */}
         <Tab label={fisica ? 'Pessoal' : 'Sócio'} />
         <Tab label="Profissional" />
-        <Tab label="Filial" />
+        {/* OP-CF-04 / CL3-D4: só com o cliente gravado */}
+        <Tab label="Filial" disabled={!cliente.existe} />
         <Tab label="Complemento" />
       </Tabs>
 
@@ -264,7 +261,9 @@ export const PapelClienteTab: React.FC<{ isBrowse: boolean; idEntidade: number }
           </Grid>
         )}
 
-        {aba === 6 && <EmMigracao texto="Filiais e empresas do cliente" />}
+        {aba === 6 && (cliente.existe
+          ? <FiliaisGrade isBrowse={isBrowse} />
+          : <Alert severity="info">As filiais aparecem depois que o cliente for gravado.</Alert>)}
 
         {aba === 7 && (mostraComplemento(cliente) ? (
           <Grid container spacing={2}>

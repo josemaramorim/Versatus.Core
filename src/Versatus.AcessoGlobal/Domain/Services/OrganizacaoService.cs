@@ -26,6 +26,14 @@ public class OrganizacaoService : IOrganizacaoService
         return await _context.Empresas.ToListAsync(cancellationToken);
     }
 
+    /// <summary>Como a vwFilial: ativa quando a filial e a entidade dela estão ativas.</summary>
+    public async Task<List<FilialLookupDto>> ListarFiliaisLookupAsync(CancellationToken cancellationToken = default) =>
+        await (from f in _context.Filiais.AsNoTracking()
+               join e in _context.Entidades.AsNoTracking() on f.IdFilial equals e.IdEntidade
+               where f.Ativo && e.Ativo
+               orderby f.IdFilial
+               select new FilialLookupDto(f.IdFilial, f.IdEmpresa, e.Nome)).ToListAsync(cancellationToken);
+
     public async Task<IEnumerable<Filial>> ListarFiliaisAsync(CancellationToken cancellationToken = default)
     {
         return await _context.Filiais.ToListAsync(cancellationToken);

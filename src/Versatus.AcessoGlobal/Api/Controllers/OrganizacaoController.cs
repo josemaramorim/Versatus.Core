@@ -29,6 +29,10 @@ public class OrganizacaoController : ControllerBase
         return Ok(empresas);
     }
 
+    /// <summary>Lookup da filial (Regra 20, PX-09: sem cadastro, sem botão Info) — spec_entidade_cliente_parte3 CL3-D3.</summary>
+    [HttpGet("filiais/lookup")]
+    public async Task<IActionResult> ListarFiliaisLookup() => Ok(await _organizacaoService.ListarFiliaisLookupAsync());
+
     [HttpGet("filiais")]
     public async Task<IActionResult> ListarFiliais()
     {

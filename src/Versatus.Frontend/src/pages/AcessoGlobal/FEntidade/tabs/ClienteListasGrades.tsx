@@ -1,5 +1,6 @@
 // Papel Cliente, parte 2 — as cinco grades — docs/spec_entidade_cliente_parte2.md v1.0 (CL2-D2: grade com diálogo,
 // como os telefones e contatos da Entidade). As listas ficam em `cliente.*` e vão com a Entidade ao salvar.
+// Parte 3 — aba Filial (FiliaisGrade) — docs/spec_entidade_cliente_parte3.md v1.0.
 import React, { useState } from 'react';
 import {
   Alert, Box, Button, Checkbox, DialogActions, DialogContent, DialogTitle, FormControl, FormControlLabel, Grid, InputLabel,
@@ -16,9 +17,9 @@ import { deveLimparCpfCnpj } from '../cpfCnpj';
 import { digitos, formatarCpf, formatarData } from '../telefonesContatos';
 import {
   GRUPO_GRAU_PARENTE, GRUPO_SITUACAO_BEM, GRUPO_TIPO_CARTAO, GRUPO_TIPO_PARENTE, GRUPO_TIPO_REFERENCIA,
-  bemVazio, cartaoVazio, parenteVazio, referenciaVazia, socioVazio, validarBem, validarCartao, validarParente,
-  validarReferencia, validarSocio,
-  type IBem, type ICartao, type IClienteListas, type IParente, type IReferencia, type ISocio,
+  bemVazio, cartaoVazio, filialVazia, motivoNaoExcluirFilial, parenteVazio, referenciaVazia, socioVazio, validarBem,
+  validarCartao, validarFilial, validarParente, validarReferencia, validarSocio,
+  type IBem, type ICartao, type IClienteListas, type IFilialCliente, type IParente, type IReferencia, type ISocio,
 } from '../clienteListas';
 
 const rotulo = (opcoes: EnumOption[], codigo: number | null) =>
@@ -228,11 +229,33 @@ const SocioDialogo: React.FC<PropsDialogo<ISocio>> = ({ inicial, outros, onConfi
   );
 };
 
+/** Diálogo "Filial" — parte 3. A filial é FK sem cadastro (PX-09): Lookup sem botão Info; travada numa linha gravada (VAL-CF-02). */
+const FilialDialogo: React.FC<PropsDialogo<IFilialCliente>> = ({ inicial, outros, onConfirmar, onCancelar }) => {
+  const [f, setF] = useState(inicial);
+  const [erros, setErros] = useState<string[]>([]);
+  const confirmar = () => {
+    const e = validarFilial(f, outros, inicial);
+    setErros(e);
+    if (e.length === 0) onConfirmar(f);
+  };
+  return (
+    <Dialogo titulo="Filial" erros={erros} onConfirmar={confirmar} onCancelar={onCancelar}>
+      <Grid size={{ xs: 12, sm: 9 }}>
+        <Lookup tipo="filial" label="Filial" required value={f.idFilial} disabled={inicial.gravada}
+          onChange={(id, item) => setF({ ...f, idFilial: id as number | null, nomeFilial: item?.descricao ?? '' })} />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 3 }}>
+        <FormControlLabel label="Ativo" control={<Checkbox checked={f.ativo} onChange={(e) => setF({ ...f, ativo: e.target.checked })} />} />
+      </Grid>
+    </Dialogo>
+  );
+};
+
 // ── Grade genérica: Incluir / Editar / Excluir, duplo clique edita ──
 
 interface Coluna<T> { titulo: string; valor: (linha: T) => React.ReactNode }
 
-function ListaGrade<T>({ campo, titulo, item, colunas, vazio, Editor, isBrowse }: {
+function ListaGrade<T>({ campo, titulo, item, colunas, vazio, Editor, isBrowse, podeExcluir }: {
   campo: keyof IClienteListas;
   titulo: string;
   item: string;
@@ -240,6 +263,8 @@ function ListaGrade<T>({ campo, titulo, item, colunas, vazio, Editor, isBrowse }
   vazio: () => T;
   Editor: React.FC<PropsDialogo<T>>;
   isBrowse: boolean;
+  /** Motivo para não excluir a linha (null = pode). */
+  podeExcluir?: (linha: T) => string | null;
 }) {
   const { watch, setValue } = useFormContext<IEntidadeForm>();
   const linhas = ((watch(`cliente.${campo}` as any) as T[] | undefined) ?? []);
@@ -258,6 +283,11 @@ function ListaGrade<T>({ campo, titulo, item, colunas, vazio, Editor, isBrowse }
   };
   const excluir = () => {
     if (selecionado == null || !linhas[selecionado]) return;
+    const motivo = podeExcluir?.(linhas[selecionado]) ?? null;
+    if (motivo) {
+      setAviso(motivo);
+      return;
+    }
     gravar(linhas.filter((_, i) => i !== selecionado));
     setSelecionado(null);
   };
@@ -368,3 +398,20 @@ export const SociosGrade: React.FC<{ isBrowse: boolean }> = ({ isBrowse }) => (
       { titulo: 'Ativo', valor: (s) => (s.ativo ? 'Sim' : 'Não') },
     ]} />
 );
+
+/** Parte 3 — "Lista de filial onde o cliente está disponível" (gridFormEditorFilial: Filial · Descrição · Ativo). */
+export const FiliaisGrade: React.FC<{ isBrowse: boolean }> = ({ isBrowse }) => {
+  const { watch } = useFormContext<IEntidadeForm>();
+  const filiaisUsuario = (watch('cliente.filiaisUsuario' as any) as number[] | undefined) ?? [];
+  const idUsuario = (watch('cliente.idUsuarioLogado' as any) as number | undefined) ?? 0;
+  return (
+    <ListaGrade<IFilialCliente> campo="filiais" titulo="Lista de filial onde o cliente está disponível" item="filial"
+      isBrowse={isBrowse} vazio={filialVazia} Editor={FilialDialogo}
+      podeExcluir={(f) => motivoNaoExcluirFilial(f, filiaisUsuario, idUsuario)}
+      colunas={[
+        { titulo: 'Filial', valor: (f) => f.idFilial ?? '' },
+        { titulo: 'Descrição', valor: (f) => f.nomeFilial },
+        { titulo: 'Ativo', valor: (f) => (f.ativo ? 'Sim' : 'Não') },
+      ]} />
+  );
+};

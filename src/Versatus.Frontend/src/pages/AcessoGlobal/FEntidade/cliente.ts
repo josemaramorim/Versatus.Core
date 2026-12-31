@@ -50,6 +50,9 @@ export interface IClienteForm extends IClienteListas {
   avisoFilial: string | null;
   conceitoTravado: boolean;
   usaProjeto: boolean;
+  /** Parte 3 (VAL-CF-03): filiais do usuário logado e o código dele, para a mensagem. */
+  filiaisUsuario: number[];
+  idUsuarioLogado: number;
   // 8 Complemento
   idUsuarioInclusao: number | null;
   dataInclusao: string | null;
@@ -105,6 +108,8 @@ export const clienteDoBackend = (d: any): IClienteForm => ({
   avisoFilial: d?.avisoFilial ?? null,
   conceitoTravado: !!d?.conceitoTravado,
   usaProjeto: !!d?.usaProjeto,
+  filiaisUsuario: (d?.filiaisUsuario ?? []).map(Number),
+  idUsuarioLogado: Number(d?.idUsuarioLogado ?? 0),
   idUsuarioInclusao: num(d?.idUsuarioInclusao),
   dataInclusao: d?.dataInclusao ?? null,
   horaInclusao: d?.horaInclusao ?? null,
@@ -148,6 +153,8 @@ export const clienteParaBackend = (c: IClienteForm) => ({
   dataAdmissao: c.dataAdmissao || null,
   rendaMensal: c.rendaMensal,
   ...listasParaBackend(c),
+  // Parte 3 (CL3-D4): a grade só vale para um cliente já gravado; no cliente novo o servidor cria a filial logada.
+  filiais: c.existe ? listasParaBackend(c).filiais : null,
 });
 
 export interface IRotas {
