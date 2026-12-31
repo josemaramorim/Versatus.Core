@@ -6,6 +6,10 @@ using Versatus.AcessoGlobal.Domain.DTOs;
 
 namespace Versatus.AcessoGlobal.Api.Controllers;
 
+/// <summary>
+/// Consulta e exclusão do cliente. Incluir e alterar é pela Entidade (spec_entidade_cliente_parte1 CL-D2): o POST e o PUT
+/// daqui gravavam o cliente sem as linhas da filial e da empresa (CL-04).
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 public class ClienteController : ControllerBase
@@ -33,42 +37,6 @@ public class ClienteController : ControllerBase
             return NotFound();
         }
         return Ok(cliente);
-    }
-
-    [HttpPost]
-    public async Task<IActionResult> Criar([FromBody] CriarClienteDto dto)
-    {
-        try
-        {
-            var criado = await _clienteService.CriarAsync(dto);
-            return CreatedAtAction(nameof(ObterPorId), new { id = criado.IdCliente }, criado);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = "Erro interno ao salvar cliente.", error = ex.Message });
-        }
-    }
-
-    [HttpPut("{id}")]
-    public async Task<IActionResult> Atualizar(int id, [FromBody] CriarClienteDto dto)
-    {
-        try
-        {
-            await _clienteService.AtualizarAsync(id, dto);
-            return NoContent();
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = "Erro interno ao atualizar cliente.", error = ex.Message });
-        }
     }
 
     [HttpDelete("{id}")]

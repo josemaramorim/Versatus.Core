@@ -146,6 +146,14 @@ public class EntidadeController : ControllerBase
         });
     }
 
+    /// <summary>
+    /// Aba Cliente (spec_entidade_cliente_parte1): os campos gravados ou, sem cliente (id 0 = entidade nova), os padrões
+    /// de um cliente novo (CL-01, CL-02), com as travas da tela (CL-03, CL-08, CL-D3).
+    /// </summary>
+    [HttpGet("{id:int}/cliente")]
+    public async Task<IActionResult> ObterCliente(int id, [FromServices] EntidadeClienteService clientes)
+        => Ok(await clientes.ObterAsync(id, HttpContext.RequestAborted));
+
     /// <summary>OP-EN-01 (spec_entidade_enderecos): endereço novo, com o comercial da filial quando o parâmetro manda.</summary>
     [HttpGet("endereco/novo")]
     public async Task<IActionResult> EnderecoNovo([FromServices] EntidadeEnderecoService enderecos)

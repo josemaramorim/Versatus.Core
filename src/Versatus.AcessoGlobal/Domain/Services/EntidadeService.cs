@@ -646,7 +646,12 @@ public class EntidadeService : IEntidadeService
             await _repository.AddAsync(entidade, cancellationToken);
             await _repository.SaveChangesAsync(cancellationToken);
 
-            await ProcessarPapeisAsync(entidade.IdEntidade, dto, isNew: true, cancellationToken);
+            var errosPapeis = await ProcessarPapeisAsync(entidade.IdEntidade, dto, isNew: true, cancellationToken);
+            if (errosPapeis.Count > 0)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result<Entidade>.Fail(errosPapeis.ToArray());
+            }
 
             await transaction.CommitAsync(cancellationToken);
             return Result<Entidade>.Ok(entidade);
@@ -796,7 +801,12 @@ public class EntidadeService : IEntidadeService
             await _repository.UpdateAsync(entidade, cancellationToken);
             await _repository.SaveChangesAsync(cancellationToken);
 
-            await ProcessarPapeisAsync(entidade.IdEntidade, dto, isNew: false, cancellationToken);
+            var errosPapeis = await ProcessarPapeisAsync(entidade.IdEntidade, dto, isNew: false, cancellationToken);
+            if (errosPapeis.Count > 0)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result<Entidade>.Fail(errosPapeis.ToArray());
+            }
 
             await transaction.CommitAsync(cancellationToken);
             return Result<Entidade>.Ok(entidade);
@@ -998,9 +1008,8 @@ public class EntidadeService : IEntidadeService
             var entidade = await _repository.GetByIdAsync(id, cancellationToken);
             if (entidade == null) return;
 
-            var clienteRepo = _serviceProvider.GetRequiredService<IClienteRepository>();
-            var cliente = await clienteRepo.GetByIdAsync(id, cancellationToken);
-            if (cliente != null) await _serviceProvider.GetRequiredService<IClienteService>().ExcluirAsync(id, cancellationToken);
+            // CL-12: o cliente e as linhas de filial e de empresa.
+            await _serviceProvider.GetRequiredService<EntidadeClienteService>().ExcluirAsync(id, cancellationToken);
 
             var fornecedorRepo = _serviceProvider.GetRequiredService<IFornecedorRepository>();
             var fornecedor = await fornecedorRepo.GetByIdAsync(id, cancellationToken);
@@ -1064,15 +1073,14 @@ public class EntidadeService : IEntidadeService
     /// com os indicadores da entidade. Papel marcado e inexistente: cria. Papel desmarcado e
     /// existente: exclui. Papel marcado e já existente: não regrava — a tela da entidade não
     /// envia os dados do papel, e regravar zerava a linha (spec_fentidade_lookup EL-01).
+    /// O Cliente grava os campos da aba e as linhas da filial e da empresa (spec_entidade_cliente_parte1 CL-D2).
     /// </summary>
-    internal async Task ProcessarPapeisAsync(int id, SalvarEntidadeDto dto, bool isNew, CancellationToken cancellationToken)
+    internal async Task<List<ValidationError>> ProcessarPapeisAsync(int id, SalvarEntidadeDto dto, bool isNew, CancellationToken cancellationToken)
     {
-        await SincronizarPapelAsync<IClienteRepository, IClienteService, Cliente>(
-            dto.IsCliente, id,
-            (r, ct) => r.GetByIdAsync(id, ct),
-            (s, ct) => s.CriarAsync(new CriarClienteDto { IdEntidade = id, Ativo = true, LimiteCredito = 0 }, ct),
-            (s, ct) => s.ExcluirAsync(id, ct),
-            cancellationToken);
+        var erros = await _serviceProvider.GetRequiredService<EntidadeClienteService>()
+            .SincronizarAsync(id, dto.IsCliente, dto.Cliente, cancellationToken);
+        if (erros.Count > 0)
+            return erros;
 
         await SincronizarPapelAsync<IFornecedorRepository, IFornecedorService, Fornecedor>(
             dto.IsFornecedor, id,
@@ -1094,6 +1102,7 @@ public class EntidadeService : IEntidadeService
             (s, ct) => s.CriarAsync(new CriarTransportadoraDto { IdEntidade = id, Ativo = true }, ct),
             (s, ct) => s.ExcluirAsync(id, ct),
             cancellationToken);
+        return erros;
     }
 
     private async Task SincronizarPapelAsync<TRepo, TService, TPapel>(

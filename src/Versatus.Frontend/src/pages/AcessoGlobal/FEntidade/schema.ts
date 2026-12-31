@@ -295,32 +295,8 @@ export const entidadeSchema = z.object({
   dataAlteracao: z.string().optional().default(''),
   horaAlteracao: z.string().optional().default(''),
 
-  // Cliente tab fields
-  idRotaVenda: z.number().optional().default(1),
-  idRotaEntrega: z.number().optional().default(1),
-  idAreaVenda: z.number().optional().default(1),
-  idCategoriaCliente: z.number().optional().default(1),
-  idConceito: z.number().optional().default(1),
-  idVendedor: z.number().optional().default(1),
-  cliTipoFrete: z.string().optional().default('CIF'),
-  cliMeioPublicidade: z.string().optional().default('Internet'),
-  cliNumAlternativo: z.string().optional().default(''),
-  idPortador: z.number().optional().default(1),
-  idCondicaoPagamento: z.number().optional().default(1),
-  diaCobranca: z.number().min(1, 'Dia de cobrança inválido').max(31, 'Dia de cobrança inválido').optional().default(5),
-  idRotaCobranca: z.number().optional().default(1),
-  limiteCredito: z.number().min(0, 'Limite de crédito deve ser positivo').optional().default(0),
-  cliImovel: z.string().optional().default(''),
-  cliValorAluguel: z.number().min(0).optional().default(0),
-  cliItemFinanceiroPadrao: z.boolean().optional().default(false),
-  cliEnviarCND: z.boolean().optional().default(false),
-  cliObrigatorioPedidoB2B: z.boolean().optional().default(false),
-  idComissionado: z.number().optional().default(1),
-  cliLocalTrabalho: z.string().optional().default(''),
-  cliProfissao: z.string().optional().default(''),
-  cliFoneTrabalho: z.string().optional().default(''),
-  cliDataAdmissaoTrabalho: z.string().optional().default(''),
-  cliRendaMensalTrabalho: z.number().min(0).optional().default(0),
+  // Papel Cliente, parte 1: o servidor confere os campos (spec_entidade_cliente_parte1).
+  cliente: z.any().optional(),
 
   // Fornecedor fields
   idCategoriaFornecedor: z.number().optional().default(1),
@@ -536,17 +512,6 @@ export const entidadeSchema = z.object({
   // TipoValidacaoInscricaoEstadual, conferido no servidor (VAL-DG-06).
   if (!data.contribuinteIcms) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Contribuinte ICMS é obrigatório', path: ['contribuinteIcms'] });
-  }
-
-  // 4. Validação Condicional de Cliente (isCliente)
-  if (data.isCliente) {
-    if (data.cliImovel === 'Alugado' && (!data.cliValorAluguel || data.cliValorAluguel <= 0)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Valor do aluguel é obrigatório se o imóvel for Alugado',
-        path: ['cliValorAluguel'],
-      });
-    }
   }
 
   // 5. Validação Condicional de Funcionário (isFuncionario)

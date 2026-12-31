@@ -1,3 +1,4 @@
+import type { IClienteForm } from './cliente';
 
 import type { IEndereco } from './enderecos';
 import type { IContato, ITelefone } from './telefonesContatos';
@@ -168,36 +169,10 @@ export interface IEntidadeForm {
   dataAlteracao: string;
   horaAlteracao: string;
 
-  // Cliente tab fields
-  idRotaVenda: number;
-  idRotaEntrega: number;
-  idAreaVenda: number;
-  idCategoriaCliente: number;
-  idConceito: number;
-  idVendedor: number;
-  cliTipoFrete: string;
-  cliMeioPublicidade: string;
-  cliNumAlternativo: string;
-  idPortador: number;
-  idCondicaoPagamento: number;
-  diaCobranca: number;
-  idRotaCobranca: number;
-  limiteCredito: number;
-  cliImovel: string;
-  cliValorAluguel: number;
-  cliItemFinanceiroPadrao: boolean;
-  cliEnviarCND: boolean;
-  cliObrigatorioPedidoB2B: boolean;
-  cliAtivo: boolean;
-  situacaoClienteSpc: number;
+  // Papel Cliente, parte 1 (spec_entidade_cliente_parte1): carregado pela aba em GET api/Entidade/{id}/cliente.
+  cliente?: IClienteForm;
   fornAtivo: boolean;
   funcAtivo: boolean;
-  idComissionado: number;
-  cliLocalTrabalho: string;
-  cliProfissao: string;
-  cliFoneTrabalho: string;
-  cliDataAdmissaoTrabalho: string;
-  cliRendaMensalTrabalho: number;
 
   // Fornecedor fields
   idCategoriaFornecedor: number;
@@ -420,33 +395,6 @@ export const defaultValues: IEntidadeForm = {
   usuarioAlteracao: '',
   dataAlteracao: '',
   horaAlteracao: '',
-  idRotaVenda: 1,
-  idRotaEntrega: 1,
-  idAreaVenda: 1,
-  idCategoriaCliente: 1,
-  idConceito: 1,
-  idVendedor: 1,
-  cliTipoFrete: 'CIF',
-  cliMeioPublicidade: 'Internet',
-  cliNumAlternativo: '',
-  idPortador: 1,
-  idCondicaoPagamento: 1,
-  diaCobranca: 5,
-  idRotaCobranca: 1,
-  limiteCredito: 0,
-  cliImovel: '',
-  cliValorAluguel: 0,
-  cliItemFinanceiroPadrao: false,
-  cliEnviarCND: false,
-  cliObrigatorioPedidoB2B: false,
-  cliAtivo: true,
-  situacaoClienteSpc: 892,
-  idComissionado: 1,
-  cliLocalTrabalho: '',
-  cliProfissao: '',
-  cliFoneTrabalho: '',
-  cliDataAdmissaoTrabalho: '',
-  cliRendaMensalTrabalho: 0,
   idCategoriaFornecedor: 1,
   idCondicaoPagamentoFornecedor: 1,
   fornNumAlternativo: '',

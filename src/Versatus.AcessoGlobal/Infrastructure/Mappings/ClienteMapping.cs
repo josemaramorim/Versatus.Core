@@ -4,6 +4,7 @@ using Versatus.AcessoGlobal.Domain.Entities;
 
 namespace Versatus.AcessoGlobal.Infrastructure.Mappings;
 
+/// <summary>GLOCLIENTE — tamanhos e colunas conferidos no banco (spec_entidade_cliente_parte1 CL-D9).</summary>
 public class ClienteMapping : IEntityTypeConfiguration<Cliente>
 {
     public void Configure(EntityTypeBuilder<Cliente> builder)
@@ -16,30 +17,34 @@ public class ClienteMapping : IEntityTypeConfiguration<Cliente>
             .HasColumnName("IdGloCliente")
             .ValueGeneratedNever();
 
-        builder.Property(c => c.LocalTrabalho).HasColumnName("LocalTrabalho").HasMaxLength(100);
-        builder.Property(c => c.TelefoneTrabalho).HasColumnName("TelefoneTrabalho").HasMaxLength(20);
-        builder.Property(c => c.Profissao).HasColumnName("Profissao").HasMaxLength(100);
-        builder.Property(c => c.InscricaoProdutor).HasColumnName("InscricaoProdutor").HasMaxLength(20);
+        builder.Property(c => c.LocalTrabalho).HasColumnName("LocalTrabalho").HasMaxLength(50);
+        builder.Property(c => c.TelefoneTrabalho).HasColumnName("TelefoneTrabalho").HasMaxLength(11);
+        builder.Property(c => c.Profissao).HasColumnName("Profissao").HasMaxLength(30);
+        builder.Property(c => c.InscricaoProdutor).HasColumnName("InscricaoProdutor").HasMaxLength(15);
         builder.Property(c => c.CodigoAlternativo).HasColumnName("CodigoAlternativo").HasMaxLength(20);
+        builder.Property(c => c.TipoOutraReceita).HasColumnName("TipoOutraReceita").HasMaxLength(30);
 
         builder.Property(c => c.Ativo).HasColumnName("Ativo").IsRequired();
         builder.Property(c => c.Bloqueado).HasColumnName("Bloqueado").IsRequired(false);
         builder.Property(c => c.ItemFinanceiroPadrao).HasColumnName("ItemFinanceiroPadrao").IsRequired(false);
         builder.Property(c => c.EnviarCNDNFe).HasColumnName("EnviarCNDNFe").IsRequired();
+        builder.Property(c => c.ObrigatorioReceberPedidoCompraB2B).HasColumnName("ObrigatorioReceberPedidoCompraB2B").IsRequired();
 
-        builder.Property(c => c.RendaMensal).HasColumnName("RendaMensal");
-        builder.Property(c => c.LimiteCredito).HasColumnName("LimiteCredito");
-        builder.Property(c => c.ValorAluguel).HasColumnName("ValorAluguel");
+        builder.Property(c => c.RendaMensal).HasColumnName("RendaMensal").HasPrecision(23, 8);
+        builder.Property(c => c.LimiteCredito).HasColumnName("LimiteCredito").HasPrecision(23, 8);
+        builder.Property(c => c.ValorAluguel).HasColumnName("ValorAluguel").HasPrecision(23, 8);
+        builder.Property(c => c.ValorOutraReceita).HasColumnName("ValorOutraReceita").HasPrecision(23, 8);
 
         builder.Property(c => c.DataAdmissao).HasColumnName("DataAdmissao");
         builder.Property(c => c.HoraCobranca).HasColumnName("HoraCobranca");
 
-        builder.Property(c => c.ImovelTipo).HasColumnName("IdImovel");
+        builder.Property(c => c.IdImovel).HasColumnName("IdImovel");
         builder.Property(c => c.SituacaoSPC).HasColumnName("SituacaoClienteSPC");
 
         builder.Property(c => c.IdCategoria).HasColumnName("IdGloCategoria");
         builder.Property(c => c.IdClienteConceito).HasColumnName("IdGloClienteConceito");
         builder.Property(c => c.IdDiaSemanaCobranca).HasColumnName("IdDiaSemanaCobranca");
+        builder.Property(c => c.IdTipoFrete).HasColumnName("IdTipoFrete");
 
         // Auditoria
         builder.Property(c => c.IdUsuarioInclusao).HasColumnName("IdGloUsuarioInclusao");

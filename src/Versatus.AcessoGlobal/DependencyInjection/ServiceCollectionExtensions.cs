@@ -33,6 +33,8 @@ public static class ServiceCollectionExtensions
         // Telefones e contatos da Entidade — docs/spec_entidade_telefones_contatos.md
         services.AddScoped<EntidadeTelefoneContatoService>();
         services.AddScoped<EntidadeCnaeEmpresaService>();
+        services.AddScoped<EntidadeClienteService>(); // spec_entidade_cliente_parte1
+        services.AddScoped<IProjetoConsulta, ProjetoConsultaSqlServer>();
         services.AddScoped<IAutenticacaoService, AutenticacaoService>();
         services.AddScoped<IClienteService, ClienteService>();
         services.AddScoped<IFornecedorService, FornecedorService>();
