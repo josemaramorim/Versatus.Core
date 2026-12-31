@@ -55,6 +55,9 @@ Pattern**: o legado nunca é desligado, um módulo é migrado por completo antes
   `Context`/`WriteConnection`.
 - **SQL Server 2008**: nunca `.Skip().Take()` direto num `IQueryable` — materialize com
   `ToListAsync()` primeiro e pagine em memória.
+- **SQL no banco**: todo SQL aplicado em qualquer banco (DDL, carga ou correção de dado) entra em
+  `docs/SCRIPTS-BANCO.md` e em `scripts/sql/aplicar-no-banco.sql`, no mesmo commit, antes de ser rodado.
+  Nunca `dotnet ef database update` no banco do legado.
 - **Sequencial**: nunca `IDENTITY` ou GUID para chave — usar `GeradorSequencialService`.
 - **Git**: nunca commitar ou dar push em `develop`/`main`. Trabalhar em `feat/`, `fix/` ou
   `docs/`; ao concluir, perguntar ao usuário antes de sugerir o merge — nunca executá-lo
