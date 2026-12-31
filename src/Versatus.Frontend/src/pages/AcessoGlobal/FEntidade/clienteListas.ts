@@ -36,12 +36,22 @@ export interface ISocio {
   participacao: number | null; ativo: boolean;
 }
 
+/** Parte 3 — uma linha da aba Filial (GLOCLIENTEFILIAL), spec_entidade_cliente_parte3. */
+export interface IFilialCliente {
+  idFilial: number | null; nomeFilial: string; ativo: boolean;
+  /** Já gravada: a filial fica travada (VAL-CF-02). */
+  gravada: boolean;
+  /** É a filial logada (CL3-D1). */
+  logada: boolean;
+}
+
 export interface IClienteListas {
   cartoes: ICartao[];
   referencias: IReferencia[];
   bens: IBem[];
   parentes: IParente[];
   socios: ISocio[];
+  filiais: IFilialCliente[];
 }
 
 // ── Mensagens (spec §3) ──
@@ -52,6 +62,14 @@ export const MSG_SOCIO_CPF_REPETIDO = 'Este CPF já foi informado';
 export const MSG_SOCIO_NOME_CPF_REPETIDO = 'Este nome com o CPF já foram informados.';
 export const MSG_CPF_INVALIDO = 'CNPJ ou CPF inválido.';
 // CL2-D3: obrigatórios que no legado davam erro de banco
+// Parte 3 — aba Filial (as mesmas do servidor, ClienteListasRegras)
+export const MSG_FILIAL_REPETIDA = 'Esta filial já foi informada.';
+export const MSG_FILIAL_ALTERADA = 'Não é permitido alterar a filial após ter sido salva.';
+export const MSG_FILIAL_OBRIGATORIA = 'Deve ser informada a filial.';
+export const MSG_FILIAL_LOGADA = 'A filial logada não pode ser retirada do cliente; entre em outra filial para retirá-la.';
+export const msgFilialSemAcesso = (idUsuario: number, idFilial: number) =>
+  `O usuário ${idUsuario} não tem acesso à filial ${idFilial}; a filial não pode ser retirada do cliente.`;
+
 export const MSG_TIPO_CARTAO = 'Deve ser informado o tipo do cartão.';
 export const MSG_NOME_CARTAO = 'Deve ser informado o nome do cartão.';
 export const MSG_TIPO_REFERENCIA = 'Deve ser informado o tipo da referência.';
@@ -164,6 +182,27 @@ export const validarSocio = (s: ISocio, outros: ISocio[], aceitaCpfInvalido: boo
 };
 
 // ── Abas por tipo de pessoa (OP-CL2-04: a lista escondida continua gravada) ──
+// ── Parte 3: aba Filial ──
+
+export const filialVazia = (): IFilialCliente => ({ idFilial: null, nomeFilial: '', ativo: true, gravada: false, logada: false });
+
+/** VAL-CF-04 (obrigatória), VAL-CF-01 (repetida) e VAL-CF-02 (filial de linha gravada não muda). */
+export const validarFilial = (f: IFilialCliente, outros: IFilialCliente[], original?: IFilialCliente): string[] => {
+  const erros: string[] = [];
+  if (f.idFilial == null) erros.push(MSG_FILIAL_OBRIGATORIA);
+  else if (outros.some((o) => o.idFilial === f.idFilial)) erros.push(MSG_FILIAL_REPETIDA);
+  if (original?.gravada && original.idFilial !== f.idFilial) erros.push(MSG_FILIAL_ALTERADA);
+  return erros;
+};
+
+/** CL3-D1 (filial logada) e VAL-CF-03 (o usuário precisa ter acesso à filial) antes de tirar uma linha gravada. */
+export const motivoNaoExcluirFilial = (f: IFilialCliente, filiaisUsuario: number[], idUsuario: number): string | null => {
+  if (!f.gravada || f.idFilial == null) return null;
+  if (f.logada) return MSG_FILIAL_LOGADA;
+  if (!filiaisUsuario.includes(f.idFilial)) return msgFilialSemAcesso(idUsuario, f.idFilial);
+  return null;
+};
+
 export const TIPO_PESSOA_FISICA = 2;
 export const mostraParentes = (tipoPessoa: number | null | undefined) => tipoPessoa === TIPO_PESSOA_FISICA;
 export const mostraSocios = (tipoPessoa: number | null | undefined) => tipoPessoa !== TIPO_PESSOA_FISICA;
@@ -193,6 +232,9 @@ export const listasDoBackend = (d: any): IClienteListas => ({
     id: s.idClienteSocio, nome: txt(s.nome), cpf: txt(s.cpf), rg: txt(s.rg), dataNascimento: data(s.dataNascimento),
     assina: !!s.assina, participacao: num(s.participacao), ativo: s.ativo ?? true,
   })),
+  filiais: (d?.filiais ?? []).map((f: any): IFilialCliente => ({
+    idFilial: num(f.idFilial), nomeFilial: txt(f.nomeFilial), ativo: f.ativo ?? true, gravada: !!f.gravada, logada: !!f.logada,
+  })),
 });
 
 export const listasParaBackend = (l: IClienteListas) => ({
@@ -214,4 +256,5 @@ export const listasParaBackend = (l: IClienteListas) => ({
     idClienteSocio: s.id ?? null, nome: s.nome.trim(), cpf: ouNulo(digitos(s.cpf, 11)), rg: ouNulo(s.rg),
     dataNascimento: s.dataNascimento || null, assina: s.assina, participacao: s.participacao, ativo: s.ativo,
   })),
+  filiais: l.filiais.map((f) => ({ idFilial: f.idFilial, ativo: f.ativo })),
 });

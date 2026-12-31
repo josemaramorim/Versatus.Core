@@ -53,6 +53,8 @@ public record SalvarClienteDto
     public List<SalvarClienteBemDto>? Bens { get; init; }
     public List<SalvarClienteParenteDto>? Parentes { get; init; }
     public List<SalvarClienteSocioDto>? Socios { get; init; }
+    /// <summary>Parte 3 (aba Filial): as filiais onde o cliente está disponível. Nulo = não mexe (CL3 §5).</summary>
+    public List<SalvarClienteFilialDto>? Filiais { get; init; }
 }
 
 // Linhas das listas. Id nulo = linha nova; enumerados como o código do GLOTIPOENUMERADO (Regra 19).
@@ -110,6 +112,19 @@ public record SalvarClienteSocioDto
     public bool Ativo { get; init; } = true;
 }
 
+/// <summary>Uma linha de GLOCLIENTEFILIAL na grade da aba Filial (spec_entidade_cliente_parte3).</summary>
+public record SalvarClienteFilialDto
+{
+    public int? IdFilial { get; init; }
+    public bool Ativo { get; init; } = true;
+    /// <summary>Só leitura: nome da filial (NomeFilial do legado).</summary>
+    public string? NomeFilial { get; init; }
+    /// <summary>Só leitura: a linha já está gravada (VAL-CF-02 trava a filial no diálogo).</summary>
+    public bool Gravada { get; init; }
+    /// <summary>Só leitura: é a filial logada (CL3-D1).</summary>
+    public bool Logada { get; init; }
+}
+
 /// <summary>
 /// Leitura da aba Cliente (GET api/Entidade/{id}/cliente): os campos gravados — ou, sem cliente, os padrões de um
 /// cliente novo (CL-01, CL-02) — e o que a tela precisa para travar e esconder campos.
@@ -128,6 +143,10 @@ public record ClienteDadosDto : SalvarClienteDto
     public bool ConceitoTravado { get; init; }
     /// <summary>CL-08 / PAR-58: o Projeto aparece.</summary>
     public bool UsaProjeto { get; init; }
+    /// <summary>CL3-D2: as filiais a que o usuário logado tem acesso (GLOUSUARIOFILIAL).</summary>
+    public List<int> FiliaisUsuario { get; init; } = [];
+    /// <summary>VAL-CF-03: o usuário logado, para a mensagem da tela (a mesma do servidor).</summary>
+    public int IdUsuarioLogado { get; init; }
 
     // 8 Complemento (só leitura — CL-09)
     public int? IdUsuarioInclusao { get; init; }

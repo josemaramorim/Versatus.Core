@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Moq;
 using Versatus.AcessoGlobal.Domain.DTOs;
 using Versatus.AcessoGlobal.Domain.Entities;
+using Versatus.AcessoGlobal.Domain.Security;
 using Versatus.AcessoGlobal.Domain.Services;
 using Versatus.AcessoGlobal.Infrastructure;
 using Versatus.AcessoGlobal.Infrastructure.Repositories;
@@ -66,6 +67,7 @@ public class EntidadeClienteBancoRealTests
     [InlineData(typeof(ClienteBem), "IDGLOCLIENTEBEM", "")]
     [InlineData(typeof(ClienteParente), "IDGLOCLIENTEPARENTE", "")]
     [InlineData(typeof(ClienteSocio), "IDGLOCLIENTESOCIO", "")]
+    [InlineData(typeof(UsuarioFilial), "IDGLOUSUARIO,IDGLOFILIAL,IDGLOEMPRESA", "")] // parte 3 (CL3-D2)
     public async Task Mapping_TamanhoENulidade_BatemComOBanco(Type tipo, string pk, string naoMapeadas)
     {
         await using var context = Escrita();
@@ -242,5 +244,48 @@ public class EntidadeClienteBancoRealTests
         Assert.Equal(0, restam);
         Assert.False(clienteFica);
         Assert.False(await read.Clientes.AnyAsync(c => c.IdCliente == idEntidade)); // rollback
+    }
+    // ── Parte 3: aba Filial (spec_entidade_cliente_parte3) ──
+
+    [Fact]
+    public async Task Lookup_DeFiliais_SaoAsAtivasDaVwFilial()
+    {
+        await using var context = Escrita();
+        var lista = await new OrganizacaoService(context).ListarFiliaisLookupAsync();
+        var vw = await context.Database.SqlQueryRaw<int>("SELECT IDGLOFILIAL AS Value FROM VWFILIAL WHERE ATIVO = 1").ToListAsync();
+        Assert.Equal(vw.OrderBy(x => x), lista.Select(f => f.IdFilial));
+        Assert.All(lista, f => Assert.False(string.IsNullOrWhiteSpace(f.Nome)));
+    }
+
+    [Fact]
+    public async Task EntidadeReal_AbaFilial_DesligaELigaOAtivo_ERecusaFilialInexistente_ComRollback()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        var fe = await read.Database.SqlQueryRaw<FilialEmpresa>(
+            "SELECT TOP 1 IDGLOFILIAL AS IdFilial, IDGLOEMPRESA AS IdEmpresa FROM GLOFILIAL ORDER BY IDGLOFILIAL").SingleAsync();
+        var idCliente = await read.Database.SqlQueryRaw<int>(
+            "SELECT TOP 1 IDGLOCLIENTE AS Value FROM GLOCLIENTEFILIAL WHERE IDGLOFILIAL = {0} AND ATIVO = 1 ORDER BY IDGLOCLIENTE", fe.IdFilial)
+            .SingleAsync();
+        var svc = Svc(context, read, fe.IdFilial, fe.IdEmpresa);
+        var lido = await svc.ObterAsync(idCliente);
+
+        await using var transacao = await context.Database.BeginTransactionAsync();
+        var erros1 = await svc.SincronizarAsync(idCliente, true,
+            lido with { Filiais = [new() { IdFilial = fe.IdFilial, Ativo = false }] });
+        context.ChangeTracker.Clear();
+        var desligada = await context.ClientesFilial.AsNoTracking().SingleAsync(f => f.IdCliente == idCliente && f.IdFilial == fe.IdFilial);
+
+        var erros2 = await svc.SincronizarAsync(idCliente, true,
+            lido with { Filiais = [new() { IdFilial = fe.IdFilial, Ativo = true }, new() { IdFilial = 999999, Ativo = true }] });
+        context.ChangeTracker.Clear();
+        await transacao.RollbackAsync();
+
+        Assert.Single(lido.Filiais!, f => f.IdFilial == fe.IdFilial && f.Logada && f.Gravada && !string.IsNullOrEmpty(f.NomeFilial));
+        Assert.Contains(fe.IdFilial, lido.FiliaisUsuario);
+        Assert.Empty(erros1);
+        Assert.False(desligada.Ativo);
+        Assert.Equal([ClienteListasRegras.MsgFilialNaoCadastrada], erros2.Select(e => e.Mensagem));
+        Assert.True(await read.ClientesFilial.AnyAsync(f => f.IdCliente == idCliente && f.IdFilial == fe.IdFilial && f.Ativo)); // rollback
     }
 }

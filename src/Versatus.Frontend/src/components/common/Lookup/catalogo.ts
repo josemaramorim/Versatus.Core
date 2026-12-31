@@ -245,6 +245,8 @@ export const CATALOGO_LOOKUP = {
   usuario: { busca: `${LK}/usuarios`, pendencia: 'PX-10' },
   /** Empresa vem do login (PX-09): sem botão Info. */
   empresa: { busca: buscaEmLista('/api/Organizacao/empresas', 'idEmpresa', 'nome'), pendencia: 'PX-09' },
+  /** Filial vem do login (PX-09): sem botão Info. Ativas de todas as empresas, como a vwFilial (spec_entidade_cliente_parte3 CL3-D3). */
+  filial: { busca: buscaEmLista('/api/Organizacao/filiais/lookup', 'idFilial', 'nome'), pendencia: 'PX-09' },
   tributo: { busca: `${LK}/tributos`, pendencia: 'PX-13' },
   planoContabil: { busca: `${LK}/planos-contabeis`, pendencia: 'PX-14' },
   formaCobranca: { busca: buscaEmLista('/api/condicaopagamento/formas-cobranca', 'idFormaCobranca', 'descricao'), pendencia: 'PX-18' },

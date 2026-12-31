@@ -63,6 +63,7 @@ public class AcessoGlobalDbContext : DbContext
     public DbSet<EntidadeEmpresa> EntidadeEmpresas => Set<EntidadeEmpresa>();
     public DbSet<Cliente> Clientes => Set<Cliente>();
     public DbSet<ClienteFilial> ClientesFilial => Set<ClienteFilial>();   // spec_entidade_cliente_parte1
+    public DbSet<UsuarioFilial> UsuariosFilial => Set<UsuarioFilial>();   // spec_entidade_cliente_parte3 (só leitura)
     public DbSet<ClienteEmpresa> ClientesEmpresa => Set<ClienteEmpresa>();
     public DbSet<ClienteCartao> ClientesCartao => Set<ClienteCartao>();
     public DbSet<ClienteReferencia> ClientesReferencia => Set<ClienteReferencia>();

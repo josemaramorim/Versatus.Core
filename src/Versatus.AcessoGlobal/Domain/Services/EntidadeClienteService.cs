@@ -109,7 +109,8 @@ public class EntidadeClienteService
                 Existe = false, Ativo = true, ItemFinanceiroPadrao = true, // CL-01
                 IdClienteConceito = p.ConceitoPadrao,                     // CL-02
                 ConceitoTravado = p.TravaConceito, UsaProjeto = p.UsaProjeto,
-                Cartoes = [], Referencias = [], Bens = [], Parentes = [], Socios = [],
+                Cartoes = [], Referencias = [], Bens = [], Parentes = [], Socios = [], Filiais = [],
+                FiliaisUsuario = await FiliaisDoUsuarioAsync(ct), IdUsuarioLogado = _contexto.IdUsuario,
             };
 
         var filial = await _context.ClientesFilial.AsNoTracking()
@@ -175,6 +176,19 @@ public class EntidadeClienteService
                 .OrderBy(c => c.IdClienteParente).ToListAsync(ct)).Select(ClienteListasRegras.ParaDto).ToList(),
             Socios = (await _context.ClientesSocio.AsNoTracking().Where(c => c.IdCliente == idEntidade)
                 .OrderBy(c => c.IdClienteSocio).ToListAsync(ct)).Select(ClienteListasRegras.ParaDto).ToList(),
+            // Parte 3 — aba Filial: a grade e as filiais do usuário logado (CL3-D2)
+            Filiais = (await (from f in _context.ClientesFilial.AsNoTracking()
+                              join e in _context.Entidades.AsNoTracking() on f.IdFilial equals e.IdEntidade into nomes
+                              from e in nomes.DefaultIfEmpty()
+                              where f.IdCliente == idEntidade
+                              orderby f.IdFilial
+                              select new { f.IdFilial, f.Ativo, Nome = e != null ? e.Nome : null }).ToListAsync(ct))
+                .Select(x => new SalvarClienteFilialDto
+                {
+                    IdFilial = x.IdFilial, Ativo = x.Ativo, NomeFilial = x.Nome, Gravada = true,
+                    Logada = x.IdFilial == _contexto.IdFilial,
+                }).ToList(),
+            FiliaisUsuario = await FiliaisDoUsuarioAsync(ct), IdUsuarioLogado = _contexto.IdUsuario,
         };
     }
 
@@ -270,6 +284,8 @@ public class EntidadeClienteService
             await AplicarEmpresaAsync(empresa, dto, erros, ct);
         }
         var listas = dto != null ? await PrepararListasAsync(idEntidade, dto, erros, ct) : null;
+        // Parte 3: a grade só vale para um cliente já gravado (CL3-D4); no cliente novo a parte 1 cria as linhas.
+        var gradeFiliais = !novo && dto?.Filiais != null ? await PrepararFiliaisAsync(dto.Filiais, filiais, erros, ct) : null;
         if (erros.Count > 0)
             return erros;
 
@@ -287,6 +303,8 @@ public class EntidadeClienteService
             cliente.HoraAlteracao = agora;
         }
 
+        if (gradeFiliais != null)
+            AplicarFiliais(idEntidade, gradeFiliais, filiais, filialNova ? filial : null, agora);
         if (filialNova)
             _context.ClientesFilial.Add(filial!);
         if (empresaNova)
@@ -398,6 +416,75 @@ public class EntidadeClienteService
             set.Add(item);
         }
         set.RemoveRange(gravados.Values);
+    }
+
+    // ── Parte 3: aba Filial (spec_entidade_cliente_parte3) ──
+
+    private async Task<List<int>> FiliaisDoUsuarioAsync(CancellationToken ct) =>
+        await _context.UsuariosFilial.AsNoTracking().Where(u => u.IdUsuario == _contexto.IdUsuario)
+            .Select(u => u.IdFilial).Distinct().OrderBy(i => i).ToListAsync(ct);
+
+    /// <summary>
+    /// VAL-CF-01 e 04 (obrigatória, repetida, cadastrada); na exclusão, CL3-D1 (filial logada) e VAL-CF-03 (acesso do
+    /// usuário). VAL-CF-02: a linha é a filial (PK); trocar a filial de uma linha gravada chega aqui como exclusão da
+    /// antiga mais inclusão da nova, e a exclusão passa pelas mesmas regras. Devolve null quando há erro.
+    /// </summary>
+    private async Task<List<SalvarClienteFilialDto>?> PrepararFiliaisAsync(List<SalvarClienteFilialDto> dto,
+        List<ClienteFilial> gravadas, List<ValidationError> erros, CancellationToken ct)
+    {
+        var regras = ClienteListasRegras.ValidarFiliais(dto);
+        if (regras.Count > 0)
+        {
+            erros.AddRange(regras);
+            return null;
+        }
+        var ids = dto.Select(d => d.IdFilial!.Value).ToHashSet();
+        var gravadasIds = gravadas.Select(g => g.IdFilial).ToHashSet();
+        var novas = ids.Where(i => !gravadasIds.Contains(i)).ToList();
+        var existentes = await _context.Filiais.AsNoTracking().Where(f => novas.Contains(f.IdFilial))
+            .Select(f => f.IdFilial).ToListAsync(ct);
+        if (novas.Except(existentes).Any())
+            erros.Add(new ValidationError("Filiais.IdFilial", ClienteListasRegras.MsgFilialNaoCadastrada));
+
+        var removidas = gravadasIds.Where(i => !ids.Contains(i)).OrderBy(i => i).ToList();
+        if (removidas.Count > 0)
+        {
+            var acesso = (await FiliaisDoUsuarioAsync(ct)).ToHashSet();
+            foreach (var id in removidas)
+            {
+                if (id == _contexto.IdFilial)
+                    erros.Add(new ValidationError("Filiais", ClienteListasRegras.MsgFilialLogada));          // CL3-D1
+                else if (!acesso.Contains(id))
+                    erros.Add(new ValidationError("Filiais",
+                        string.Format(ClienteListasRegras.MsgFilialSemAcesso, _contexto.IdUsuario, id)));   // VAL-CF-03
+            }
+        }
+        return erros.Count > 0 ? null : dto;
+    }
+
+    /// <summary>
+    /// OP-CF-01..03: linha gravada só troca o Ativo; linha nova nasce como a da parte 1 (FilialNova), com o Ativo da
+    /// grade; linha tirada sai. A linha logada criada agora pela parte 1 (<paramref name="criadaAgora"/>) só recebe o Ativo.
+    /// </summary>
+    private void AplicarFiliais(int idCliente, List<SalvarClienteFilialDto> dto, List<ClienteFilial> gravadas,
+        ClienteFilial? criadaAgora, DateTime agora)
+    {
+        var porId = gravadas.ToDictionary(g => g.IdFilial);
+        foreach (var d in dto)
+        {
+            var id = d.IdFilial!.Value;
+            if (porId.Remove(id, out var g))
+                g.Ativo = d.Ativo;
+            else if (criadaAgora != null && criadaAgora.IdFilial == id)
+                criadaAgora.Ativo = d.Ativo;
+            else
+            {
+                var nova = FilialNova(idCliente, id, agora);
+                nova.Ativo = d.Ativo;
+                _context.ClientesFilial.Add(nova);
+            }
+        }
+        _context.ClientesFilial.RemoveRange(porId.Values);
     }
 
     private ClienteFilial FilialNova(int idCliente, int idFilial, DateTime agora) => new()

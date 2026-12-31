@@ -41,6 +41,11 @@ describe('FEntidade — sem opções de FK inventadas', () => {
     expect(grades).not.toMatch(/<MenuItem\s+value=\{?\d/);
     expect(fontes['./tabs/PapelClienteTab.tsx']).not.toContain('Referências e SPC'); // CL2-D1: o SPC é rotina à parte
   });
+  it('a aba Filial do Cliente usa o Lookup de filial e deixou de ser "em migração" (spec_entidade_cliente_parte3)', () => {
+    expect(fontes['./tabs/ClienteListasGrades.tsx']).toContain('<Lookup tipo="filial"');
+    expect(fontes['./tabs/PapelClienteTab.tsx']).toContain('<FiliaisGrade');
+    expect(fontes['./tabs/PapelClienteTab.tsx']).not.toContain('em migração');
+  });
   it('a aba Cliente carrega os dados com setValue (resetField ignora o campo ainda não registrado e a aba não saía do carregando)', () => {
     expect(fontes['./tabs/PapelClienteTab.tsx']).not.toMatch(/resetField\(\s*'cliente'/);
     expect(fontes['./tabs/PapelClienteTab.tsx']).toContain("setValue('cliente', dados");

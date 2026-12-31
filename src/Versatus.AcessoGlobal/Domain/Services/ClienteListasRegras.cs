@@ -14,6 +14,27 @@ namespace Versatus.AcessoGlobal.Domain.Services;
 public static class ClienteListasRegras
 {
     // ── Mensagens do legado, copiadas como estão ──
+    // Parte 3 — aba Filial (spec_entidade_cliente_parte3)
+    public const string MsgFilialRepetida = "Esta filial já foi informada.";                                         // VAL-CF-01
+    public const string MsgFilialAlterada = "Não é permitido alterar a filial após ter sido salva.";                  // VAL-CF-02
+    public const string MsgFilialSemAcesso =
+        "O usuário {0} não tem acesso à filial {1}; a filial não pode ser retirada do cliente.";                     // VAL-CF-03 (CL3-D2)
+    public const string MsgFilialObrigatoria = "Deve ser informada a filial.";                                      // VAL-CF-04
+    public const string MsgFilialNaoCadastrada = "A filial informada não está cadastrada.";                         // VAL-CF-04
+    public const string MsgFilialLogada =
+        "A filial logada não pode ser retirada do cliente; entre em outra filial para retirá-la.";                  // CL3-D1
+
+    /// <summary>VAL-CF-04 (obrigatória) e VAL-CF-01 (repetida), na ordem da grade.</summary>
+    public static List<ValidationError> ValidarFiliais(IReadOnlyList<SalvarClienteFilialDto> filiais)
+    {
+        var erros = new List<ValidationError>();
+        if (filiais.Any(f => f.IdFilial is not > 0))
+            erros.Add(new ValidationError("Filiais.IdFilial", MsgFilialObrigatoria));
+        if (filiais.Where(f => f.IdFilial > 0).GroupBy(f => f.IdFilial).Any(g => g.Count() > 1))
+            erros.Add(new ValidationError("Filiais.IdFilial", MsgFilialRepetida));
+        return erros;
+    }
+
     public const string MsgCartaoRepetido = "Este tipo de cartão com o nome já foram informados.";                     // VAL-CC-01
     public const string MsgDataCadastro = "A data cadastro da referência deve ser MENOR ou IGUAL a data atual '{0}'.";  // VAL-CR-01
     public const string MsgValorForaFaixa = "Valor inválido.\r\nValor fora da faixa permitida.";                       // VAL-CB-01 / VAL-CS-05
