@@ -41,6 +41,10 @@ describe('FEntidade — sem opções de FK inventadas', () => {
     expect(grades).not.toMatch(/<MenuItem\s+value=\{?\d/);
     expect(fontes['./tabs/PapelClienteTab.tsx']).not.toContain('Referências e SPC'); // CL2-D1: o SPC é rotina à parte
   });
+  it('a aba Cliente carrega os dados com setValue (resetField ignora o campo ainda não registrado e a aba não saía do carregando)', () => {
+    expect(fontes['./tabs/PapelClienteTab.tsx']).not.toMatch(/resetField\(\s*'cliente'/);
+    expect(fontes['./tabs/PapelClienteTab.tsx']).toContain("setValue('cliente', dados");
+  });
   it('a caixa dos Papéis corporativos não fixa a cor de fundo', () => {
     expect(fontes['./index.tsx']).not.toContain("bgcolor: 'background.default'");
   });

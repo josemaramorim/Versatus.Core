@@ -59,7 +59,7 @@ const EmMigracao: React.FC<{ texto: string }> = ({ texto }) => (
 );
 
 export const PapelClienteTab: React.FC<{ isBrowse: boolean; idEntidade: number }> = ({ isBrowse, idEntidade }) => {
-  const { control, register, watch, getValues, setValue, resetField } = useFormContext<IEntidadeForm>();
+  const { control, register, watch, getValues, setValue } = useFormContext<IEntidadeForm>();
   const cliente = watch('cliente');
   const fisica = mostraParentes(watch('tipoPessoa'));
   const [aba, setAba] = useState(0);
@@ -73,13 +73,15 @@ export const PapelClienteTab: React.FC<{ isBrowse: boolean; idEntidade: number }
       .then(async (r) => {
         if (!r.ok) throw new Error();
         const dados = clienteDoBackend(await r.json());
-        if (ativo) resetField('cliente', { defaultValue: dados });
+        // setValue, não resetField: o resetField do react-hook-form ignora campo ainda não registrado, e os campos
+        // do cliente só se registram depois que os dados chegam — a aba ficava carregando para sempre.
+        if (ativo) setValue('cliente', dados, { shouldDirty: false });
       })
       .catch(() => ativo && setErro('Não foi possível carregar os dados do cliente.'));
     return () => {
       ativo = false;
     };
-  }, [idEntidade, getValues, resetField]);
+  }, [idEntidade, getValues, setValue]);
 
   const frete = useEnumOptions(GRUPO_TIPO_FRETE).options;
   const dias = useEnumOptions(GRUPO_DIA_SEMANA).options;
