@@ -73,4 +73,6 @@ public interface IEntidadeService
 
     /// <summary>Motivo que impede alterar ou excluir a entidade (ClienteConsumidor), ou null.</summary>
     Task<string?> MotivoBloqueioAlteracaoAsync(int id, CancellationToken cancellationToken = default);
+    /// <summary>CL4-D5 (RV-61): o motivo de não excluir a entidade (cliente com lançamentos no SPC), ou null.</summary>
+    Task<string?> MotivoBloqueioExclusaoAsync(int id, CancellationToken cancellationToken = default);
 }

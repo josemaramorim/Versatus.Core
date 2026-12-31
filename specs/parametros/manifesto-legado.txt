@@ -1,9 +1,11 @@
 # Regra 21 — arquivos do legado já migrados (ou em migração), relativos a projeto_tag_1906/.
 # Toda tarefa que migra um arquivo do legado acrescenta o caminho aqui e roda
 # scripts/parametros/extrair.py para atualizar inventario.json. Linhas com # são comentário.
+# "arquivo|inicio-fim": só o trecho migrado de um arquivo grande.
 cliente/cliente.aplicativo/aplicativo.acesso.global/FCadastroBairroCidade.cs
 cliente/cliente.aplicativo/aplicativo.acesso.global/FCategoria.cs
 cliente/cliente.aplicativo/aplicativo.acesso.global/FClienteConceito.cs
+cliente/cliente.aplicativo/aplicativo.acesso.global/FClienteSPC.cs
 cliente/cliente.aplicativo/aplicativo.acesso.global/FCondicaoPagamento.cs
 cliente/cliente.aplicativo/aplicativo.acesso.global/FEntidade.cs
 cliente/cliente.aplicativo/aplicativo.acesso.global/FEntidadeEndereco.cs
@@ -33,6 +35,7 @@ servidor/objeto de negócio/acesso.global/ClienteParente.cs
 servidor/objeto de negócio/acesso.global/ClienteParenteLista.cs
 servidor/objeto de negócio/acesso.global/ClienteReferencia.cs
 servidor/objeto de negócio/acesso.global/ClienteReferenciaLista.cs
+servidor/objeto de negócio/acesso.global/ClienteSPC.cs
 servidor/objeto de negócio/acesso.global/ClienteSocio.cs
 servidor/objeto de negócio/acesso.global/ClienteSocioLista.cs
 servidor/objeto de negócio/acesso.global/CondicaoPagamento.cs
@@ -129,3 +132,4 @@ servidor/objeto de negócio/gestao.financeira/TrocoDinheiro.cs
 servidor/objeto de negócio/gestao.financeira/View/FinanceiroUtil.cs
 servidor/objeto de negócio/gestao.financeira/formapagamentomov.cs
 servidor/objeto de negócio/gestao.financeira/formapagamentomovlista.cs
+servidor/servidor.factory/AcessoGlobalFactory.cs|1372-1412

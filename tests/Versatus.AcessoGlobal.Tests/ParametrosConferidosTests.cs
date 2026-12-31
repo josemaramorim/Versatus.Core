@@ -125,13 +125,20 @@ public class ParametrosConferidosTests
         var latin1 = System.Text.Encoding.Latin1;
         var padrao = new Regex(@"Parametros\.(\w+)");
         var esperado = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
-        foreach (var rel in File.ReadAllLines(Path.Combine(Raiz, "specs", "parametros", "manifesto-legado.txt"))
+        foreach (var entrada in File.ReadAllLines(Path.Combine(Raiz, "specs", "parametros", "manifesto-legado.txt"))
                      .Select(x => x.Trim()).Where(x => x.Length > 0 && !x.StartsWith('#')))
         {
+            // "arquivo|inicio-fim": só o trecho migrado de um arquivo grande (como no extrair.py).
+            var partes = entrada.Split('|');
+            var rel = partes[0].Trim();
+            var (inicio, fim) = partes.Length > 1
+                ? (int.Parse(partes[1].Split('-')[0]), int.Parse(partes[1].Split('-')[1]))
+                : (1, int.MaxValue);
             var caminho = Path.Combine(legado, rel.Replace('/', Path.DirectorySeparatorChar));
             File.Exists(caminho).Should().BeTrue($"arquivo do manifesto inexistente: {rel}");
             var linhas = File.ReadAllText(caminho, latin1).Split('\n');
             for (var i = 0; i < linhas.Length; i++)
+                if (i + 1 >= inicio && i + 1 <= fim)
                 foreach (Match m in padrao.Matches(linhas[i]))
                 {
                     if (!esperado.TryGetValue(m.Groups[1].Value, out var lista)) esperado[m.Groups[1].Value] = lista = new();

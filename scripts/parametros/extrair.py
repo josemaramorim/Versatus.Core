@@ -29,12 +29,18 @@ def main() -> int:
     arquivos = [l.strip() for l in open(MANIFESTO, encoding='utf-8') if l.strip() and not l.startswith('#')]
     inventario = {}
     faltando = []
-    for rel in arquivos:
+    for entrada in arquivos:
+        # "arquivo|inicio-fim": só o trecho migrado de um arquivo grande (ex.: um método da factory).
+        rel, _, trecho = entrada.partition('|')
+        rel = rel.strip()
+        inicio, fim = (int(x) for x in trecho.split('-')) if trecho else (1, 10**9)
         caminho = os.path.join(LEGADO, rel)
         if not os.path.isfile(caminho):
             faltando.append(rel)
             continue
         for n, linha in enumerate(open(caminho, encoding='latin-1').read().split('\n'), start=1):
+            if not inicio <= n <= fim:
+                continue
             for constante in PADRAO.findall(linha):
                 item = inventario.setdefault(constante, {'chave': chaves.get(constante, constante), 'leituras': []})
                 item['leituras'].append(f'{rel}:{n}')

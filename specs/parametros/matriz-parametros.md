@@ -11,7 +11,7 @@
 lookup: informado e ausente) e o comportamento segue o legado no servidor e na tela. `lacuna` = ainda
 não conferido; fica no RV indicado até ser fechado.
 
-**Total:** 65 parâmetros · cobertos 21 · lacunas 44.
+**Total:** 67 parâmetros · cobertos 23 · lacunas 44.
 
 | PAR | Constante (legado) | Chave no banco | Tipo | Nível | Valores / objeto | Valor no dev (Sistema) | Leituras no legado (arquivo:linha) | Status | Testes | RV |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -80,3 +80,5 @@ não conferido; fica no RV indicado até ser fechado.
 | PAR-63 | `AcaoBairroEntidade` | `AcaoBairroEntidade` | Tipo enumerado | Sistema | TipoValidacaoCampo | (sem valor) | FEntidadeEndereco.cs:68; EntidadeEnderecoLista.cs:102 | coberto | EntidadeEnderecoServiceTests.AcaoBairroEntidade_TodosOsValores, EntidadeEnderecoServiceTests.VAL_EN_13_SemBairro_PorValorDoParametro, enderecos.test.ts | RV-38 |
 | PAR-64 | `SugerirCepFilialEnderecoEntidade` | `SugerirCepFilialEnderecoEntidade` | Booleano (SmallInt) | Sistema | True / False | (sem valor) | EnderecoEditor.cs:361 | coberto | EntidadeEnderecoServiceTests.SugerirCepFilialEnderecoEntidade_TodosOsValores_OP_EN_01 | RV-38 |
 | PAR-65 | `TipoLogradouroPadrao` | `TipoLogradouroPadrao` | Lookup | Sistema | ITipoLogradouro | 159 | EntidadeEndereco.cs:96 | coberto | EntidadeEnderecoServiceTests.TipoLogradouroPadrao_TodosOsValores, EntidadeEnderecoServiceTests.OP_EN_05_TipoVazio_RecebeOPadrao | RV-38 |
+| PAR-66 | `ConceitoBaixadoClienteSPC` | `ConceitoBaixadoClienteSPC` | Lookup | Empresa | IClienteConceito | (sem valor) | ClienteSPC.cs:147 | coberto | ClienteSpcServiceTests.ConceitoBaixadoClienteSPC_TodosOsValores_SugestaoNaBaixa, ClienteSpcServiceTests.OPSPC02_ForaDaBaixa_SemConceito_EOP01_Padroes, EntidadeClienteBancoRealTests.EntidadeReal_Spc_RegistroEBaixa_MudamASituacao_ETravamAExclusao_ComRollback, clienteSpc.test.ts | — |
+| PAR-67 | `DiasBloqueioDocumentos` | `DiasBloqueioDocumentos` | Int | Empresa | — | (sem valor) | AcessoGlobalFactory.cs:1403 | coberto | DataBloqueioTests.ParametroAusenteOuNaoPositivo_Vale365Dias, DataBloqueioTests.ParametroAcimaDe7300_Recusa, DataBloqueioTests.DataAntesDoLimite_Recusa_ComADataDeBloqueio, ClienteSpcServiceTests.DiasBloqueioDocumentos_TodosOsValores_DataDeHojeAceita, ClienteSpcServiceTests.DiasBloqueioDocumentos_AcimaDe7300_RecusaComOPrefixoDoLegado | — |

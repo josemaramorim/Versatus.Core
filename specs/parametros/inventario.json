@@ -64,6 +64,12 @@
       "servidor/objeto de negócio/acesso.global/Entidade.cs:2435"
     ]
   },
+  "ConceitoBaixadoClienteSPC": {
+    "chave": "ConceitoBaixadoClienteSPC",
+    "leituras": [
+      "servidor/objeto de negócio/acesso.global/ClienteSPC.cs:147"
+    ]
+  },
   "ConceitoPadraoClienteNovo": {
     "chave": "ConceitoPadraoClienteNovo",
     "leituras": [
@@ -115,6 +121,12 @@
     "chave": "DescontoAcrescimoCondicaoPagto",
     "leituras": [
       "cliente/cliente.aplicativo/aplicativo.acesso.global/FCondicaoPagamento.cs:1308"
+    ]
+  },
+  "DiasBloqueioDocumentos": {
+    "chave": "DiasBloqueioDocumentos",
+    "leituras": [
+      "servidor/servidor.factory/AcessoGlobalFactory.cs:1403"
     ]
   },
   "DisponibilizaEntidadeEmpresa": {

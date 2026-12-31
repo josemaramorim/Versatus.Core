@@ -45,6 +45,16 @@ public class ClienteService : IClienteService
         return await _clienteRepository.GetByIdAsync(id, cancellationToken);
     }
 
+    public Task<string?> MotivoNaoExcluirAsync(int id, CancellationToken cancellationToken = default) =>
+        _clienteEntidade.MotivoNaoExcluirAsync(id, cancellationToken);
+
+    /// <summary>
+    /// Clientes com o nome da entidade (FClienteSPC: lookup de IClienteConsulta). O código exato acha também o inativo
+    /// (descrição de um valor já gravado); a busca por texto, só os ativos, as 50 primeiras pelo nome.
+    /// </summary>
+    public async Task<IReadOnlyList<CadastroLookupDto>> LookupAsync(string? texto, CancellationToken cancellationToken = default) =>
+        await _clienteEntidade.LookupAsync(texto, cancellationToken);
+
     /// <summary>CL-12: exclui antes as linhas de filial e de empresa (EntidadeClienteService.ExcluirAsync).</summary>
     public async Task ExcluirAsync(int id, CancellationToken cancellationToken = default)
     {

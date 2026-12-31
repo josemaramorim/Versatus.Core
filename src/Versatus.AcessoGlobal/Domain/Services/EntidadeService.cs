@@ -355,6 +355,9 @@ public class EntidadeService : IEntidadeService
     /// spec_entidade_parametros EP-04 (legado FEntidade.PermiteEditarEntidade): a entidade do parâmetro
     /// ClienteConsumidor (nível Empresa) não pode ser alterada nem excluída. Devolve o motivo, ou null.
     /// </summary>
+    public Task<string?> MotivoBloqueioExclusaoAsync(int id, CancellationToken cancellationToken = default) =>
+        _serviceProvider.GetRequiredService<EntidadeClienteService>().MotivoNaoExcluirAsync(id, cancellationToken);
+
     public async Task<string?> MotivoBloqueioAlteracaoAsync(int id, CancellationToken cancellationToken = default)
     {
         var valor = await _parametroRepository.GetParametroValorAsync("ClienteConsumidor", _contexto.IdEmpresa, _contexto.IdFilial, cancellationToken);

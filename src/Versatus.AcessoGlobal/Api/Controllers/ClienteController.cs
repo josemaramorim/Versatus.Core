@@ -28,7 +28,12 @@ public class ClienteController : ControllerBase
         return Ok(clientes);
     }
 
-    [HttpGet("{id}")]
+    /// <summary>Busca do tipo `cliente` do Lookup (spec_entidade_cliente_parte4 §6).</summary>
+    [HttpGet("lookup")]
+    public async Task<IActionResult> Lookup([FromQuery] string? texto = null)
+        => Ok(await _clienteService.LookupAsync(texto));
+
+    [HttpGet("{id:int}")]
     public async Task<IActionResult> ObterPorId(int id)
     {
         var cliente = await _clienteService.ObterPorIdAsync(id);
@@ -39,11 +44,13 @@ public class ClienteController : ControllerBase
         return Ok(cliente);
     }
 
-    [HttpDelete("{id}")]
+    [HttpDelete("{id:int}")]
     public async Task<IActionResult> Excluir(int id)
     {
         try
         {
+            if (await _clienteService.MotivoNaoExcluirAsync(id) is { } motivo) // CL4-D5 (RV-61)
+                return BadRequest(new { message = motivo });
             await _clienteService.ExcluirAsync(id);
             return NoContent();
         }
