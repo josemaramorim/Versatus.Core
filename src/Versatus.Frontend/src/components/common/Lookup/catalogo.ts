@@ -237,6 +237,20 @@ export const CATALOGO_LOOKUP = {
       },
     },
   },
+  // Só clientes (FClienteSPC: IClienteConsulta) — spec_entidade_cliente_parte4. O Info abre a Entidade.
+  cliente: {
+    busca: buscaLookup('/api/Cliente'),
+    cadastro: {
+      rota: '/acesso-global/entidade',
+      carregar: async () => {
+        const [c, f] = await Promise.all([
+          import('../../../pages/AcessoGlobal/FEntidade/EntidadeCadastroConfig'),
+          import('../../../pages/AcessoGlobal/FEntidade'),
+        ]);
+        return { config: new c.EntidadeCadastroConfig(), Form: f.EntidadeFormView };
+      },
+    },
+  },
 
   // ── Sem cadastro no sistema novo (sem botão Info) ──
   operacao: { busca: `${LK}/operacoes`, pendencia: 'PX-03' },

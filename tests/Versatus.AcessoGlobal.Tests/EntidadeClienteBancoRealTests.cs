@@ -68,6 +68,7 @@ public class EntidadeClienteBancoRealTests
     [InlineData(typeof(ClienteParente), "IDGLOCLIENTEPARENTE", "")]
     [InlineData(typeof(ClienteSocio), "IDGLOCLIENTESOCIO", "")]
     [InlineData(typeof(UsuarioFilial), "IDGLOUSUARIO,IDGLOFILIAL,IDGLOEMPRESA", "")] // parte 3 (CL3-D2)
+    [InlineData(typeof(ClienteSpc), "IDGLOCLIENTESPC", "")]                           // parte 4
     public async Task Mapping_TamanhoENulidade_BatemComOBanco(Type tipo, string pk, string naoMapeadas)
     {
         await using var context = Escrita();
@@ -100,6 +101,9 @@ public class EntidadeClienteBancoRealTests
     [InlineData(ClienteListasRegras.GrupoSituacaoBem, "548,549,550,551")]
     [InlineData(ClienteListasRegras.GrupoTipoParente, "558,559,560,561")]
     [InlineData(ClienteListasRegras.GrupoGrauParente, "573,574,575,576,577")]
+    [InlineData(ClienteSpcService.GrupoTipoSpc, "566,567,568")]                  // parte 4 (Regra 19)
+    [InlineData(ClienteSpcService.GrupoMeioSpc, "570,571")]
+    [InlineData(ClienteSpcService.GrupoSituacaoSpc, "892,893,894")]
     public async Task Enumerados_DoBanco_SaoOsDoLegado(int grupo, string codigos)
     {
         await using var read = Leitura();
@@ -246,6 +250,62 @@ public class EntidadeClienteBancoRealTests
         Assert.False(await read.Clientes.AnyAsync(c => c.IdCliente == idEntidade)); // rollback
     }
     // ── Parte 3: aba Filial (spec_entidade_cliente_parte3) ──
+
+    /// <summary>Parte 4: Registro e Baixa num cliente real — situação, conceito, histórico e a trava do RV-61.</summary>
+    [Fact]
+    public async Task EntidadeReal_Spc_RegistroEBaixa_MudamASituacao_ETravamAExclusao_ComRollback()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        var fe = await read.Database.SqlQueryRaw<FilialEmpresa>(
+            "SELECT TOP 1 IDGLOFILIAL AS IdFilial, IDGLOEMPRESA AS IdEmpresa FROM GLOFILIAL ORDER BY IDGLOFILIAL").SingleAsync();
+        var idCliente = await read.Database.SqlQueryRaw<int>("SELECT TOP 1 IDGLOCLIENTE AS Value FROM GLOCLIENTE ORDER BY IDGLOCLIENTE").SingleAsync();
+        const int idConceito = 990999; // o dev não tem conceito: criado na transação do teste
+        var ctx = new Mock<IContextoExecucao>();
+        ctx.SetupGet(c => c.IdUsuario).Returns(1);
+        ctx.SetupGet(c => c.IdEmpresa).Returns(fe.IdEmpresa);
+        ctx.SetupGet(c => c.IdFilial).Returns(fe.IdFilial);
+        var spc = new ClienteSpcService(context, new ParametroRepository(context, read), ctx.Object, Gerador());
+        var antes = await read.Clientes.AsNoTracking().SingleAsync(c => c.IdCliente == idCliente);
+
+        await using var transacao = await context.Database.BeginTransactionAsync();
+        context.ClientesConceito.Add(new Versatus.AcessoGlobal.Domain.Commercial.ClienteConceito { IdClienteConceito = idConceito, Descricao = "Teste SPC" });
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+        var r1 = await spc.IncluirAsync(new SalvarClienteSpcDto { IdCliente = idCliente, TipoSpc = 566, Observacao = "teste" });
+        context.ChangeTracker.Clear();
+        var negativado = (await context.Clientes.AsNoTracking().SingleAsync(c => c.IdCliente == idCliente)).SituacaoSPC;
+        var sugestao = await spc.SugerirAsync(idCliente, 568);
+        var r2 = await spc.IncluirAsync(new SalvarClienteSpcDto { IdCliente = idCliente, TipoSpc = 568, IdConceito = idConceito });
+        context.ChangeTracker.Clear();
+        var depois = await context.Clientes.AsNoTracking().SingleAsync(c => c.IdCliente == idCliente);
+        var dados = await spc.ObterAsync(idCliente);
+        var motivo = await ClienteSpcService.MotivoNaoExcluirAsync(context, idCliente);
+        await transacao.RollbackAsync();
+
+        Assert.True(r1.IsSuccess, string.Join("; ", r1.Errors.Select(e => e.Mensagem)));
+        Assert.True(r2.IsSuccess, string.Join("; ", r2.Errors.Select(e => e.Mensagem)));
+        Assert.Equal(SituacaoClienteSPC.Negativado, negativado);
+        Assert.Equal(antes.IdClienteConceito, sugestao!.IdConceito); // ConceitoBaixadoClienteSPC sem valor no dev
+        Assert.Equal(SituacaoClienteSPC.Normal, depois.SituacaoSPC);
+        Assert.Equal(idConceito, depois.IdClienteConceito);
+        Assert.Equal([568, 566], dados!.Historico.Select(h => h.TipoSpc).Take(2));
+        Assert.StartsWith("1 - ", dados.Historico[0].Usuario);
+        Assert.Equal(ClienteSpcService.MsgExclusaoComSpc, motivo);
+        Assert.False(await read.ClientesSpc.AnyAsync(s => s.IdCliente == idCliente)); // rollback
+    }
+
+    [Fact]
+    public async Task Lookup_DeClientes_TrazONomeDaEntidade()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        var lista = await Svc(context, read, 1, 1).LookupAsync("a");
+        Assert.NotEmpty(lista);
+        Assert.True(lista.Count <= 50);
+        var id = int.Parse(lista[0].Id);
+        Assert.True(await read.Clientes.AnyAsync(c => c.IdCliente == id));
+    }
 
     [Fact]
     public async Task Lookup_DeFiliais_SaoAsAtivasDaVwFilial()

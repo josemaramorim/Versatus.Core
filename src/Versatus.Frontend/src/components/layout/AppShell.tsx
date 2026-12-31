@@ -13,6 +13,7 @@ import { FEntidade } from '../../pages/AcessoGlobal/FEntidade';
 import { FParametro } from '../../pages/AcessoGlobal/FParametro';
 import { FCondicaoPagamento } from '../../pages/AcessoGlobal/FCondicaoPagamento';
 import { FHistoricoPadrao } from '../../pages/AcessoGlobal/FHistoricoPadrao';
+import { FClienteSpc } from '../../pages/AcessoGlobal/FClienteSpc';
 import { FTipoDocumento } from '../../pages/AcessoGlobal/FTipoDocumento';
 import { FIndiceEconomico } from '../../pages/AcessoGlobal/FIndiceEconomico';
 import { FPais } from '../../pages/AcessoGlobal/FPais';
@@ -45,6 +46,8 @@ const PAGINA_MAP: Record<string, React.ComponentType> = {
   '/acesso-global/condicao-pagamento': FCondicaoPagamento,
   // Rotina 27 (GLOROTINA, RotaWeb NULL, módulo Acesso Global) → '/acesso-global/historicopadrao' (E5-T09b0a).
   '/acesso-global/historicopadrao': FHistoricoPadrao,
+  // Rotina 162 (GLOROTINA, objeto FClienteSpc) → '/acesso-global/clientespc' (spec_entidade_cliente_parte4).
+  '/acesso-global/clientespc': FClienteSpc,
   // Rotina 5 (GLOROTINA, RotaWeb NULL, módulo Acesso Global) → '/acesso-global/tipodocumento' (E5-T09b0b).
   '/acesso-global/tipodocumento': FTipoDocumento,
   // Rotina 36 (GLOROTINA, módulo Acesso Global) → '/acesso-global/indiceeconomico' (E5-T09b0c0).

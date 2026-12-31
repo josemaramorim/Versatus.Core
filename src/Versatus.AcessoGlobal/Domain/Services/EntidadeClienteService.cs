@@ -248,7 +248,15 @@ public class EntidadeClienteService
         if (!marcado)
         {
             if (cliente != null)
+            {
+                // CL4-D5 (RV-61): com lançamento no SPC, o papel não sai (o legado falhava na FK do banco).
+                if (await MotivoNaoExcluirAsync(idEntidade, ct) is { } motivo)
+                {
+                    erros.Add(new ValidationError("Cliente", motivo));
+                    return erros;
+                }
                 await ExcluirAsync(idEntidade, ct);
+            }
             return erros;
         }
 
@@ -676,6 +684,27 @@ public class EntidadeClienteService
     // ── Exclusão ──
 
     /// <summary>CL-12 (Cliente.ExecutarExcluir): exclui antes as linhas de filial e de empresa, de todas as filiais e empresas.</summary>
+    /// <summary>Busca do tipo `cliente` do Lookup (ClienteService.LookupAsync).</summary>
+    public async Task<IReadOnlyList<CadastroLookupDto>> LookupAsync(string? texto, CancellationToken ct = default)
+    {
+        var q = from c in _context.Clientes.AsNoTracking()
+                join e in _context.Entidades.AsNoTracking() on c.IdCliente equals e.IdEntidade
+                select new { c.IdCliente, e.Nome, Ativo = c.Ativo && e.Ativo };
+        var t = texto?.Trim() ?? string.Empty;
+        if (t.Length == 0)
+            q = q.Where(x => x.Ativo);
+        else if (int.TryParse(t, out var id))
+            q = q.Where(x => x.IdCliente == id || (x.Ativo && x.Nome.Contains(t)));
+        else
+            q = q.Where(x => x.Ativo && x.Nome.Contains(t));
+        var lista = await q.OrderBy(x => x.Nome).Take(50).ToListAsync(ct);
+        return lista.Select(x => new CadastroLookupDto(x.IdCliente.ToString(), x.Nome)).ToList();
+    }
+
+    /// <summary>CL4-D5 (RV-61): o motivo de não excluir o cliente (lançamentos no SPC), ou null.</summary>
+    public Task<string?> MotivoNaoExcluirAsync(int idEntidade, CancellationToken ct = default) =>
+        ClienteSpcService.MotivoNaoExcluirAsync(_context, idEntidade, ct);
+
     public async Task ExcluirAsync(int idEntidade, CancellationToken ct = default)
     {
         // OP-CL2-03: as cinco listas saem antes do cliente (FKs para GLOCLIENTE)

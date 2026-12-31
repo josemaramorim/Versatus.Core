@@ -183,6 +183,8 @@ public class EntidadeController : ControllerBase
             var bloqueio = await _entidadeService.MotivoBloqueioAlteracaoAsync(id);
             if (bloqueio != null)
                 return BadRequest(new { message = bloqueio });
+            if (await _entidadeService.MotivoBloqueioExclusaoAsync(id) is { } motivo) // CL4-D5 (RV-61)
+                return BadRequest(new { message = motivo });
 
             await _entidadeService.ExcluirAsync(id);
             return NoContent();

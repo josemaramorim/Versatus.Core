@@ -34,6 +34,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<EntidadeTelefoneContatoService>();
         services.AddScoped<EntidadeCnaeEmpresaService>();
         services.AddScoped<EntidadeClienteService>(); // spec_entidade_cliente_parte1
+        services.AddScoped<IClienteSpcService, ClienteSpcService>(); // spec_entidade_cliente_parte4
         services.AddScoped<IProjetoConsulta, ProjetoConsultaSqlServer>();
         services.AddScoped<IAutenticacaoService, AutenticacaoService>();
         services.AddScoped<IClienteService, ClienteService>();
