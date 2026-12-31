@@ -16,6 +16,7 @@ using Versatus.AcessoGlobal.Domain.Repositories;
 using Versatus.AcessoGlobal.Domain.Services;
 using Versatus.AcessoGlobal.Infrastructure;
 using Versatus.Framework.Context;
+using Versatus.Framework.Sequences;
 using Versatus.SharedKernel.Enums;
 using Xunit;
 using static Versatus.AcessoGlobal.Domain.Services.EntidadeClienteService;
@@ -90,7 +91,15 @@ public class EntidadeClienteServiceTests : IDisposable
         _connection.Dispose();
     }
 
-    private EntidadeClienteService Svc() => new(_context, _par.Object, _projetos.Object, _ctx.Object);
+    private readonly Mock<IGeradorSequencial> _gerador = new();
+    private int _proximo = 900;
+
+    private EntidadeClienteService Svc()
+    {
+        _gerador.Setup(g => g.ProximoAsync(It.IsAny<string>(), It.IsAny<SequencialTipo>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => ++_proximo);
+        return new(_context, _par.Object, _projetos.Object, _ctx.Object, _gerador.Object);
+    }
 
     private void Par(string chave, string? valor) =>
         _par.Setup(p => p.GetParametroValorAsync(chave, Empresa, FilialLogada, It.IsAny<CancellationToken>())).ReturnsAsync(valor);

@@ -4,6 +4,7 @@ using Versatus.AcessoGlobal.Domain.Entities;
 using Versatus.AcessoGlobal.Domain.Repositories;
 using Versatus.AcessoGlobal.Infrastructure;
 using Versatus.Framework.Context;
+using Versatus.Framework.Sequences;
 using Versatus.Framework.Validation;
 using Versatus.SharedKernel.Enums;
 
@@ -49,14 +50,16 @@ public class EntidadeClienteService
     private readonly IParametroRepository _parametros;
     private readonly IProjetoConsulta _projetos;
     private readonly IContextoExecucao _contexto;
+    private readonly IGeradorSequencial _gerador;
 
     public EntidadeClienteService(AcessoGlobalDbContext context, IParametroRepository parametros, IProjetoConsulta projetos,
-        IContextoExecucao contexto)
+        IContextoExecucao contexto, IGeradorSequencial gerador)
     {
         _context = context;
         _parametros = parametros;
         _projetos = projetos;
         _contexto = contexto;
+        _gerador = gerador;
     }
 
     // ── Parâmetros ──
@@ -106,6 +109,7 @@ public class EntidadeClienteService
                 Existe = false, Ativo = true, ItemFinanceiroPadrao = true, // CL-01
                 IdClienteConceito = p.ConceitoPadrao,                     // CL-02
                 ConceitoTravado = p.TravaConceito, UsaProjeto = p.UsaProjeto,
+                Cartoes = [], Referencias = [], Bens = [], Parentes = [], Socios = [],
             };
 
         var filial = await _context.ClientesFilial.AsNoTracking()
@@ -156,6 +160,21 @@ public class EntidadeClienteService
             IdUsuarioAlteracao = cliente.IdUsuarioAlteracao,
             DataAlteracao = cliente.DataAlteracao,
             HoraAlteracao = cliente.HoraAlteracao,
+            // Parte 2 — as cinco listas, na ordem de gravação (id)
+            Cartoes = (await _context.ClientesCartao.AsNoTracking().Where(c => c.IdCliente == idEntidade)
+                .OrderBy(c => c.IdClienteCartao).ToListAsync(ct)).Select(ClienteListasRegras.ParaDto).ToList(),
+            Referencias = (await _context.ClientesReferencia.AsNoTracking().Where(c => c.IdCliente == idEntidade)
+                .OrderBy(c => c.IdClienteReferencia).ToListAsync(ct)).Select(ClienteListasRegras.ParaDto).ToList(),
+            Bens = (await (from b in _context.ClientesBem.AsNoTracking()
+                           join t in _context.TiposBem.AsNoTracking() on b.IdTipoBem equals t.IdTipoBem
+                           where b.IdCliente == idEntidade
+                           orderby b.IdClienteBem
+                           select new { b, t.Descricao }).ToListAsync(ct))
+                .Select(x => ClienteListasRegras.ParaDto(x.b) with { DescricaoTipoBem = x.Descricao }).ToList(),
+            Parentes = (await _context.ClientesParente.AsNoTracking().Where(c => c.IdCliente == idEntidade)
+                .OrderBy(c => c.IdClienteParente).ToListAsync(ct)).Select(ClienteListasRegras.ParaDto).ToList(),
+            Socios = (await _context.ClientesSocio.AsNoTracking().Where(c => c.IdCliente == idEntidade)
+                .OrderBy(c => c.IdClienteSocio).ToListAsync(ct)).Select(ClienteListasRegras.ParaDto).ToList(),
         };
     }
 
@@ -250,6 +269,7 @@ public class EntidadeClienteService
                 await AplicarFilialAsync(filial, dto, p, erros, ct);
             await AplicarEmpresaAsync(empresa, dto, erros, ct);
         }
+        var listas = dto != null ? await PrepararListasAsync(idEntidade, dto, erros, ct) : null;
         if (erros.Count > 0)
             return erros;
 
@@ -282,8 +302,102 @@ public class EntidadeClienteService
                 _context.ClientesFilial.Add(FilialNova(idEntidade, idFilial, agora));
         }
 
+        if (listas != null)
+            await GravarListasAsync(listas, ct);
+
         await _context.SaveChangesAsync(ct);
         return erros;
+    }
+
+    // ── Parte 2: as cinco listas (spec_entidade_cliente_parte2) ──
+
+    /// <summary>Uma lista como vai ficar (null = não veio no corpo: não mexe — OP-CL2-05) e as linhas gravadas.</summary>
+    private sealed record Lista<T>(List<T>? Nova, List<T> Gravados) where T : class;
+
+    private sealed record Listas(Lista<ClienteCartao> Cartoes, Lista<ClienteReferencia> Referencias, Lista<ClienteBem> Bens,
+        Lista<ClienteParente> Parentes, Lista<ClienteSocio> Socios);
+
+    /// <summary>
+    /// Monta as listas que vieram e confere as regras (VAL-CC/CR/CB/CP/CS). Linha com id que não é deste cliente conta como
+    /// nova (como nos telefones da entidade).
+    /// </summary>
+    private async Task<Listas> PrepararListasAsync(int idCliente, SalvarClienteDto dto, List<ValidationError> erros, CancellationToken ct)
+    {
+        var hoje = DateTime.Today;
+
+        var cartoes = await Montar(_context.ClientesCartao, idCliente, dto.Cartoes, c => c.IdClienteCartao, d => d.IdClienteCartao,
+            (d, id) => d with { IdClienteCartao = id }, ClienteListasRegras.ParaEntidade, ct);
+        if (cartoes.Nova != null) erros.AddRange(ClienteListasRegras.ValidarCartoes(cartoes.Nova));
+
+        var referencias = await Montar(_context.ClientesReferencia, idCliente, dto.Referencias, c => c.IdClienteReferencia,
+            d => d.IdClienteReferencia, (d, id) => d with { IdClienteReferencia = id }, ClienteListasRegras.ParaEntidade, ct);
+        if (referencias.Nova != null) erros.AddRange(ClienteListasRegras.ValidarReferencias(referencias.Nova, hoje));
+
+        var bens = await Montar(_context.ClientesBem, idCliente, dto.Bens, c => c.IdClienteBem, d => d.IdClienteBem,
+            (d, id) => d with { IdClienteBem = id }, ClienteListasRegras.ParaEntidade, ct);
+        if (bens.Nova != null)
+        {
+            erros.AddRange(ClienteListasRegras.ValidarBens(bens.Nova));
+            var tipos = bens.Nova.Where(b => b.IdTipoBem > 0).Select(b => b.IdTipoBem).Distinct().ToList();
+            var existentes = await _context.TiposBem.AsNoTracking().Where(t => tipos.Contains(t.IdTipoBem))
+                .Select(t => t.IdTipoBem).ToListAsync(ct);
+            if (tipos.Except(existentes).Any())
+                erros.Add(new ValidationError("Bens.IdTipoBem", ClienteListasRegras.MsgTipoBemNaoEncontrado)); // VAL-CB-03
+        }
+
+        var parentes = await Montar(_context.ClientesParente, idCliente, dto.Parentes, c => c.IdClienteParente,
+            d => d.IdClienteParente, (d, id) => d with { IdClienteParente = id }, ClienteListasRegras.ParaEntidade, ct);
+        if (parentes.Nova != null) erros.AddRange(ClienteListasRegras.ValidarParentes(parentes.Nova, hoje));
+
+        var socios = await Montar(_context.ClientesSocio, idCliente, dto.Socios, c => c.IdClienteSocio, d => d.IdClienteSocio,
+            (d, id) => d with { IdClienteSocio = id }, ClienteListasRegras.ParaEntidade, ct);
+        if (socios.Nova is { Count: > 0 })
+        {
+            // VAL-CS-03: PAR-03 (AceitaCnpjCpfInvalido), como o CPF do contato
+            var aceita = LerBool(await ParametroAsync(EntidadeTelefoneContatoService.ParAceitaCnpjCpfInvalido, ct));
+            erros.AddRange(ClienteListasRegras.ValidarSocios(socios.Nova, aceita, hoje));
+        }
+
+        return new Listas(cartoes, referencias, bens, parentes, socios);
+    }
+
+    private static async Task<Lista<T>> Montar<T, TDto>(DbSet<T> set, int idCliente, List<TDto>? dto, Func<T, int> id,
+        Func<TDto, int?> idDto, Func<TDto, int?, TDto> semId, Func<int, TDto, T> converter, CancellationToken ct)
+        where T : class
+    {
+        var gravados = await set.Where(e => EF.Property<int>(e, "IdCliente") == idCliente).ToListAsync(ct);
+        if (dto == null) return new Lista<T>(null, gravados);
+        var ids = gravados.Select(id).ToHashSet();
+        var nova = dto.Select(d => converter(idCliente, idDto(d) is int i && ids.Contains(i) ? d : semId(d, null))).ToList();
+        return new Lista<T>(nova, gravados);
+    }
+
+    /// <summary>OP-CL2-01: linha nova recebe o id do sequencial da classe; gravada atualiza; tirada da lista sai.</summary>
+    private async Task GravarListasAsync(Listas l, CancellationToken ct)
+    {
+        await Gravar(_context.ClientesCartao, l.Cartoes, c => c.IdClienteCartao, (c, i) => c.IdClienteCartao = i, ClienteListasRegras.SeqCartao, ct);
+        await Gravar(_context.ClientesReferencia, l.Referencias, c => c.IdClienteReferencia, (c, i) => c.IdClienteReferencia = i, ClienteListasRegras.SeqReferencia, ct);
+        await Gravar(_context.ClientesBem, l.Bens, c => c.IdClienteBem, (c, i) => c.IdClienteBem = i, ClienteListasRegras.SeqBem, ct);
+        await Gravar(_context.ClientesParente, l.Parentes, c => c.IdClienteParente, (c, i) => c.IdClienteParente = i, ClienteListasRegras.SeqParente, ct);
+        await Gravar(_context.ClientesSocio, l.Socios, c => c.IdClienteSocio, (c, i) => c.IdClienteSocio = i, ClienteListasRegras.SeqSocio, ct);
+    }
+
+    private async Task Gravar<T>(DbSet<T> set, Lista<T> lista, Func<T, int> id, Action<T, int> setId, string sequencial,
+        CancellationToken ct) where T : class
+    {
+        if (lista.Nova == null) return;
+        var gravados = lista.Gravados.ToDictionary(id);
+        foreach (var item in lista.Nova)
+        {
+            if (id(item) > 0 && gravados.Remove(id(item), out var g))
+            {
+                _context.Entry(g).CurrentValues.SetValues(item);
+                continue;
+            }
+            setId(item, await _gerador.ProximoAsync(sequencial, SequencialTipo.Geral, ct));
+            set.Add(item);
+        }
+        set.RemoveRange(gravados.Values);
     }
 
     private ClienteFilial FilialNova(int idCliente, int idFilial, DateTime agora) => new()
@@ -477,6 +591,12 @@ public class EntidadeClienteService
     /// <summary>CL-12 (Cliente.ExecutarExcluir): exclui antes as linhas de filial e de empresa, de todas as filiais e empresas.</summary>
     public async Task ExcluirAsync(int idEntidade, CancellationToken ct = default)
     {
+        // OP-CL2-03: as cinco listas saem antes do cliente (FKs para GLOCLIENTE)
+        _context.ClientesCartao.RemoveRange(await _context.ClientesCartao.Where(c => c.IdCliente == idEntidade).ToListAsync(ct));
+        _context.ClientesReferencia.RemoveRange(await _context.ClientesReferencia.Where(c => c.IdCliente == idEntidade).ToListAsync(ct));
+        _context.ClientesBem.RemoveRange(await _context.ClientesBem.Where(c => c.IdCliente == idEntidade).ToListAsync(ct));
+        _context.ClientesParente.RemoveRange(await _context.ClientesParente.Where(c => c.IdCliente == idEntidade).ToListAsync(ct));
+        _context.ClientesSocio.RemoveRange(await _context.ClientesSocio.Where(c => c.IdCliente == idEntidade).ToListAsync(ct));
         _context.ClientesFilial.RemoveRange(await _context.ClientesFilial.Where(f => f.IdCliente == idEntidade).ToListAsync(ct));
         _context.ClientesEmpresa.RemoveRange(await _context.ClientesEmpresa.Where(e => e.IdCliente == idEntidade).ToListAsync(ct));
         await _context.SaveChangesAsync(ct);

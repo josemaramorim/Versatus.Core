@@ -8,46 +8,6 @@ export type { IContato, ITelefone } from './telefonesContatos';
 export type { ICnaeEntidade as ICnae, IEmpresaVinculada as IEmpresa } from './cnaesEmpresas';
 import type { ICnaeEntidade as ICnae, IEmpresaVinculada as IEmpresa } from './cnaesEmpresas';
 
-export interface ICliReferencia {
-  key?: string;
-  nome: string;
-  telefone: string;
-  tipo: string;
-  observacao: string;
-}
-
-export interface ICliBem {
-  key?: string;
-  descricao: string;
-  valor: number;
-  alienado: boolean;
-  observacao: string;
-}
-
-export interface ICliCartao {
-  key?: string;
-  bandeira: string;
-  numero: string;
-  nome: string;
-  vencimento: string;
-}
-
-export interface ICliParente {
-  key?: string;
-  nome: string;
-  parentesco: string;
-  telefone: string;
-  observacao: string;
-}
-
-export interface ICliSocio {
-  key?: string;
-  nome: string;
-  cpf: string;
-  cargo: string;
-  percentualParticipacao: number;
-}
-
 export interface IFornConta {
   key?: string;
   banco: string;
@@ -325,11 +285,6 @@ export interface IEntidadeForm {
   contatos: IContato[];
   cnaes: ICnae[];
   empresas: IEmpresa[];
-  cliReferencias: ICliReferencia[];
-  cliBens: ICliBem[];
-  cliCartoes: ICliCartao[];
-  cliParentes: ICliParente[];
-  cliSocios: ICliSocio[];
   fornContas: IFornConta[];
   fornFiliais: IFornFilial[];
   transpVeiculos: ITranspVeiculo[];
@@ -527,11 +482,6 @@ export const defaultValues: IEntidadeForm = {
   contatos: [],
   cnaes: [],
   empresas: [],
-  cliReferencias: [],
-  cliBens: [],
-  cliCartoes: [],
-  cliParentes: [],
-  cliSocios: [],
   fornContas: [],
   fornFiliais: [],
   transpVeiculos: [],

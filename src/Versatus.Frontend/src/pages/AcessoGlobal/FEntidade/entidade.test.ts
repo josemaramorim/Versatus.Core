@@ -33,6 +33,14 @@ describe('FEntidade — sem opções de FK inventadas', () => {
     expect(aba).toContain('useEnumOptions');
     expect(aba).not.toMatch(/<MenuItem\s+value=\{?\d/);
   });
+  it('as grades do Cliente usam o Lookup no tipo de bem e as listas do banco nos enumerados (spec_entidade_cliente_parte2)', () => {
+    const grades = fontes['./tabs/ClienteListasGrades.tsx'];
+    expect(grades).toContain('<Lookup tipo="tipoBem"');
+    expect(grades).toContain('useEnumOptions(GRUPO_TIPO_CARTAO)');
+    expect(grades).toContain('useEnumOptions(GRUPO_GRAU_PARENTE)');
+    expect(grades).not.toMatch(/<MenuItem\s+value=\{?\d/);
+    expect(fontes['./tabs/PapelClienteTab.tsx']).not.toContain('Referências e SPC'); // CL2-D1: o SPC é rotina à parte
+  });
   it('a caixa dos Papéis corporativos não fixa a cor de fundo', () => {
     expect(fontes['./index.tsx']).not.toContain("bgcolor: 'background.default'");
   });

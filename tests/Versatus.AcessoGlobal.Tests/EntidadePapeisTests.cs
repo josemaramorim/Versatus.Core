@@ -20,7 +20,7 @@ public class EntidadePapeisTests
     private const int Id = 42;
 
     // Cliente: EntidadeClienteService (spec_entidade_cliente_parte1), conferido em EntidadeClienteServiceTests.
-    private readonly Mock<EntidadeClienteService> _cliSvc = new(null!, null!, null!, null!);
+    private readonly Mock<EntidadeClienteService> _cliSvc = new(null!, null!, null!, null!, null!);
     private readonly Mock<IFornecedorRepository> _forRepo = new();
     private readonly Mock<IFornecedorService> _forSvc = new();
     private readonly Mock<IFuncionarioRepository> _funRepo = new();

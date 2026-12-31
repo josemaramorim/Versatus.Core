@@ -146,41 +146,6 @@ export const empresaSchema = z.object({
   gravada: z.boolean().default(false),
 });
 
-export const cliReferenciaSchema = z.object({
-  nome: z.string().min(1, 'Nome é obrigatório'),
-  telefone: z.string().min(1, 'Telefone é obrigatório'),
-  tipo: z.string(),
-  observacao: z.string().optional().default(''),
-});
-
-export const cliBemSchema = z.object({
-  descricao: z.string().min(1, 'Descrição é obrigatória'),
-  valor: z.number().min(0, 'Valor deve ser maior ou igual a 0'),
-  alienado: z.boolean(),
-  observacao: z.string().optional().default(''),
-});
-
-export const cliCartaoSchema = z.object({
-  bandeira: z.string(),
-  numero: z.string().min(1, 'Número é obrigatório'),
-  nome: z.string().min(1, 'Nome no cartão é obrigatório'),
-  vencimento: z.string().min(1, 'Vencimento é obrigatório'),
-});
-
-export const cliParenteSchema = z.object({
-  nome: z.string().min(1, 'Nome é obrigatório'),
-  parentesco: z.string(),
-  telefone: z.string().optional().default(''),
-  observacao: z.string().optional().default(''),
-});
-
-export const cliSocioSchema = z.object({
-  nome: z.string().min(1, 'Nome é obrigatório'),
-  cpf: z.string().refine(val => !val || isValidCPF(val), { message: 'CPF inválido' }),
-  cargo: z.string(),
-  percentualParticipacao: z.number().min(0).max(100, 'Participação deve ser entre 0% e 100%'),
-});
-
 export const fornContaSchema = z.object({
   banco: z.string().min(1, 'Banco é obrigatório'),
   agencia: z.string().min(1, 'Agência é obrigatória'),
@@ -449,11 +414,6 @@ export const entidadeSchema = z.object({
   contatos: z.array(contatoSchema).default([]),
   cnaes: z.array(cnaeSchema).default([]),
   empresas: z.array(empresaSchema).default([]),
-  cliReferencias: z.array(cliReferenciaSchema).default([]),
-  cliBens: z.array(cliBemSchema).default([]),
-  cliCartoes: z.array(cliCartaoSchema).default([]),
-  cliParentes: z.array(cliParenteSchema).default([]),
-  cliSocios: z.array(cliSocioSchema).default([]),
   fornContas: z.array(fornContaSchema).default([]),
   fornFiliais: z.array(fornFilialSchema).default([]),
   transpVeiculos: z.array(transpVeiculoSchema).default([]),

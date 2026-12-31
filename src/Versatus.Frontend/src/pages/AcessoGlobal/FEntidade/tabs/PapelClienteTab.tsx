@@ -1,4 +1,5 @@
-// Papel Cliente, parte 1 — docs/spec_entidade_cliente_parte1.md v1.0 (PX-26 / RV-31).
+// Papel Cliente, parte 1 — docs/spec_entidade_cliente_parte1.md v1.0 (PX-26 / RV-31); parte 2 (as cinco grades) —
+// docs/spec_entidade_cliente_parte2.md v1.0.
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
@@ -35,6 +36,8 @@ import {
   rotasAoTrocar,
   type IClienteForm,
 } from '../cliente';
+import { mostraParentes } from '../clienteListas';
+import { BensGrade, CartoesGrade, ParentesGrade, ReferenciasGrade, SociosGrade } from './ClienteListasGrades';
 
 type Campo = keyof IClienteForm;
 
@@ -58,6 +61,7 @@ const EmMigracao: React.FC<{ texto: string }> = ({ texto }) => (
 export const PapelClienteTab: React.FC<{ isBrowse: boolean; idEntidade: number }> = ({ isBrowse, idEntidade }) => {
   const { control, register, watch, getValues, setValue, resetField } = useFormContext<IEntidadeForm>();
   const cliente = watch('cliente');
+  const fisica = mostraParentes(watch('tipoPessoa'));
   const [aba, setAba] = useState(0);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -206,7 +210,8 @@ export const PapelClienteTab: React.FC<{ isBrowse: boolean; idEntidade: number }
         <Tab label="Financeiro" />
         <Tab label="Referência" />
         <Tab label="Bem e imóvel" />
-        <Tab label="Pessoal" />
+        {/* OP-CL2-04: "5 Pessoal" (parentes) só para física, "5 Sócio" só para jurídica */}
+        <Tab label={fisica ? 'Pessoal' : 'Sócio'} />
         <Tab label="Profissional" />
         <Tab label="Filial" />
         <Tab label="Complemento" />
@@ -239,13 +244,13 @@ export const PapelClienteTab: React.FC<{ isBrowse: boolean; idEntidade: number }
             {numero('valorAluguel', 'Valor locação', 4)}
             {texto('tipoOutraReceita', 'Descritivo de outras rendas', 4, { slotProps: { htmlInput: { maxLength: 30 } } })}
             {numero('valorOutraReceita', 'Valor (outras rendas)', 4)}
-            <Grid size={{ xs: 12 }}><EmMigracao texto="Cartões do cliente" /></Grid>
+            <Grid size={{ xs: 12 }}><CartoesGrade isBrowse={isBrowse} /></Grid>
           </Grid>
         )}
 
-        {aba === 2 && <EmMigracao texto="Referências e SPC" />}
-        {aba === 3 && <EmMigracao texto="Bens e imóveis" />}
-        {aba === 4 && <EmMigracao texto="Parentes e sócios" />}
+        {aba === 2 && <ReferenciasGrade isBrowse={isBrowse} />}
+        {aba === 3 && <BensGrade isBrowse={isBrowse} />}
+        {aba === 4 && (fisica ? <ParentesGrade isBrowse={isBrowse} /> : <SociosGrade isBrowse={isBrowse} />)}
 
         {aba === 5 && (
           <Grid container spacing={2}>
