@@ -33,6 +33,7 @@ import { DadosGeraisTab } from './tabs/DadosGeraisTab';
 import { InfoGeraisTab } from './tabs/InfoGeraisTab';
 import { PapelEmMigracao } from './tabs/PapelEmMigracao';
 import { PapelClienteTab } from './tabs/PapelClienteTab';
+import { PapelRepresentanteTab } from './tabs/PapelRepresentanteTab';
 import { useParametro } from '../../../hooks/useParametro';
 import { tipoPessoaPadrao, ehClienteConsumidor, MSG_CLIENTE_CONSUMIDOR } from './parametrosEntidade';
 import {
@@ -49,6 +50,9 @@ export interface IEntidadeFormViewProps {
 
 
 /** Rótulo de cada papel, igual ao da aba (renderRoleTabs). */
+/** Papéis com aba própria; os outros mostram o aviso "em migração". */
+const PAPEIS_MIGRADOS = ['cliente', 'representante'];
+
 const NOME_PAPEL: Record<string, string> = {
   cliente: 'Cliente', fornecedor: 'Fornecedor', funcionario: 'Funcionário', transportadora: 'Transportadora',
   filial: 'Filial', representante: 'Representante', contador: 'Contador', comissionado: 'Comissionado',
@@ -281,7 +285,7 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
         fields = ['contadorCpf', 'contadorNome', 'contadorCrc', 'coAtivo'];
         break;
       case 'representante':
-        fields = ['idCategoriaRepresentante', 'rAtivo', 'represClientes'];
+        fields = ['representante'];
         break;
       case 'comissionado':
         fields = ['comissaoNomeComercial', 'comissaoPercentual', 'comissaoTipo', 'tipoComissionado', 'idCategoriaComissionado', 'idUsuarioVinculado', 'cmAtivo'];
@@ -640,7 +644,10 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
           {getRoleTabContent(activeMainTab) === 'cliente' && (
             <PapelClienteTab isBrowse={isBrowse} idEntidade={Number(watch('idEntidade') || 0)} />
           )}
-          {getRoleTabContent(activeMainTab) !== '' && getRoleTabContent(activeMainTab) !== 'cliente' && (
+          {getRoleTabContent(activeMainTab) === 'representante' && (
+            <PapelRepresentanteTab isBrowse={isBrowse} idEntidade={Number(watch('idEntidade') || 0)} />
+          )}
+          {getRoleTabContent(activeMainTab) !== '' && !PAPEIS_MIGRADOS.includes(getRoleTabContent(activeMainTab)) && (
             <PapelEmMigracao papel={NOME_PAPEL[getRoleTabContent(activeMainTab)] ?? getRoleTabContent(activeMainTab)} />
           )}
         </Box>

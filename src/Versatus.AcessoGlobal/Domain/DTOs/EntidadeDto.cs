@@ -84,6 +84,9 @@ public record SalvarEntidadeDto
     /// como estão; num cliente novo valem os padrões (CL-01, CL-02).
     /// </summary>
     public SalvarClienteDto? Cliente { get; init; }
+
+    /// <summary>Aba Representante (spec_entidade_representante RP-D2). Null: num representante novo valem os padrões; um gravado fica como está.</summary>
+    public SalvarRepresentanteDto? Representante { get; init; }
 }
 
 /// <summary>Um CNAE da jurídica (GLOENTIDADEJURIDICACNAE). Sem id: CNAE novo.</summary>

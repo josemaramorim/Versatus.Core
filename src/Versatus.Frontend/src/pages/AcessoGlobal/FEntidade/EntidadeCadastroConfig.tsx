@@ -1,5 +1,6 @@
 
 import { clienteParaBackend } from './cliente';
+import { representanteParaBackend } from './representante';
 import { enderecoDoBackend, enderecoParaBackend } from './enderecos';
 import { contatoDoBackend, contatoParaBackend, telefoneDoBackend, telefoneParaBackend } from './telefonesContatos';
 import { cnaeDoBackend, cnaeParaBackend, empresaDoBackend, empresaParaBackend } from './cnaesEmpresas';
@@ -170,6 +171,8 @@ export class EntidadeCadastroConfig extends BaseCadastroConfig<IEntidadeForm> {
       // spec_entidade_cliente_parte1: campos do papel só se a aba foi aberta; null = o servidor só garante as linhas da filial e da empresa.
       cliente: form.isCliente && form.cliente ? clienteParaBackend(form.cliente) : null,
       isFornecedor: form.isFornecedor || false,
+      // spec_entidade_representante RP-D2: null = o servidor cria com os padrões ou deixa o gravado como está.
+      representante: form.isRepresentante && form.representante ? representanteParaBackend(form.representante) : null,
       isFuncionario: form.isFuncionario || false,
       isTransportadora: form.isTransportadora || false,
       isComissionado: form.isComissionado || false,

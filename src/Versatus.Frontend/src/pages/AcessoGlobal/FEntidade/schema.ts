@@ -181,12 +181,6 @@ export const funcDependenteSchema = z.object({
   parentesco: z.string(),
 });
 
-export const represClienteSchema = z.object({
-  codigoCliente: z.string().min(1, 'Código é obrigatório'),
-  nomeCliente: z.string().min(1, 'Nome é obrigatório'),
-  regiao: z.string().optional().default(''),
-});
-
 export const filialVinculadaSchema = z.object({
   codigoFilial: z.string().min(1, 'Código é obrigatório'),
   filialNome: z.string().min(1, 'Nome é obrigatório'),
@@ -342,8 +336,6 @@ export const entidadeSchema = z.object({
   filialTipoEmitenteMdfe: z.number().optional().default(1),
 
   // Representante fields
-  idCategoriaRepresentante: z.number().optional().default(1),
-  rAtivo: z.boolean().optional().default(true),
 
   // Contador fields
   contadorCpf: z.string().optional().default(''),
@@ -419,7 +411,6 @@ export const entidadeSchema = z.object({
   transpVeiculos: z.array(transpVeiculoSchema).default([]),
   filialAutorizadosXml: z.array(filialAutorizadoXmlSchema).default([]),
   funcDependentes: z.array(funcDependenteSchema).default([]),
-  represClientes: z.array(represClienteSchema).default([]),
   filiaisVinculadas: z.array(filialVinculadaSchema).default([]),
 }).superRefine((data, ctx) => {
   // 0. Validação de Papel Obrigatório

@@ -1,4 +1,5 @@
 import type { IClienteForm } from './cliente';
+import type { IRepresentanteForm } from './representante';
 
 import type { IEndereco } from './enderecos';
 import type { IContato, ITelefone } from './telefonesContatos';
@@ -48,12 +49,6 @@ export interface IFuncDependente {
   parentesco: string;
 }
 
-export interface IRepresCliente {
-  key?: string;
-  codigoCliente: string;
-  nomeCliente: string;
-  regiao: string;
-}
 
 export interface IFilialVinculada {
   key?: string;
@@ -131,6 +126,8 @@ export interface IEntidadeForm {
 
   // Papel Cliente, parte 1 (spec_entidade_cliente_parte1): carregado pela aba em GET api/Entidade/{id}/cliente.
   cliente?: IClienteForm;
+  // Papel Representante (spec_entidade_representante): carregado pela aba em GET api/Entidade/{id}/representante.
+  representante?: IRepresentanteForm;
   fornAtivo: boolean;
   funcAtivo: boolean;
 
@@ -213,8 +210,6 @@ export interface IEntidadeForm {
   filialTipoEmitenteMdfe: number;
 
   // Representante fields
-  idCategoriaRepresentante: number;
-  rAtivo: boolean;
 
   // Contador fields
   contadorCpf: string;
@@ -290,7 +285,6 @@ export interface IEntidadeForm {
   transpVeiculos: ITranspVeiculo[];
   filialAutorizadosXml: IFilialAutorizadoXml[];
   funcDependentes: IFuncDependente[];
-  represClientes: IRepresCliente[];
   filiaisVinculadas: IFilialVinculada[];
 }
 
@@ -422,8 +416,6 @@ export const defaultValues: IEntidadeForm = {
   filialCodigoAtividadeCp: '',
   filialCodigoReceitaCp: '',
   filialTipoEmitenteMdfe: 1,
-  idCategoriaRepresentante: 1,
-  rAtivo: true,
   contadorCpf: '',
   contadorNome: '',
   contadorCrc: '',
@@ -487,7 +479,6 @@ export const defaultValues: IEntidadeForm = {
   transpVeiculos: [],
   filialAutorizadosXml: [],
   funcDependentes: [],
-  represClientes: [],
   filiaisVinculadas: [],
 };
 

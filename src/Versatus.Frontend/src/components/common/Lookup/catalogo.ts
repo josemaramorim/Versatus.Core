@@ -252,6 +252,21 @@ export const CATALOGO_LOOKUP = {
     },
   },
 
+  // Só representantes (FornecedorRepresentante: IRepresentanteConsulta) — spec_entidade_representante RP-D4. O Info abre a Entidade.
+  representante: {
+    busca: buscaLookup('/api/Representante'),
+    cadastro: {
+      rota: '/acesso-global/entidade',
+      carregar: async () => {
+        const [c, f] = await Promise.all([
+          import('../../../pages/AcessoGlobal/FEntidade/EntidadeCadastroConfig'),
+          import('../../../pages/AcessoGlobal/FEntidade'),
+        ]);
+        return { config: new c.EntidadeCadastroConfig(), Form: f.EntidadeFormView };
+      },
+    },
+  },
+
   // ── Sem cadastro no sistema novo (sem botão Info) ──
   operacao: { busca: `${LK}/operacoes`, pendencia: 'PX-03' },
   formaPagamento: { busca: buscaEmLista('/api/financeiro/formas-pagamento', 'idForma', 'nome'), pendencia: 'PX-04' },

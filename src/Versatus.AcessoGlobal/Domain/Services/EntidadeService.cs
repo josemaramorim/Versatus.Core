@@ -355,8 +355,9 @@ public class EntidadeService : IEntidadeService
     /// spec_entidade_parametros EP-04 (legado FEntidade.PermiteEditarEntidade): a entidade do parâmetro
     /// ClienteConsumidor (nível Empresa) não pode ser alterada nem excluída. Devolve o motivo, ou null.
     /// </summary>
-    public Task<string?> MotivoBloqueioExclusaoAsync(int id, CancellationToken cancellationToken = default) =>
-        _serviceProvider.GetRequiredService<EntidadeClienteService>().MotivoNaoExcluirAsync(id, cancellationToken);
+    public async Task<string?> MotivoBloqueioExclusaoAsync(int id, CancellationToken cancellationToken = default) =>
+        await _serviceProvider.GetRequiredService<EntidadeClienteService>().MotivoNaoExcluirAsync(id, cancellationToken)
+        ?? await _serviceProvider.GetRequiredService<EntidadeRepresentanteService>().MotivoNaoExcluirAsync(id, cancellationToken); // RP-D3
 
     public async Task<string?> MotivoBloqueioAlteracaoAsync(int id, CancellationToken cancellationToken = default)
     {
@@ -1013,6 +1014,7 @@ public class EntidadeService : IEntidadeService
 
             // CL-12: o cliente e as linhas de filial e de empresa.
             await _serviceProvider.GetRequiredService<EntidadeClienteService>().ExcluirAsync(id, cancellationToken);
+            await _serviceProvider.GetRequiredService<EntidadeRepresentanteService>().ExcluirAsync(id, cancellationToken);
 
             var fornecedorRepo = _serviceProvider.GetRequiredService<IFornecedorRepository>();
             var fornecedor = await fornecedorRepo.GetByIdAsync(id, cancellationToken);
@@ -1082,6 +1084,12 @@ public class EntidadeService : IEntidadeService
     {
         var erros = await _serviceProvider.GetRequiredService<EntidadeClienteService>()
             .SincronizarAsync(id, dto.IsCliente, dto.Cliente, cancellationToken);
+        if (erros.Count > 0)
+            return erros;
+
+        // spec_entidade_representante RP-D2
+        erros = await _serviceProvider.GetRequiredService<EntidadeRepresentanteService>()
+            .SincronizarAsync(id, dto.IsRepresentante, dto.Representante, cancellationToken);
         if (erros.Count > 0)
             return erros;
 

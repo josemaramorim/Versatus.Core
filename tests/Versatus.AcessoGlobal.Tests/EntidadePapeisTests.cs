@@ -21,6 +21,8 @@ public class EntidadePapeisTests
 
     // Cliente: EntidadeClienteService (spec_entidade_cliente_parte1), conferido em EntidadeClienteServiceTests.
     private readonly Mock<EntidadeClienteService> _cliSvc = new(null!, null!, null!, null!, null!);
+    // Representante: EntidadeRepresentanteService (spec_entidade_representante), conferido em EntidadeRepresentanteServiceTests.
+    private readonly Mock<EntidadeRepresentanteService> _repSvc = new(null!, null!);
     private readonly Mock<IFornecedorRepository> _forRepo = new();
     private readonly Mock<IFornecedorService> _forSvc = new();
     private readonly Mock<IFuncionarioRepository> _funRepo = new();
@@ -33,8 +35,11 @@ public class EntidadePapeisTests
     {
         _cliSvc.Setup(s => s.SincronizarAsync(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<SalvarClienteDto?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Versatus.Framework.Validation.ValidationError>());
+        _repSvc.Setup(s => s.SincronizarAsync(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<SalvarRepresentanteDto?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Versatus.Framework.Validation.ValidationError>());
         var sp = new ServiceCollection()
             .AddSingleton(_cliSvc.Object)
+            .AddSingleton(_repSvc.Object)
             .AddSingleton(_forRepo.Object).AddSingleton(_forSvc.Object)
             .AddSingleton(_funRepo.Object).AddSingleton(_funSvc.Object)
             .AddSingleton(_traRepo.Object).AddSingleton(_traSvc.Object)
