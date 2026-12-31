@@ -27,6 +27,12 @@ describe('FEntidade — sem opções de FK inventadas', () => {
     const antigas = ['ClienteTab', 'CommonRolesTab', 'FilialTab', 'FornecedorTab', 'FuncionarioTab', 'ObraTab', 'TransportadoraTab'];
     for (const nome of antigas) expect(Object.keys(fontes).some(k => k.endsWith(`/${nome}.tsx`))).toBe(false);
   });
+  it('a aba nova do Cliente usa o Lookup e as listas do banco (spec_entidade_cliente_parte1)', () => {
+    const aba = fontes['./tabs/PapelClienteTab.tsx'];
+    expect(aba).toContain('<Lookup');
+    expect(aba).toContain('useEnumOptions');
+    expect(aba).not.toMatch(/<MenuItem\s+value=\{?\d/);
+  });
   it('a caixa dos Papéis corporativos não fixa a cor de fundo', () => {
     expect(fontes['./index.tsx']).not.toContain("bgcolor: 'background.default'");
   });

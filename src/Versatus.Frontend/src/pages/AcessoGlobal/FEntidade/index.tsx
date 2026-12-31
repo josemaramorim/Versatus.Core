@@ -32,6 +32,7 @@ import { entidadeSchema } from './schema';
 import { DadosGeraisTab } from './tabs/DadosGeraisTab';
 import { InfoGeraisTab } from './tabs/InfoGeraisTab';
 import { PapelEmMigracao } from './tabs/PapelEmMigracao';
+import { PapelClienteTab } from './tabs/PapelClienteTab';
 import { useParametro } from '../../../hooks/useParametro';
 import { tipoPessoaPadrao, ehClienteConsumidor, MSG_CLIENTE_CONSUMIDOR } from './parametrosEntidade';
 import {
@@ -228,14 +229,7 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
         break;
       case 'cliente':
         fields = [
-          'idRotaVenda', 'idRotaEntrega', 'idAreaVenda', 'idCategoriaCliente',
-          'idConceito', 'idVendedor', 'cliTipoFrete', 'cliMeioPublicidade',
-          'cliNumAlternativo', 'idPortador', 'idCondicaoPagamento', 'diaCobranca',
-          'idRotaCobranca', 'limiteCredito', 'cliImovel', 'cliValorAluguel',
-          'cliItemFinanceiroPadrao', 'cliEnviarCND', 'cliObrigatorioPedidoB2B',
-          'idComissionado', 'cliLocalTrabalho', 'cliProfissao', 'cliFoneTrabalho',
-          'cliDataAdmissaoTrabalho', 'cliRendaMensalTrabalho', 'cliReferencias',
-          'cliBens', 'cliCartoes', 'cliParentes', 'cliSocios'
+          'cliente', 'cliReferencias', 'cliBens', 'cliCartoes', 'cliParentes', 'cliSocios'
         ];
         break;
       case 'fornecedor':
@@ -642,7 +636,11 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
 
           {/* -------------------- ABAS DINÂMICAS DE PAPÉIS -------------------- */}
           {/* spec_fentidade_lookup EL-02: o backend dos papéis ainda não foi migrado. */}
-          {getRoleTabContent(activeMainTab) !== '' && (
+          {/* spec_entidade_cliente_parte1: o papel Cliente já grava; os outros papéis seguem em migração. */}
+          {getRoleTabContent(activeMainTab) === 'cliente' && (
+            <PapelClienteTab isBrowse={isBrowse} idEntidade={Number(watch('idEntidade') || 0)} />
+          )}
+          {getRoleTabContent(activeMainTab) !== '' && getRoleTabContent(activeMainTab) !== 'cliente' && (
             <PapelEmMigracao papel={NOME_PAPEL[getRoleTabContent(activeMainTab)] ?? getRoleTabContent(activeMainTab)} />
           )}
         </Box>

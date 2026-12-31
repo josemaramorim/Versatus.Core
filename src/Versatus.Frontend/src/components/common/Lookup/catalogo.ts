@@ -258,6 +258,8 @@ export const CATALOGO_LOOKUP = {
   instituicaoFinanceira: { busca: `${LK}/instituicoes-financeiras`, pendencia: 'RV-29' },
   // Papel Comissionado ainda não migrado: só busca, sem botão Info (spec_cadastros_cliente_grade CG-D2).
   comissionado: { busca: `${LK}/comissionados`, pendencia: 'PX-32' },
+  // spec_entidade_cliente_parte1 CL-08: só os projetos analíticos e ativos da filial logada; cadastro no épico do rateio.
+  projeto: { busca: buscaLookup('/api/Projeto'), pendencia: 'PX-08' },
 } satisfies Record<string, IEntradaLookup>;
 
 export type TipoLookup = keyof typeof CATALOGO_LOOKUP;

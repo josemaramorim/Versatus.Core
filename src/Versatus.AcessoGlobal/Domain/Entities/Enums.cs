@@ -78,13 +78,6 @@ public enum SituacaoClienteSPC
     Negativado = 894
 }
 
-public enum TipoImovel
-{
-    Proprio = 544,
-    Aluguel = 545,
-    Outros = 546
-}
-
 public enum TipoProprietario
 {
     TACAgregado = 1645,

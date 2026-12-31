@@ -1,0 +1,490 @@
+using Microsoft.EntityFrameworkCore;
+using Versatus.AcessoGlobal.Domain.DTOs;
+using Versatus.AcessoGlobal.Domain.Entities;
+using Versatus.AcessoGlobal.Domain.Repositories;
+using Versatus.AcessoGlobal.Infrastructure;
+using Versatus.Framework.Context;
+using Versatus.Framework.Validation;
+using Versatus.SharedKernel.Enums;
+
+namespace Versatus.AcessoGlobal.Domain.Services;
+
+/// <summary>
+/// Papel Cliente da Entidade, parte 1 (campos do cliente, da filial logada e da empresa logada) —
+/// docs/spec_entidade_cliente_parte1.md v1.0. Legado: Cliente.cs, ClienteFilial.cs, ClienteEmpresa.cs e a aba Cliente do
+/// FEntidade.cs. Usa o contexto de escrita (a mesma transação da Entidade) também nas leituras.
+/// </summary>
+public class EntidadeClienteService
+{
+    // ── Mensagens do legado, copiadas como estão ──
+    public const string MsgCategoriaSintetica = "Categoria deve ser do tipo 'analítico'.";   // CL-11 (SinteticoAnaliticoLanguage 1)
+    public const string MsgProjetoSintetico = "Projetos deve ser do tipo 'analítico'.";      // CL-08 (idem, com IProjetos)
+
+    // ── Mensagens novas ──
+    /// <summary>CL-D7: o texto do legado (FEntidade, LanguageManager item 2) está no arquivo de idiomas, que não temos.</summary>
+    public const string MsgCondicaoPagamento =
+        "A condição de pagamento informada é de pagamento; informe uma de recebimento ou ambas.";
+    /// <summary>CL-D6: no legado era só a trava da tela.</summary>
+    public const string MsgConceitoTravado =
+        "O conceito do cliente não pode ser alterado (parâmetro Bloquear usuário trocar conceito).";
+    /// <summary>CL-D3: no legado, sem o objeto da filial logada, a tela não editava os campos da filial.</summary>
+    public const string MsgFilialIndisponivel = "Cliente não disponível nesta filial.";
+
+    // ── Parâmetros (Regra 21) ──
+    public const string ParBloquearTrocarConceito = "BloquearUsuarioTrocarConceito"; // PAR-04 (Perfil)
+    public const string ParConceitoPadrao = "ConceitoPadraoClienteNovo";               // PAR-10 (Perfil)
+    public const string ParDisponibilizarClienteFilial = "DisponibilizarClienteFilial"; // PAR-19 (Empresa)
+    public const string ParUsaProjeto = "UsaProjeto";                                   // PAR-58 (Filial)
+
+    // ── Enumerados (GLOTIPOENUMERADO, Regra 19) ──
+    public const int GrupoTipoFrete = 18;
+    public const int GrupoDiaSemana = 163;
+    public const int GrupoImovel = 543;
+    /// <summary>Registro 0 do GLOTIPOENUMERADO ("Não informado"): o que o banco grava no Imóvel e no Dia cobrança.</summary>
+    public const int NaoInformado = 0;
+
+    private const int Analitico = 34;
+
+    private readonly AcessoGlobalDbContext _context;
+    private readonly IParametroRepository _parametros;
+    private readonly IProjetoConsulta _projetos;
+    private readonly IContextoExecucao _contexto;
+
+    public EntidadeClienteService(AcessoGlobalDbContext context, IParametroRepository parametros, IProjetoConsulta projetos,
+        IContextoExecucao contexto)
+    {
+        _context = context;
+        _parametros = parametros;
+        _projetos = projetos;
+        _contexto = contexto;
+    }
+
+    // ── Parâmetros ──
+
+    private async Task<string?> ParametroAsync(string chave, CancellationToken ct)
+    {
+        try
+        {
+            return await _parametros.GetParametroValorAsync(chave, _contexto.IdEmpresa, _contexto.IdFilial, ct);
+        }
+        catch (NotSupportedException)
+        {
+            // Nível Perfil ainda não é lido (RV-13): sem valor, como no ParametroService.
+            return null;
+        }
+    }
+
+    public static bool LerBool(string? valor) =>
+        string.Equals(valor?.Trim(), "true", StringComparison.OrdinalIgnoreCase) || valor?.Trim() == "1";
+
+    /// <summary>PAR-10 (Lookup): o id do conceito; sem valor ou 0 = sem conceito padrão (Cliente.AmbienteAssimilado).</summary>
+    public static int? LerConceitoPadrao(string? valor) => int.TryParse(valor?.Trim(), out var id) && id > 0 ? id : null;
+
+    private sealed record Parametros(bool TravaConceito, int? ConceitoPadrao, bool DisponibilizarFilial, bool UsaProjeto);
+
+    private async Task<Parametros> LerParametrosAsync(CancellationToken ct) => new(
+        LerBool(await ParametroAsync(ParBloquearTrocarConceito, ct)),
+        LerConceitoPadrao(await ParametroAsync(ParConceitoPadrao, ct)),
+        LerBool(await ParametroAsync(ParDisponibilizarClienteFilial, ct)),
+        LerBool(await ParametroAsync(ParUsaProjeto, ct)));
+
+    // ── Leitura ──
+
+    /// <summary>
+    /// Os dados da aba Cliente. Sem cliente gravado: os padrões de um cliente novo (CL-01, CL-02). Com cliente sem a
+    /// linha da filial logada mas com outras filiais: os campos da filial ficam travados, com o aviso (CL-D3).
+    /// </summary>
+    public async Task<ClienteDadosDto> ObterAsync(int idEntidade, CancellationToken ct = default)
+    {
+        var p = await LerParametrosAsync(ct);
+        var cliente = idEntidade > 0
+            ? await _context.Clientes.AsNoTracking().FirstOrDefaultAsync(c => c.IdCliente == idEntidade, ct)
+            : null;
+        if (cliente == null)
+            return new ClienteDadosDto
+            {
+                Existe = false, Ativo = true, ItemFinanceiroPadrao = true, // CL-01
+                IdClienteConceito = p.ConceitoPadrao,                     // CL-02
+                ConceitoTravado = p.TravaConceito, UsaProjeto = p.UsaProjeto,
+            };
+
+        var filial = await _context.ClientesFilial.AsNoTracking()
+            .FirstOrDefaultAsync(f => f.IdCliente == idEntidade && f.IdFilial == _contexto.IdFilial, ct);
+        var temFiliais = filial != null || await _context.ClientesFilial.AnyAsync(f => f.IdCliente == idEntidade, ct);
+        var empresa = await _context.ClientesEmpresa.AsNoTracking()
+            .FirstOrDefaultAsync(e => e.IdCliente == idEntidade && e.IdEmpresa == _contexto.IdEmpresa, ct);
+
+        return new ClienteDadosDto
+        {
+            Existe = true,
+            IdCategoria = cliente.IdCategoria,
+            IdClienteConceito = cliente.IdClienteConceito,
+            CodigoAlternativo = cliente.CodigoAlternativo,
+            InscricaoProdutor = cliente.InscricaoProdutor,
+            Ativo = cliente.Ativo,
+            IdAreaVenda = filial?.IdAreaVenda,
+            IdRotaVenda = filial?.IdRotaVenda,
+            IdRotaEntrega = filial?.IdRotaEntrega,
+            IdProjetos = filial?.IdProjetos,
+            IdComissionado = filial?.IdComissionado,
+            IdCondicaoPagamento = empresa?.IdCondicaoPagamento,
+            IdMeioPublicidade = empresa?.IdMeioPublicidade,
+            IdTipoFrete = SemNaoInformado(cliente.IdTipoFrete),
+            EnviarCNDNFe = cliente.EnviarCNDNFe,
+            ObrigatorioReceberPedidoCompraB2B = cliente.ObrigatorioReceberPedidoCompraB2B,
+            IdPortador = filial?.IdPortador,
+            IdRotaCobranca = filial?.IdRotaCobranca,
+            IdDiaSemanaCobranca = SemNaoInformado(cliente.IdDiaSemanaCobranca),
+            HoraCobranca = cliente.HoraCobranca,
+            ItemFinanceiroPadrao = cliente.ItemFinanceiroPadrao ?? false,
+            IdImovel = SemNaoInformado(cliente.IdImovel),
+            ValorAluguel = cliente.ValorAluguel,
+            TipoOutraReceita = cliente.TipoOutraReceita,
+            ValorOutraReceita = cliente.ValorOutraReceita,
+            LocalTrabalho = cliente.LocalTrabalho,
+            TelefoneTrabalho = cliente.TelefoneTrabalho,
+            Profissao = cliente.Profissao,
+            DataAdmissao = cliente.DataAdmissao,
+            RendaMensal = cliente.RendaMensal,
+            FilialEditavel = filial != null || !temFiliais,
+            AvisoFilial = filial == null && temFiliais ? MsgFilialIndisponivel : null,
+            ConceitoTravado = p.TravaConceito,
+            UsaProjeto = p.UsaProjeto,
+            IdUsuarioInclusao = cliente.IdUsuarioInclusao,
+            DataInclusao = cliente.DataInclusao,
+            HoraInclusao = cliente.HoraInclusao,
+            IdUsuarioAlteracao = cliente.IdUsuarioAlteracao,
+            DataAlteracao = cliente.DataAlteracao,
+            HoraAlteracao = cliente.HoraAlteracao,
+        };
+    }
+
+    private static int? SemNaoInformado(int? codigo) => codigo is null or NaoInformado ? null : codigo;
+
+    // ── Regras puras ──
+
+    /// <summary>
+    /// CL-06 (ClienteFilial.SetRotaVendaDefault / SetRotaCobrancaDefault): informar a rota de venda preenche a de
+    /// entrega e a de cobrança vazias; informar a de cobrança preenche a de venda e a de entrega vazias. No legado roda no
+    /// setter, só quando o campo muda.
+    /// </summary>
+    public static void AplicarRotasPadrao(ClienteFilial f, int? vendaAnterior, int? cobrancaAnterior)
+    {
+        if (f.IdRotaVenda is { } venda && venda != vendaAnterior)
+        {
+            f.IdRotaEntrega ??= venda;
+            f.IdRotaCobranca ??= venda;
+        }
+        if (f.IdRotaCobranca is { } cobranca && cobranca != cobrancaAnterior)
+        {
+            f.IdRotaVenda ??= cobranca;
+            f.IdRotaEntrega ??= cobranca;
+        }
+    }
+
+    /// <summary>CL-01: o cliente novo com os padrões do construtor do legado.</summary>
+    public static Cliente ClienteNovo(int idEntidade) => new()
+    {
+        IdCliente = idEntidade,
+        Ativo = true,
+        ItemFinanceiroPadrao = true,
+        EnviarCNDNFe = false,
+        ObrigatorioReceberPedidoCompraB2B = false,
+        SituacaoSPC = SituacaoClienteSPC.Normal,
+        Bloqueado = false,
+        LimiteCredito = 0m,
+        RendaMensal = 0m,
+        ValorAluguel = 0m,
+        ValorOutraReceita = 0m,
+        IdImovel = NaoInformado,
+        IdDiaSemanaCobranca = NaoInformado,
+    };
+
+    // ── Gravação ──
+
+    /// <summary>
+    /// Grava o papel Cliente com a Entidade (CL-D2), na transação dela. Papel desmarcado: exclui as linhas (CL-12).
+    /// Papel marcado: inclui o cliente (CL-01, CL-02, CL-04) ou altera os campos que vieram; cria a linha da empresa
+    /// logada e a da filial logada que faltarem (CL-D3). Devolve os erros; sem erros, salva.
+    /// </summary>
+    public virtual async Task<List<ValidationError>> SincronizarAsync(int idEntidade, bool marcado, SalvarClienteDto? dto,
+        CancellationToken ct = default)
+    {
+        var erros = new List<ValidationError>();
+        var cliente = await _context.Clientes.FirstOrDefaultAsync(c => c.IdCliente == idEntidade, ct);
+        if (!marcado)
+        {
+            if (cliente != null)
+                await ExcluirAsync(idEntidade, ct);
+            return erros;
+        }
+
+        var p = await LerParametrosAsync(ct);
+        var novo = cliente == null;
+        var agora = DateTime.Now;
+        if (novo)
+        {
+            cliente = ClienteNovo(idEntidade);
+            cliente.IdClienteConceito = p.ConceitoPadrao; // CL-02
+        }
+
+        var filiais = await _context.ClientesFilial.Where(f => f.IdCliente == idEntidade).ToListAsync(ct);
+        var filial = filiais.FirstOrDefault(f => f.IdFilial == _contexto.IdFilial);
+        var filialNova = false;
+        if (filial == null && filiais.Count == 0)
+        {
+            // CL-04 (cliente novo) e CL-D3 (cliente gravado sem nenhuma filial, gerado pela falha antiga).
+            filial = FilialNova(idEntidade, _contexto.IdFilial, agora);
+            filialNova = true;
+        }
+
+        var empresa = await _context.ClientesEmpresa
+            .FirstOrDefaultAsync(e => e.IdCliente == idEntidade && e.IdEmpresa == _contexto.IdEmpresa, ct);
+        var empresaNova = empresa == null;
+        empresa ??= EmpresaNova(idEntidade, _contexto.IdEmpresa, agora);
+
+        if (dto != null)
+        {
+            await AplicarClienteAsync(cliente!, dto, novo, p, erros, ct);
+            if (filial != null)
+                await AplicarFilialAsync(filial, dto, p, erros, ct);
+            await AplicarEmpresaAsync(empresa, dto, erros, ct);
+        }
+        if (erros.Count > 0)
+            return erros;
+
+        if (novo)
+        {
+            cliente!.IdUsuarioInclusao = _contexto.IdUsuario; // CL-10
+            cliente.DataInclusao = agora.Date;
+            cliente.HoraInclusao = agora;
+            _context.Clientes.Add(cliente);
+        }
+        else if (dto != null)
+        {
+            cliente!.IdUsuarioAlteracao = _contexto.IdUsuario; // CL-10
+            cliente.DataAlteracao = agora.Date;
+            cliente.HoraAlteracao = agora;
+        }
+
+        if (filialNova)
+            _context.ClientesFilial.Add(filial!);
+        if (empresaNova)
+            _context.ClientesEmpresa.Add(empresa);
+
+        // CL-04 / PAR-19: só ao gravar o cliente pela primeira vez, uma linha para cada outra filial ativa da empresa.
+        if (novo && p.DisponibilizarFilial)
+        {
+            var outras = await _context.Filiais.AsNoTracking()
+                .Where(f => f.IdEmpresa == _contexto.IdEmpresa && f.IdFilial != _contexto.IdFilial && f.Ativo)
+                .OrderBy(f => f.IdFilial).Select(f => f.IdFilial).ToListAsync(ct);
+            foreach (var idFilial in outras)
+                _context.ClientesFilial.Add(FilialNova(idEntidade, idFilial, agora));
+        }
+
+        await _context.SaveChangesAsync(ct);
+        return erros;
+    }
+
+    private ClienteFilial FilialNova(int idCliente, int idFilial, DateTime agora) => new()
+    {
+        IdCliente = idCliente,
+        IdFilial = idFilial,
+        Ativo = true,
+        SaldoFinanciado = 0m,
+        SaldoCheque = 0m,
+        SaldoChequeDevolvido = 0m,
+        IdOrigem = idCliente,                                   // ObjectGenerator: IdOrigemGerador
+        IdProcessoOrigem = (int)ProcessoOrigem.ClienteFilial,   // IdProcessoOrigemGerador (1106)
+        IdUsuarioInclusao = _contexto.IdUsuario,                // CL-10
+        DataInclusao = agora.Date,
+        HoraInclusao = agora,
+    };
+
+    private ClienteEmpresa EmpresaNova(int idCliente, int idEmpresa, DateTime agora) => new()
+    {
+        IdEmpresa = idEmpresa,
+        IdCliente = idCliente,
+        ValorLimiteCredito = 0m,
+        Desconto = 0m,
+        Juro = 0m,
+        Multa = 0m,
+        Bloqueia = false,
+        Bloqueado = false,
+        SaldoFinanciado = 0m,
+        SaldoCheque = 0m,
+        SaldoChequeDevolvido = 0m,
+        IdUsuarioInclusao = _contexto.IdUsuario, // CL-10
+        DataInclusao = agora.Date,
+        HoraInclusao = agora,
+    };
+
+    private async Task AplicarClienteAsync(Cliente c, SalvarClienteDto dto, bool novo, Parametros p,
+        List<ValidationError> erros, CancellationToken ct)
+    {
+        // CL-03 / CL-D6: com o PAR-04 ligado o conceito não muda — na inclusão fica o do PAR-10.
+        var conceito = Id(dto.IdClienteConceito);
+        if (p.TravaConceito)
+        {
+            if (!novo && conceito != c.IdClienteConceito)
+                erros.Add(new ValidationError("Cliente.IdClienteConceito", MsgConceitoTravado));
+        }
+        else
+        {
+            if (conceito is { } idConceito && !await _context.ClientesConceito.AnyAsync(x => x.IdClienteConceito == idConceito, ct))
+                erros.Add(NaoCadastrado("IdClienteConceito", "Conceito"));
+            c.IdClienteConceito = conceito;
+        }
+
+        // CL-11: categoria analítica.
+        var categoria = Id(dto.IdCategoria);
+        if (categoria is { } idCategoria)
+        {
+            var tipo = await _context.Categorias.AsNoTracking().Where(x => x.IdCategoria == idCategoria)
+                .Select(x => (int?)x.IdSinteticoAnalitico).FirstOrDefaultAsync(ct);
+            if (tipo == null)
+                erros.Add(NaoCadastrado("IdCategoria", "Categoria"));
+            else if (tipo != Analitico)
+                erros.Add(new ValidationError("Cliente.IdCategoria", MsgCategoriaSintetica));
+        }
+        c.IdCategoria = categoria;
+
+        c.CodigoAlternativo = Texto(dto.CodigoAlternativo, "CodigoAlternativo", "Nº alternativo", 20, erros);
+        c.InscricaoProdutor = Texto(dto.InscricaoProdutor, "InscricaoProdutor", "Inscrição produtor rural", 15, erros);
+        c.Ativo = dto.Ativo;
+
+        // CL-D4 / Regra 19: código do grupo certo; não informado como o banco grava (0 no Imóvel e no Dia, NULL no frete).
+        c.IdTipoFrete = await EnumeradoAsync(dto.IdTipoFrete, GrupoTipoFrete, "IdTipoFrete", "tipo frete", erros, ct);
+        c.IdDiaSemanaCobranca = await EnumeradoAsync(dto.IdDiaSemanaCobranca, GrupoDiaSemana, "IdDiaSemanaCobranca", "dia cobrança", erros, ct)
+                                ?? NaoInformado;
+        c.IdImovel = await EnumeradoAsync(dto.IdImovel, GrupoImovel, "IdImovel", "imóvel", erros, ct) ?? NaoInformado;
+
+        c.EnviarCNDNFe = dto.EnviarCNDNFe;
+        c.ObrigatorioReceberPedidoCompraB2B = dto.ObrigatorioReceberPedidoCompraB2B;
+        c.HoraCobranca = dto.HoraCobranca;
+        c.ItemFinanceiroPadrao = dto.ItemFinanceiroPadrao;
+        // Campos double do legado: sem valor = 0.
+        c.ValorAluguel = dto.ValorAluguel ?? 0m;
+        c.TipoOutraReceita = Texto(dto.TipoOutraReceita, "TipoOutraReceita", "Descritivo de outras rendas", 30, erros);
+        c.ValorOutraReceita = dto.ValorOutraReceita ?? 0m;
+        c.LocalTrabalho = Texto(dto.LocalTrabalho, "LocalTrabalho", "Empresa de trabalho", 50, erros);
+        c.TelefoneTrabalho = Texto(dto.TelefoneTrabalho, "TelefoneTrabalho", "Telefone de trabalho", 11, erros);
+        c.Profissao = Texto(dto.Profissao, "Profissao", "Profissão", 30, erros);
+        c.DataAdmissao = dto.DataAdmissao?.Date;
+        c.RendaMensal = dto.RendaMensal ?? 0m;
+    }
+
+    private async Task AplicarFilialAsync(ClienteFilial f, SalvarClienteDto dto, Parametros p, List<ValidationError> erros,
+        CancellationToken ct)
+    {
+        var idFilial = f.IdFilial;
+        var vendaAnterior = f.IdRotaVenda;
+        var cobrancaAnterior = f.IdRotaCobranca;
+
+        f.IdRotaVenda = await RotaAsync(dto.IdRotaVenda, idFilial, "IdRotaVenda", "Rota de venda", erros, ct);
+        f.IdRotaEntrega = await RotaAsync(dto.IdRotaEntrega, idFilial, "IdRotaEntrega", "Rota de entrega", erros, ct);
+        f.IdRotaCobranca = await RotaAsync(dto.IdRotaCobranca, idFilial, "IdRotaCobranca", "Rota cobrança", erros, ct);
+        AplicarRotasPadrao(f, vendaAnterior, cobrancaAnterior); // CL-06
+
+        var area = Id(dto.IdAreaVenda);
+        if (area is { } a && !await _context.AreasVenda.AnyAsync(x => x.IdAreaVenda == a && x.IdFilial == idFilial, ct))
+            erros.Add(NaoCadastrado("IdAreaVenda", "Área de venda"));
+        f.IdAreaVenda = area;
+
+        var portador = Id(dto.IdPortador);
+        if (portador is { } po && !await _context.Portadores.AnyAsync(x => x.IdPortador == po && x.IdFilial == idFilial, ct))
+            erros.Add(NaoCadastrado("IdPortador", "Portador padrão"));
+        f.IdPortador = portador;
+
+        // CL-08 / PAR-58: sem o parâmetro o projeto não aparece e o gravado fica.
+        if (p.UsaProjeto)
+        {
+            var projeto = Id(dto.IdProjetos);
+            if (projeto is { } pr)
+            {
+                var tipo = await _projetos.TipoAsync(pr, idFilial, ct);
+                if (tipo == null)
+                    erros.Add(NaoCadastrado("IdProjetos", "Projeto"));
+                else if (tipo != Analitico)
+                    erros.Add(new ValidationError("Cliente.IdProjetos", MsgProjetoSintetico));
+            }
+            f.IdProjetos = projeto;
+        }
+        // Comissionado: só leitura até o papel Comissionado (CL-D8, PX-32).
+    }
+
+    private async Task AplicarEmpresaAsync(ClienteEmpresa e, SalvarClienteDto dto, List<ValidationError> erros, CancellationToken ct)
+    {
+        // CL-07: só condição de recebimento ou ambas.
+        var condicao = Id(dto.IdCondicaoPagamento);
+        if (condicao is { } idCondicao)
+        {
+            var disponibilidade = await _context.CondicoesPagamento.AsNoTracking()
+                .Where(x => x.IdCondicaoPagamento == idCondicao).Select(x => new { x.IdDisponibilidade }).FirstOrDefaultAsync(ct);
+            if (disponibilidade == null)
+                erros.Add(NaoCadastrado("IdCondicaoPagamento", "Condição de pagamento preferencial"));
+            else if (disponibilidade.IdDisponibilidade is not (Disponibilidade.Recebimento or Disponibilidade.Ambas))
+                erros.Add(new ValidationError("Cliente.IdCondicaoPagamento", MsgCondicaoPagamento));
+        }
+        e.IdCondicaoPagamento = condicao;
+
+        var meio = Id(dto.IdMeioPublicidade);
+        if (meio is { } m && !await _context.MeiosPublicidade.AnyAsync(x => x.IdMeioPublicidade == m, ct))
+            erros.Add(NaoCadastrado("IdMeioPublicidade", "Meio de publicidade"));
+        e.IdMeioPublicidade = meio;
+    }
+
+    private async Task<int?> RotaAsync(int? id, int idFilial, string campo, string rotulo, List<ValidationError> erros,
+        CancellationToken ct)
+    {
+        var rota = Id(id);
+        if (rota is { } r && !await _context.Rotas.AnyAsync(x => x.IdRota == r && x.IdFilial == idFilial, ct))
+            erros.Add(NaoCadastrado(campo, rotulo));
+        return rota;
+    }
+
+    /// <summary>CL-D4 (Regra 19): o código precisa ser do grupo; null ou 0 = não informado (null).</summary>
+    private async Task<int?> EnumeradoAsync(int? codigo, int grupo, string campo, string rotulo, List<ValidationError> erros,
+        CancellationToken ct)
+    {
+        if (codigo is null or NaoInformado)
+            return null;
+        var valido = await _context.TiposEnumerados.AnyAsync(t => t.IdTipoEnumerado == codigo && t.IdTipoEnumeradoPai == grupo, ct);
+        if (!valido)
+        {
+            // Mesma mensagem dos enumerados dos Dados gerais (EntidadeDadosGerais.Codigo, VAL-DG-04).
+            erros.Add(new ValidationError("Cliente." + campo, $"Código de {rotulo} inválido: {codigo}."));
+            return null;
+        }
+        return codigo;
+    }
+
+    private static int? Id(int? id) => id is > 0 ? id : null;
+
+    private static ValidationError NaoCadastrado(string campo, string rotulo) =>
+        new("Cliente." + campo, CadastroRegras.MsgNaoCadastrado(rotulo));
+
+    private static string? Texto(string? valor, string campo, string rotulo, int tamanho, List<ValidationError> erros)
+    {
+        var v = CadastroRegras.Opcional(valor); // texto vazio vira null, como o binder do legado
+        if (CadastroRegras.Tamanho("Cliente." + campo, rotulo, v, tamanho) is { } erro)
+            erros.Add(erro);
+        return v;
+    }
+
+    // ── Exclusão ──
+
+    /// <summary>CL-12 (Cliente.ExecutarExcluir): exclui antes as linhas de filial e de empresa, de todas as filiais e empresas.</summary>
+    public async Task ExcluirAsync(int idEntidade, CancellationToken ct = default)
+    {
+        _context.ClientesFilial.RemoveRange(await _context.ClientesFilial.Where(f => f.IdCliente == idEntidade).ToListAsync(ct));
+        _context.ClientesEmpresa.RemoveRange(await _context.ClientesEmpresa.Where(e => e.IdCliente == idEntidade).ToListAsync(ct));
+        await _context.SaveChangesAsync(ct);
+        var cliente = await _context.Clientes.FirstOrDefaultAsync(c => c.IdCliente == idEntidade, ct);
+        if (cliente != null)
+        {
+            _context.Clientes.Remove(cliente);
+            await _context.SaveChangesAsync(ct);
+        }
+    }
+}

@@ -19,8 +19,8 @@ public class EntidadePapeisTests
 {
     private const int Id = 42;
 
-    private readonly Mock<IClienteRepository> _cliRepo = new();
-    private readonly Mock<IClienteService> _cliSvc = new();
+    // Cliente: EntidadeClienteService (spec_entidade_cliente_parte1), conferido em EntidadeClienteServiceTests.
+    private readonly Mock<EntidadeClienteService> _cliSvc = new(null!, null!, null!, null!);
     private readonly Mock<IFornecedorRepository> _forRepo = new();
     private readonly Mock<IFornecedorService> _forSvc = new();
     private readonly Mock<IFuncionarioRepository> _funRepo = new();
@@ -31,8 +31,10 @@ public class EntidadePapeisTests
 
     public EntidadePapeisTests()
     {
+        _cliSvc.Setup(s => s.SincronizarAsync(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<SalvarClienteDto?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Versatus.Framework.Validation.ValidationError>());
         var sp = new ServiceCollection()
-            .AddSingleton(_cliRepo.Object).AddSingleton(_cliSvc.Object)
+            .AddSingleton(_cliSvc.Object)
             .AddSingleton(_forRepo.Object).AddSingleton(_forSvc.Object)
             .AddSingleton(_funRepo.Object).AddSingleton(_funSvc.Object)
             .AddSingleton(_traRepo.Object).AddSingleton(_traSvc.Object)
@@ -49,7 +51,6 @@ public class EntidadePapeisTests
 
     private void TodosExistem()
     {
-        _cliRepo.Setup(r => r.GetByIdAsync(Id, It.IsAny<CancellationToken>())).ReturnsAsync(new Cliente { IdCliente = Id, LimiteCredito = 1500m });
         _forRepo.Setup(r => r.GetByIdAsync(Id, It.IsAny<CancellationToken>())).ReturnsAsync(new Fornecedor { IdFornecedor = Id });
         _funRepo.Setup(r => r.GetByIdAsync(Id, It.IsAny<CancellationToken>())).ReturnsAsync(new Funcionario { IdFuncionario = Id });
         _traRepo.Setup(r => r.GetByIdAsync(Id, It.IsAny<CancellationToken>())).ReturnsAsync(new Transportadora { IdTransportadora = Id });
@@ -67,7 +68,7 @@ public class EntidadePapeisTests
 
         await _service.ProcessarPapeisAsync(Id, Dto(true), isNew: false, CancellationToken.None);
 
-        _cliSvc.VerifyNoOtherCalls();
+        _cliSvc.Verify(s => s.SincronizarAsync(Id, It.IsAny<bool>(), null, It.IsAny<CancellationToken>()), Times.Once);
         _forSvc.VerifyNoOtherCalls();
         _funSvc.VerifyNoOtherCalls();
         _traSvc.VerifyNoOtherCalls();
@@ -78,7 +79,7 @@ public class EntidadePapeisTests
     {
         await _service.ProcessarPapeisAsync(Id, Dto(true), isNew: true, CancellationToken.None);
 
-        _cliSvc.Verify(s => s.CriarAsync(It.Is<CriarClienteDto>(d => d.IdEntidade == Id && d.Ativo), It.IsAny<CancellationToken>()), Times.Once);
+        _cliSvc.Verify(s => s.SincronizarAsync(Id, true, null, It.IsAny<CancellationToken>()), Times.Once);
         _forSvc.Verify(s => s.CriarAsync(It.Is<CriarFornecedorDto>(d => d.IdEntidade == Id && d.Ativo), It.IsAny<CancellationToken>()), Times.Once);
         _funSvc.Verify(s => s.CriarAsync(It.Is<CriarFuncionarioDto>(d => d.IdEntidade == Id && d.Ativo), It.IsAny<CancellationToken>()), Times.Once);
         _traSvc.Verify(s => s.CriarAsync(It.Is<CriarTransportadoraDto>(d => d.IdEntidade == Id && d.Ativo), It.IsAny<CancellationToken>()), Times.Once);
@@ -91,7 +92,7 @@ public class EntidadePapeisTests
 
         await _service.ProcessarPapeisAsync(Id, Dto(false), isNew: false, CancellationToken.None);
 
-        _cliSvc.Verify(s => s.ExcluirAsync(Id, It.IsAny<CancellationToken>()), Times.Once);
+        _cliSvc.Verify(s => s.SincronizarAsync(Id, false, null, It.IsAny<CancellationToken>()), Times.Once);
         _forSvc.Verify(s => s.ExcluirAsync(Id, It.IsAny<CancellationToken>()), Times.Once);
         _funSvc.Verify(s => s.ExcluirAsync(Id, It.IsAny<CancellationToken>()), Times.Once);
         _traSvc.Verify(s => s.ExcluirAsync(Id, It.IsAny<CancellationToken>()), Times.Once);
@@ -102,7 +103,7 @@ public class EntidadePapeisTests
     {
         await _service.ProcessarPapeisAsync(Id, Dto(false), isNew: false, CancellationToken.None);
 
-        _cliSvc.VerifyNoOtherCalls();
+        _cliSvc.Verify(s => s.SincronizarAsync(Id, It.IsAny<bool>(), null, It.IsAny<CancellationToken>()), Times.Once);
         _forSvc.VerifyNoOtherCalls();
         _funSvc.VerifyNoOtherCalls();
         _traSvc.VerifyNoOtherCalls();

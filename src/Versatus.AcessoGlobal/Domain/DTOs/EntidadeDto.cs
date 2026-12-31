@@ -78,6 +78,12 @@ public record SalvarEntidadeDto
     /// DisponibilizaEntidadeEmpresa ligado (UI-EE-02): os gravados ficam.
     /// </summary>
     public IReadOnlyList<SalvarEntidadeEmpresaDto>? Empresas { get; init; }
+
+    /// <summary>
+    /// Aba Cliente (spec_entidade_cliente_parte1 CL-D2), só com o papel Cliente marcado. Null: os campos gravados ficam
+    /// como estão; num cliente novo valem os padrões (CL-01, CL-02).
+    /// </summary>
+    public SalvarClienteDto? Cliente { get; init; }
 }
 
 /// <summary>Um CNAE da jurídica (GLOENTIDADEJURIDICACNAE). Sem id: CNAE novo.</summary>

@@ -1,0 +1,151 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using Moq;
+using Versatus.AcessoGlobal.Domain.DTOs;
+using Versatus.AcessoGlobal.Domain.Entities;
+using Versatus.AcessoGlobal.Domain.Services;
+using Versatus.AcessoGlobal.Infrastructure;
+using Versatus.AcessoGlobal.Infrastructure.Repositories;
+using Versatus.Framework.Context;
+using Versatus.SharedKernel.Enums;
+using Xunit;
+
+namespace Versatus.AcessoGlobal.Tests;
+
+/// <summary>
+/// spec_entidade_cliente_parte1 no banco de dev: mappings de GLOCLIENTE/GLOCLIENTEFILIAL/GLOCLIENTEEMPRESA contra o
+/// INFORMATION_SCHEMA, os grupos 18, 163 e 543 do GLOTIPOENUMERADO, a leitura dos parâmetros e a inclusão do papel Cliente
+/// numa entidade real com as três linhas — sempre com rollback. O CI pula (Categoria=BancoReal).
+/// </summary>
+[Collection(BancoRealColecao.Nome)]
+[Trait("Categoria", "BancoReal")]
+public class EntidadeClienteBancoRealTests
+{
+    private static string ConnectionString => Environment.GetEnvironmentVariable("VERSATUS_SQL_CONNECTION")
+        ?? throw new InvalidOperationException("Defina a variável de ambiente VERSATUS_SQL_CONNECTION para rodar os testes de banco real.");
+
+    private static AcessoGlobalDbContext Escrita() =>
+        new(new DbContextOptionsBuilder<AcessoGlobalDbContext>().UseSqlServer(ConnectionString).Options);
+
+    private static AcessoGlobalReadDbContext Leitura() =>
+        new(new DbContextOptionsBuilder<AcessoGlobalReadDbContext>().UseSqlServer(ConnectionString).Options);
+
+    private sealed record Coluna(string Nome, int? Tamanho, string Nulo);
+    private sealed record FilialEmpresa(int IdFilial, int IdEmpresa);
+
+    private static EntidadeClienteService Svc(AcessoGlobalDbContext context, AcessoGlobalReadDbContext read, int idFilial, int idEmpresa)
+    {
+        var ctx = new Mock<IContextoExecucao>();
+        ctx.SetupGet(c => c.IdUsuario).Returns(1);
+        ctx.SetupGet(c => c.IdEmpresa).Returns(idEmpresa);
+        ctx.SetupGet(c => c.IdFilial).Returns(idFilial);
+        return new EntidadeClienteService(context, new ParametroRepository(context, read), new ProjetoConsultaSqlServer(read), ctx.Object);
+    }
+
+    [Theory]
+    [InlineData(typeof(Cliente), "IDGLOCLIENTE", "CONTACONTABIL")] // CL-D5: CONTACONTABIL não tem campo na tela
+    [InlineData(typeof(ClienteFilial), "IDGLOCLIENTE,IDGLOFILIAL", "")]
+    [InlineData(typeof(ClienteEmpresa), "IDGLOEMPRESA,IDGLOCLIENTE", "")]
+    public async Task Mapping_TamanhoENulidade_BatemComOBanco(Type tipo, string pk, string naoMapeadas)
+    {
+        await using var context = Escrita();
+        var entidade = context.Model.FindEntityType(tipo)!;
+        var colunas = await context.Database.SqlQueryRaw<Coluna>(
+            "SELECT COLUMN_NAME AS Nome, CHARACTER_MAXIMUM_LENGTH AS Tamanho, IS_NULLABLE AS Nulo FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = {0}",
+            entidade.GetTableName()!.ToUpper()).ToListAsync();
+        var banco = colunas.ToDictionary(c => c.Nome.ToUpper());
+
+        var erros = new List<string>();
+        foreach (var p in entidade.GetProperties())
+        {
+            var nome = p.GetColumnName().ToUpper();
+            if (!banco.TryGetValue(nome, out var c)) { erros.Add($"{nome}: não existe"); continue; }
+            if (p.GetMaxLength() is { } t && t != c.Tamanho) erros.Add($"{nome}: {t} x {c.Tamanho}");
+            if (p.IsNullable != (c.Nulo == "YES")) erros.Add($"{nome}: nulidade");
+        }
+        Assert.Empty(erros);
+        var faltam = banco.Keys.Except(entidade.GetProperties().Select(p => p.GetColumnName().ToUpper())).OrderBy(x => x);
+        Assert.Equal(naoMapeadas, string.Join(",", faltam));
+        Assert.Equal(pk, string.Join(",", entidade.FindPrimaryKey()!.Properties.Select(p => p.GetColumnName().ToUpper())));
+    }
+
+    [Theory]
+    [InlineData(EntidadeClienteService.GrupoTipoFrete, "19,20,767,768,1445,1446")]
+    [InlineData(EntidadeClienteService.GrupoDiaSemana, "164,165,166,167,168,169,170")]
+    [InlineData(EntidadeClienteService.GrupoImovel, "544,545,546")]
+    public async Task Enumerados_DoBanco_SaoOsDoLegado(int grupo, string codigos)
+    {
+        await using var read = Leitura();
+        var filhos = await read.TiposEnumerados.AsNoTracking().Where(t => t.IdTipoEnumeradoPai == grupo)
+            .OrderBy(t => t.IdTipoEnumerado).Select(t => t.IdTipoEnumerado).ToListAsync();
+        Assert.Equal(codigos, string.Join(",", filhos));
+        Assert.True(await read.TiposEnumerados.AnyAsync(t => t.IdTipoEnumerado == EntidadeClienteService.NaoInformado)); // "Não informado"
+    }
+
+    [Fact]
+    public async Task Parametros_SaoLidosSemErro_ComONivelPerfilSemValor()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        var fe = await read.Database.SqlQueryRaw<FilialEmpresa>(
+            "SELECT TOP 1 IDGLOFILIAL AS IdFilial, IDGLOEMPRESA AS IdEmpresa FROM GLOFILIAL ORDER BY IDGLOFILIAL").SingleAsync();
+
+        var d = await Svc(context, read, fe.IdFilial, fe.IdEmpresa).ObterAsync(0);
+
+        Assert.False(d.Existe);
+        Assert.False(d.ConceitoTravado);       // PAR-04: nível Perfil ainda não é lido (RV-13)
+        Assert.Null(d.IdClienteConceito);      // PAR-10: idem
+    }
+
+    [Fact]
+    public async Task Projeto_ConsultaOBanco()
+    {
+        await using var read = Leitura();
+        var fe = await read.Database.SqlQueryRaw<FilialEmpresa>(
+            "SELECT TOP 1 IDGLOFILIAL AS IdFilial, IDGLOEMPRESA AS IdEmpresa FROM GLOFILIAL ORDER BY IDGLOFILIAL").SingleAsync();
+        var consulta = new ProjetoConsultaSqlServer(read);
+
+        Assert.Null(await consulta.TipoAsync(-1, fe.IdFilial));
+        Assert.NotNull(await consulta.LookupAsync(fe.IdFilial, null));
+    }
+
+    [Fact]
+    public async Task EntidadeReal_IncluiOPapelCliente_ComAsTresLinhas_ComRollback()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        var fe = await read.Database.SqlQueryRaw<FilialEmpresa>(
+            "SELECT TOP 1 IDGLOFILIAL AS IdFilial, IDGLOEMPRESA AS IdEmpresa FROM GLOFILIAL ORDER BY IDGLOFILIAL").SingleAsync();
+        var idEntidade = await read.Database.SqlQueryRaw<int>(
+            "SELECT TOP 1 e.IDGLOENTIDADE AS Value FROM GLOENTIDADE e WHERE NOT EXISTS (SELECT 1 FROM GLOCLIENTE c WHERE c.IDGLOCLIENTE = e.IDGLOENTIDADE) ORDER BY e.IDGLOENTIDADE")
+            .SingleAsync();
+        var rota = await read.Rotas.AsNoTracking().Where(r => r.IdFilial == fe.IdFilial).Select(r => (int?)r.IdRota).FirstOrDefaultAsync();
+        var svc = Svc(context, read, fe.IdFilial, fe.IdEmpresa);
+
+        await using var transacao = await context.Database.BeginTransactionAsync();
+        var erros = await svc.SincronizarAsync(idEntidade, true,
+            new SalvarClienteDto { Profissao = "Teste", IdRotaVenda = rota, IdImovel = 545, IdDiaSemanaCobranca = 164 });
+        context.ChangeTracker.Clear();
+        var cliente = await context.Clientes.AsNoTracking().SingleOrDefaultAsync(c => c.IdCliente == idEntidade);
+        var filial = await context.ClientesFilial.AsNoTracking().SingleOrDefaultAsync(f => f.IdCliente == idEntidade && f.IdFilial == fe.IdFilial);
+        var empresa = await context.ClientesEmpresa.AsNoTracking().SingleOrDefaultAsync(e => e.IdCliente == idEntidade && e.IdEmpresa == fe.IdEmpresa);
+        var lido = await svc.ObterAsync(idEntidade);
+        await transacao.RollbackAsync();
+
+        Assert.Empty(erros);
+        Assert.NotNull(cliente);
+        Assert.Equal("Teste", cliente!.Profissao);
+        Assert.Equal(545, cliente.IdImovel);
+        Assert.NotNull(filial);
+        Assert.Equal(idEntidade, filial!.IdOrigem);
+        Assert.Equal((int)ProcessoOrigem.ClienteFilial, filial.IdProcessoOrigem);
+        Assert.Equal(rota, filial.IdRotaEntrega); // CL-06
+        Assert.NotNull(empresa);
+        Assert.True(lido.Existe);
+        Assert.Equal(164, lido.IdDiaSemanaCobranca);
+        Assert.False(await read.Clientes.AnyAsync(c => c.IdCliente == idEntidade)); // rollback
+    }
+}
