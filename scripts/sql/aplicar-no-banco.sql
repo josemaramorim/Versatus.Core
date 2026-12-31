@@ -75,10 +75,8 @@ END
 GO
 
 -- -------------------------------------------------------------------------------------
--- SQL-03 (pendente — RV-25) — Tema claro/escuro do usuário
--- Está no mapeamento do sistema novo, mas NÃO foi aplicado no banco atual.
--- Rodar só com a decisão do usuário (ver docs/SCRIPTS-BANCO.md).
+-- SQL-03 (2026-12-31, RV-25) — Tema claro/escuro do usuário (coluna do mapeamento novo)
 -- -------------------------------------------------------------------------------------
--- IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'[dbo].[GloUsuario]') AND name = N'TemaModo')
---     ALTER TABLE [dbo].[GloUsuario] ADD [TemaModo] VARCHAR(10) NULL;
--- GO
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'[dbo].[GloUsuario]') AND name = N'TemaModo')
+    ALTER TABLE [dbo].[GloUsuario] ADD [TemaModo] VARCHAR(10) NULL;
+GO

@@ -23,7 +23,7 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | SQL-01 | 2026-07-25 | Cria `GLOMODULO.PrefixoRota`, `CorHex`, `IconeMui` e `GLOROTINA.RotaWeb`; preenche os 29 módulos e a rota web das rotinas 23, 24 e 25 | Menu do sistema novo (cores, ícones e rotas). Sem as colunas, o menu e a busca do menu dão erro | aplicado | **obrigatório** |
 | SQL-02 | 2026-07-25 | Cria a tabela `GloFavorito` e o índice `IX_GloFavorito_Usuario` | Favoritos do menu. Sem a tabela, o menu dá erro | aplicado | **obrigatório** |
-| SQL-03 | — | Cria `GLOUSUARIO.TemaModo` | Tema claro/escuro do usuário, que já está no mapeamento novo (RV-25) | **não aplicado** | pendente da sua decisão |
+| SQL-03 | 2026-12-31 | Cria `GLOUSUARIO.TemaModo` | Tema claro/escuro do usuário, que já está no mapeamento novo (RV-25). Liberado pelo usuário em 2026-12-31 | **não aplicado** (o banco atual será trocado) | **obrigatório** |
 | SQL-00 | 2026-09-04 | `UPDATE GLOENTIDADE SET IDFISICAJURIDICA = 2 WHERE IDFISICAJURIDICA = 1` | Correção de dado: 2 entidades gravadas pelo sistema novo com o código errado (DEC-007) | aplicado | **não aplicar** (é correção daquele banco); só conferir com a consulta da seção 3 |
 
 Origem dos textos: SQL-01 e SQL-02 em `specs/prompts-execucao/update_glo_modulo_favorito.sql`; SQL-03 em
@@ -43,3 +43,4 @@ Origem dos textos: SQL-01 e SQL-02 em `specs/prompts-execucao/update_glo_modulo_
 ## 4. Histórico
 
 - **2026-12-31:** documento criado, com o levantamento do banco atual (SQL-00..03).
+- **2026-12-31:** SQL-03 (`TemaModo`) liberado pelo usuário e ativado no script consolidado.
