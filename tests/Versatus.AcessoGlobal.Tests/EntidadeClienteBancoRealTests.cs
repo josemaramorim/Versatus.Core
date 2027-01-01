@@ -69,6 +69,8 @@ public class EntidadeClienteBancoRealTests
     [InlineData(typeof(ClienteSocio), "IDGLOCLIENTESOCIO", "")]
     [InlineData(typeof(UsuarioFilial), "IDGLOUSUARIO,IDGLOFILIAL,IDGLOEMPRESA", "")] // parte 3 (CL3-D2)
     [InlineData(typeof(ClienteSpc), "IDGLOCLIENTESPC", "")]                           // parte 4
+    [InlineData(typeof(Representante), "IDGLOREPRESENTANTE", "")]                     // spec_entidade_representante
+    [InlineData(typeof(FornecedorRepresentante), "IDGLOFORNECEDOR,IDGLOREPRESENTANTE", "")]
     public async Task Mapping_TamanhoENulidade_BatemComOBanco(Type tipo, string pk, string naoMapeadas)
     {
         await using var context = Escrita();
@@ -347,5 +349,36 @@ public class EntidadeClienteBancoRealTests
         Assert.False(desligada.Ativo);
         Assert.Equal([ClienteListasRegras.MsgFilialNaoCadastrada], erros2.Select(e => e.Mensagem));
         Assert.True(await read.ClientesFilial.AnyAsync(f => f.IdCliente == idCliente && f.IdFilial == fe.IdFilial && f.Ativo)); // rollback
+    }
+
+    /// <summary>spec_entidade_representante OP-RP-01/03: marcar o papel numa entidade real cria a linha; desmarcar exclui.</summary>
+    [Fact]
+    public async Task EntidadeReal_Representante_MarcarCria_DesmarcarExclui_ComRollback()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        var idEntidade = await read.Database.SqlQueryRaw<int>(
+            "SELECT TOP 1 e.IDGLOENTIDADE AS Value FROM GLOENTIDADE e WHERE NOT EXISTS (SELECT 1 FROM GLOREPRESENTANTE r WHERE r.IDGLOREPRESENTANTE = e.IDGLOENTIDADE) ORDER BY e.IDGLOENTIDADE").SingleAsync();
+        var ctx = new Mock<IContextoExecucao>();
+        ctx.SetupGet(c => c.IdUsuario).Returns(1);
+        var svc = new EntidadeRepresentanteService(context, ctx.Object);
+
+        await using var transacao = await context.Database.BeginTransactionAsync();
+        var e1 = await svc.SincronizarAsync(idEntidade, true, new SalvarRepresentanteDto { Ativo = true });
+        context.ChangeTracker.Clear();
+        var dados = await svc.ObterAsync(idEntidade);
+        var lookup = await svc.LookupAsync(idEntidade.ToString());
+        var e2 = await svc.SincronizarAsync(idEntidade, false, null);
+        context.ChangeTracker.Clear();
+        var depois = await context.Representantes.AsNoTracking().AnyAsync(r => r.IdRepresentante == idEntidade);
+        await transacao.RollbackAsync();
+
+        Assert.Empty(e1);
+        Assert.Empty(e2);
+        Assert.True(dados.Existe);
+        Assert.StartsWith("1 - ", dados.UsuarioInclusao);
+        Assert.Contains(lookup, l => l.Id == idEntidade.ToString());
+        Assert.False(depois);
+        Assert.False(await read.Representantes.AnyAsync(r => r.IdRepresentante == idEntidade)); // rollback
     }
 }

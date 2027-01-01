@@ -150,6 +150,11 @@ public class EntidadeController : ControllerBase
     /// Aba Cliente (spec_entidade_cliente_parte1): os campos gravados ou, sem cliente (id 0 = entidade nova), os padrões
     /// de um cliente novo (CL-01, CL-02), com as travas da tela (CL-03, CL-08, CL-D3).
     /// </summary>
+    /// <summary>Aba Representante (spec_entidade_representante RP-D4): os dados gravados ou, sem representante, os padrões.</summary>
+    [HttpGet("{id:int}/representante")]
+    public async Task<IActionResult> ObterRepresentante(int id, [FromServices] EntidadeRepresentanteService representantes)
+        => Ok(await representantes.ObterAsync(id, HttpContext.RequestAborted));
+
     [HttpGet("{id:int}/cliente")]
     public async Task<IActionResult> ObterCliente(int id, [FromServices] EntidadeClienteService clientes)
         => Ok(await clientes.ObterAsync(id, HttpContext.RequestAborted));
