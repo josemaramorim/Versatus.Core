@@ -269,6 +269,8 @@ export const CATALOGO_LOOKUP = {
 
   // ── Sem cadastro no sistema novo (sem botão Info) ──
   operacao: { busca: `${LK}/operacoes`, pendencia: 'PX-03' },
+  // spec_entidade_fornecedor_parte1 FN-D5: só a busca (GLOBANCO); a tela de Banco é a PX-12.
+  banco: { busca: buscaLookup('/api/Banco'), pendencia: 'PX-12' },
   formaPagamento: { busca: buscaEmLista('/api/financeiro/formas-pagamento', 'idForma', 'nome'), pendencia: 'PX-04' },
   bandeira: { busca: `${LK}/bandeiras-cartao`, pendencia: 'PX-07' },
   usuario: { busca: `${LK}/usuarios`, pendencia: 'PX-10' },

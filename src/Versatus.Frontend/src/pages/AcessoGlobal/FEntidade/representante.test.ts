@@ -30,7 +30,7 @@ describe('papel Representante', () => {
     const aba = fontes['./tabs/PapelRepresentanteTab.tsx'];
     expect(aba).toContain('tipo="categoria"');
     expect(aba).not.toContain('em migração');
-    expect(fontes['./index.tsx']).toContain("const PAPEIS_MIGRADOS = ['cliente', 'representante']");
+    expect(fontes['./index.tsx']).toMatch(/const PAPEIS_MIGRADOS = \[[^\]]*'representante'/);
     expect(fontes['./index.tsx']).not.toContain('represClientes');
   });
 

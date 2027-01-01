@@ -1016,9 +1016,8 @@ public class EntidadeService : IEntidadeService
             await _serviceProvider.GetRequiredService<EntidadeClienteService>().ExcluirAsync(id, cancellationToken);
             await _serviceProvider.GetRequiredService<EntidadeRepresentanteService>().ExcluirAsync(id, cancellationToken);
 
-            var fornecedorRepo = _serviceProvider.GetRequiredService<IFornecedorRepository>();
-            var fornecedor = await fornecedorRepo.GetByIdAsync(id, cancellationToken);
-            if (fornecedor != null) await _serviceProvider.GetRequiredService<IFornecedorService>().ExcluirAsync(id, cancellationToken);
+            // OP-FN-03: as contas, os representantes e o fornecedor.
+            await _serviceProvider.GetRequiredService<EntidadeFornecedorService>().ExcluirAsync(id, cancellationToken);
 
             var funcionarioRepo = _serviceProvider.GetRequiredService<IFuncionarioRepository>();
             var funcionario = await funcionarioRepo.GetByIdAsync(id, cancellationToken);
@@ -1093,12 +1092,11 @@ public class EntidadeService : IEntidadeService
         if (erros.Count > 0)
             return erros;
 
-        await SincronizarPapelAsync<IFornecedorRepository, IFornecedorService, Fornecedor>(
-            dto.IsFornecedor, id,
-            (r, ct) => r.GetByIdAsync(id, ct),
-            (s, ct) => s.CriarAsync(new CriarFornecedorDto { IdEntidade = id, Ativo = true }, ct),
-            (s, ct) => s.ExcluirAsync(id, ct),
-            cancellationToken);
+        // spec_entidade_fornecedor_parte1 FN-D2
+        erros = await _serviceProvider.GetRequiredService<EntidadeFornecedorService>()
+            .SincronizarAsync(id, dto.IsFornecedor, dto.Fornecedor, cancellationToken);
+        if (erros.Count > 0)
+            return erros;
 
         await SincronizarPapelAsync<IFuncionarioRepository, IFuncionarioService, Funcionario>(
             dto.IsFuncionario, id,

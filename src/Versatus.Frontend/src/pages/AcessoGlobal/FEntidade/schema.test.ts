@@ -32,7 +32,6 @@ describe('FEntidade Schema Zod Validation Tests', () => {
     regimeTributario: 192,
     naturezaJuridica: 1,
     enquadramento: 91,
-    fornCotacaoProd: false,
   };
 
   it('deve validar utilitário isValidCPF', () => {

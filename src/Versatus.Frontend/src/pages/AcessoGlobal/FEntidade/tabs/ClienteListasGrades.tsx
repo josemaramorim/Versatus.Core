@@ -42,7 +42,7 @@ const EnumCampo: React.FC<{ label: string; opcoes: EnumOption[]; value: number |
   </FormControl>
 );
 
-const Dialogo: React.FC<{ titulo: string; erros: string[]; onConfirmar: () => void; onCancelar: () => void; children: React.ReactNode }> = ({
+export const Dialogo: React.FC<{ titulo: string; erros: string[]; onConfirmar: () => void; onCancelar: () => void; children: React.ReactNode }> = ({
   titulo, erros, onConfirmar, onCancelar, children,
 }) => (
   <DialogoResponsivo open onClose={onCancelar} maxWidth="md" fullWidth>
@@ -58,7 +58,7 @@ const Dialogo: React.FC<{ titulo: string; erros: string[]; onConfirmar: () => vo
   </DialogoResponsivo>
 );
 
-interface PropsDialogo<T> { inicial: T; outros: T[]; onConfirmar: (v: T) => void; onCancelar: () => void }
+export interface PropsDialogo<T> { inicial: T; outros: T[]; onConfirmar: (v: T) => void; onCancelar: () => void }
 
 /** Diálogo "Cartão" — §3.1. */
 const CartaoDialogo: React.FC<PropsDialogo<ICartao>> = ({ inicial, outros, onConfirmar, onCancelar }) => {
@@ -253,10 +253,12 @@ const FilialDialogo: React.FC<PropsDialogo<IFilialCliente>> = ({ inicial, outros
 
 // ── Grade genérica: Incluir / Editar / Excluir, duplo clique edita ──
 
-interface Coluna<T> { titulo: string; valor: (linha: T) => React.ReactNode }
+export interface Coluna<T> { titulo: string; valor: (linha: T) => React.ReactNode }
 
-function ListaGrade<T>({ campo, titulo, item, colunas, vazio, Editor, isBrowse, podeExcluir }: {
-  campo: keyof IClienteListas;
+export function ListaGrade<T>({ campo, caminho, titulo, item, colunas, vazio, Editor, isBrowse, podeExcluir }: {
+  campo?: keyof IClienteListas;
+  /** Caminho completo da lista no formulário (padrão: `cliente.<campo>`); usado pelas grades do Fornecedor. */
+  caminho?: string;
   titulo: string;
   item: string;
   colunas: Coluna<T>[];
@@ -267,12 +269,13 @@ function ListaGrade<T>({ campo, titulo, item, colunas, vazio, Editor, isBrowse, 
   podeExcluir?: (linha: T) => string | null;
 }) {
   const { watch, setValue } = useFormContext<IEntidadeForm>();
-  const linhas = ((watch(`cliente.${campo}` as any) as T[] | undefined) ?? []);
+  const path = caminho ?? `cliente.${String(campo)}`;
+  const linhas = ((watch(path as any) as T[] | undefined) ?? []);
   const [selecionado, setSelecionado] = useState<number | null>(null);
   const [edicao, setEdicao] = useState<{ indice: number | null; valor: T } | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
-  const gravar = (nova: T[]) => setValue(`cliente.${campo}` as any, nova as any, { shouldDirty: true });
+  const gravar = (nova: T[]) => setValue(path as any, nova as any, { shouldDirty: true });
   const editar = (i: number | null) => {
     if (i == null || !linhas[i]) {
       setAviso(`Deve ser selecionado um ${item} para ser editado.`);

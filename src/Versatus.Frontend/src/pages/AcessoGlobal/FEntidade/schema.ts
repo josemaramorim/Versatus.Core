@@ -146,21 +146,6 @@ export const empresaSchema = z.object({
   gravada: z.boolean().default(false),
 });
 
-export const fornContaSchema = z.object({
-  banco: z.string().min(1, 'Banco é obrigatório'),
-  agencia: z.string().min(1, 'Agência é obrigatória'),
-  conta: z.string().min(1, 'Conta é obrigatória'),
-  tipo: z.string(),
-  favorecido: z.string().min(1, 'Favorecido é obrigatório'),
-  cpfCnpj: z.string().refine(val => !val || isValidCPF(val) || isValidCNPJ(val), { message: 'CPF ou CNPJ inválido' }),
-});
-
-export const fornFilialSchema = z.object({
-  codigoFilial: z.string().min(1, 'Código é obrigatório'),
-  nomeFilial: z.string().min(1, 'Nome é obrigatório'),
-  ativo: z.boolean(),
-});
-
 export const transpVeiculoSchema = z.object({
   placa: z.string().min(1, 'Placa é obrigatória'),
   uf: z.string().length(2, 'UF deve ter 2 caracteres'),
@@ -257,13 +242,8 @@ export const entidadeSchema = z.object({
   // Papel Cliente, parte 1: o servidor confere os campos (spec_entidade_cliente_parte1).
   cliente: z.any().optional(),
 
-  // Fornecedor fields
-  idCategoriaFornecedor: z.number().optional().default(1),
-  idCondicaoPagamentoFornecedor: z.number().optional().default(1),
-  fornNumAlternativo: z.string().optional().default(''),
-  fornCotacaoProd: z.boolean(),
-  idCentroCusto: z.number().optional().default(1),
-  idProjeto: z.number().optional().default(1),
+  // Papel Fornecedor: o servidor confere os campos e as listas (spec_entidade_fornecedor_parte1).
+  fornecedor: z.any().optional(),
 
   // Funcionário fields
   funcionarioMatricula: z.string().optional().default(''),
@@ -406,8 +386,6 @@ export const entidadeSchema = z.object({
   contatos: z.array(contatoSchema).default([]),
   cnaes: z.array(cnaeSchema).default([]),
   empresas: z.array(empresaSchema).default([]),
-  fornContas: z.array(fornContaSchema).default([]),
-  fornFiliais: z.array(fornFilialSchema).default([]),
   transpVeiculos: z.array(transpVeiculoSchema).default([]),
   filialAutorizadosXml: z.array(filialAutorizadoXmlSchema).default([]),
   funcDependentes: z.array(funcDependenteSchema).default([]),

@@ -16,13 +16,13 @@ public class BancoMapping : IEntityTypeConfiguration<Banco>
             .HasColumnName("IdGloBanco")
             .ValueGeneratedNever(); // Controlado pelo GeradorSequencial
 
-        builder.Property(b => b.Codigo)
+        builder.Property(b => b.CodigoBancoCobranca)
             .HasColumnName("CodigoBancoCobranca")
             .IsRequired(false);
 
-        builder.Property(b => b.Nome)
+        builder.Property(b => b.Descricao)
             .HasColumnName("Descricao")
-            .HasMaxLength(100)
+            .HasMaxLength(200)
             .IsRequired();
 
         builder.Property(b => b.Ativo)
