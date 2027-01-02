@@ -74,6 +74,7 @@ public class AcessoGlobalDbContext : DbContext
     public DbSet<Representante> Representantes => Set<Representante>();     // spec_entidade_representante
     public DbSet<FornecedorRepresentante> FornecedoresRepresentante => Set<FornecedorRepresentante>();
     public DbSet<Fornecedor> Fornecedores => Set<Fornecedor>();
+    public DbSet<FornecedorConta> FornecedoresConta => Set<FornecedorConta>();
     public DbSet<Funcionario> Funcionarios => Set<Funcionario>();
     public DbSet<Transportadora> Transportadoras => Set<Transportadora>();
 

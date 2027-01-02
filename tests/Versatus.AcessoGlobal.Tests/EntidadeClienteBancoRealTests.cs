@@ -71,6 +71,9 @@ public class EntidadeClienteBancoRealTests
     [InlineData(typeof(ClienteSpc), "IDGLOCLIENTESPC", "")]                           // parte 4
     [InlineData(typeof(Representante), "IDGLOREPRESENTANTE", "")]                     // spec_entidade_representante
     [InlineData(typeof(FornecedorRepresentante), "IDGLOFORNECEDOR,IDGLOREPRESENTANTE", "")]
+    [InlineData(typeof(Fornecedor), "IDGLOFORNECEDOR", "")]                             // spec_entidade_fornecedor_parte1
+    [InlineData(typeof(FornecedorConta), "IDGLOFORNECEDORCONTA", "")]
+    [InlineData(typeof(Versatus.AcessoGlobal.Domain.Finance.Banco), "IDGLOBANCO", "BOLETOPREIMPRESSO,DIASCREDITOLIQUIDACAO,DIASVENCIMENTOMINIMO,DIGITO,DIGITOCODIGOBANCOCOBRANCA,GERABOLETO,GERAREMESSA,IDIMPDOCUMENTOIMPRESSAO,IDTIPOMODULOCALCULO,IMAGEMBANCO,IMPRIMIRENDERECOAVALISTA,IMPRIMIRENDERECOBENEFICIARIO,PROCESSARETORNO,UTILIZACHECKBOLETOCOMREGISTRO,UTILIZACODIGOBANCOCOBRANCADIFERENTE,UTILIZACODIGOCARTEIRAREMESSA,UTILIZACODIGOIDENTIFICACAO,UTILIZANEGATIVACAO,UTILIZANUMEROCONVENIO,UTILIZAPOSTOCOBRANCA")] // FN-D5: só o que a busca usa (a tela é a PX-12)
     public async Task Mapping_TamanhoENulidade_BatemComOBanco(Type tipo, string pk, string naoMapeadas)
     {
         await using var context = Escrita();
@@ -380,5 +383,70 @@ public class EntidadeClienteBancoRealTests
         Assert.Contains(lookup, l => l.Id == idEntidade.ToString());
         Assert.False(depois);
         Assert.False(await read.Representantes.AnyAsync(r => r.IdRepresentante == idEntidade)); // rollback
+    }
+    [Fact]
+    public async Task EntidadeReal_Fornecedor_ContaERepresentante_MarcarCria_DesmarcarExclui_ComRollback()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        var idEntidade = await read.Database.SqlQueryRaw<int>(
+            "SELECT TOP 1 e.IDGLOENTIDADE AS Value FROM GLOENTIDADE e WHERE NOT EXISTS (SELECT 1 FROM GLOFORNECEDOR f WHERE f.IDGLOFORNECEDOR = e.IDGLOENTIDADE) AND NOT EXISTS (SELECT 1 FROM GLOREPRESENTANTE r WHERE r.IDGLOREPRESENTANTE = e.IDGLOENTIDADE) ORDER BY e.IDGLOENTIDADE").SingleAsync();
+        var idRepr = await read.Database.SqlQueryRaw<int>(
+            "SELECT TOP 1 e.IDGLOENTIDADE AS Value FROM GLOENTIDADE e WHERE e.IDGLOENTIDADE <> {0} AND NOT EXISTS (SELECT 1 FROM GLOREPRESENTANTE r WHERE r.IDGLOREPRESENTANTE = e.IDGLOENTIDADE) ORDER BY e.IDGLOENTIDADE DESC", idEntidade).SingleAsync();
+        var idBanco = await read.Bancos.AsNoTracking().Where(b => b.Ativo).OrderBy(b => b.IdBanco).Select(b => b.IdBanco).FirstAsync();
+        var ctx = new Mock<IContextoExecucao>();
+        ctx.SetupGet(c => c.IdUsuario).Returns(1);
+        var svc = new EntidadeFornecedorService(context, ctx.Object, Gerador());
+        var dto = new SalvarFornecedorDto
+        {
+            CodigoAlternativo = "TESTE",
+            Representantes = new() { idRepr },
+            Contas = new()
+            {
+                new SalvarFornecedorContaDto
+                {
+                    IdBanco = idBanco, Agencia = "1234", DigitoAgencia = "5", ContaCorrente = "1234567890", DigitoConta = "12",
+                    TipoConta = "Corrente", Favorecido = new string('F', 60), CpfCnpjFavorecido = "12345678000199", Complemento = "teste",
+                },
+            },
+        };
+
+        await using var transacao = await context.Database.BeginTransactionAsync();
+        var er = await new EntidadeRepresentanteService(context, ctx.Object).SincronizarAsync(idRepr, true, null);
+        var e1 = await svc.SincronizarAsync(idEntidade, true, dto);
+        context.ChangeTracker.Clear();
+        var dados = await svc.ObterAsync(idEntidade);
+        var e2 = await svc.SincronizarAsync(idEntidade, false, null);
+        context.ChangeTracker.Clear();
+        var depois = await context.Fornecedores.AsNoTracking().AnyAsync(f => f.IdFornecedor == idEntidade);
+        var contas = await context.FornecedoresConta.AsNoTracking().CountAsync(c => c.IdFornecedor == idEntidade);
+        await transacao.RollbackAsync();
+
+        Assert.Empty(er);
+        Assert.Empty(e1);
+        Assert.Empty(e2);
+        Assert.True(dados.Existe);
+        Assert.True(dados.FornecedorCotacao); // OP-FN-01
+        Assert.Equal("TESTE", dados.CodigoAlternativo);
+        Assert.Contains(dados.Representantes, r => r.IdRepresentante == idRepr);
+        var conta = Assert.Single(dados.Contas);
+        Assert.Equal(50, conta.Favorecido!.Length); // VAL-FN-05
+        Assert.False(string.IsNullOrEmpty(conta.DescricaoBanco));
+        Assert.False(depois);
+        Assert.Equal(0, contas);
+        Assert.False(await read.Fornecedores.AnyAsync(f => f.IdFornecedor == idEntidade)); // rollback
+    }
+
+    [Fact]
+    public async Task BancoReal_LookupBancos_BateComAGloBanco()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        var svc = new EntidadeFornecedorService(context, new Mock<IContextoExecucao>().Object, Gerador());
+        var todos = await svc.LookupBancosAsync(null);
+        var ativos = await read.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM GLOBANCO WHERE ATIVO = 1").SingleAsync();
+        Assert.Equal(Math.Min(50, ativos), todos.Count);
+        var inativo = await read.Database.SqlQueryRaw<int>("SELECT TOP 1 IDGLOBANCO AS Value FROM GLOBANCO WHERE ATIVO = 0").SingleAsync();
+        Assert.Contains(await svc.LookupBancosAsync(inativo.ToString()), b => b.Id == inativo.ToString());
     }
 }

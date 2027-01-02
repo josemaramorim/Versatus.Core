@@ -1,5 +1,6 @@
 import type { IClienteForm } from './cliente';
 import type { IRepresentanteForm } from './representante';
+import type { IFornecedorForm } from './fornecedor';
 
 import type { IEndereco } from './enderecos';
 import type { IContato, ITelefone } from './telefonesContatos';
@@ -8,23 +9,6 @@ export type { IContato, ITelefone } from './telefonesContatos';
 
 export type { ICnaeEntidade as ICnae, IEmpresaVinculada as IEmpresa } from './cnaesEmpresas';
 import type { ICnaeEntidade as ICnae, IEmpresaVinculada as IEmpresa } from './cnaesEmpresas';
-
-export interface IFornConta {
-  key?: string;
-  banco: string;
-  agencia: string;
-  conta: string;
-  tipo: string;
-  favorecido: string;
-  cpfCnpj: string;
-}
-
-export interface IFornFilial {
-  key?: string;
-  codigoFilial: string;
-  nomeFilial: string;
-  ativo: boolean;
-}
 
 export interface ITranspVeiculo {
   key?: string;
@@ -128,16 +112,10 @@ export interface IEntidadeForm {
   cliente?: IClienteForm;
   // Papel Representante (spec_entidade_representante): carregado pela aba em GET api/Entidade/{id}/representante.
   representante?: IRepresentanteForm;
-  fornAtivo: boolean;
+  // Papel Fornecedor (spec_entidade_fornecedor_parte1): carregado pela aba em GET api/Entidade/{id}/fornecedor.
+  fornecedor?: IFornecedorForm;
   funcAtivo: boolean;
 
-  // Fornecedor fields
-  idCategoriaFornecedor: number;
-  idCondicaoPagamentoFornecedor: number;
-  fornNumAlternativo: string;
-  fornCotacaoProd: boolean;
-  idCentroCusto: number;
-  idProjeto: number;
 
   // Funcionário fields
   funcionarioMatricula: string;
@@ -280,8 +258,6 @@ export interface IEntidadeForm {
   contatos: IContato[];
   cnaes: ICnae[];
   empresas: IEmpresa[];
-  fornContas: IFornConta[];
-  fornFiliais: IFornFilial[];
   transpVeiculos: ITranspVeiculo[];
   filialAutorizadosXml: IFilialAutorizadoXml[];
   funcDependentes: IFuncDependente[];
@@ -344,14 +320,7 @@ export const defaultValues: IEntidadeForm = {
   usuarioAlteracao: '',
   dataAlteracao: '',
   horaAlteracao: '',
-  idCategoriaFornecedor: 1,
-  idCondicaoPagamentoFornecedor: 1,
-  fornNumAlternativo: '',
-  fornCotacaoProd: false,
-  fornAtivo: true,
   funcAtivo: true,
-  idCentroCusto: 1,
-  idProjeto: 1,
   funcionarioMatricula: '',
   funcionarioCargo: '',
   funcionarioSalario: 0,
@@ -474,8 +443,6 @@ export const defaultValues: IEntidadeForm = {
   contatos: [],
   cnaes: [],
   empresas: [],
-  fornContas: [],
-  fornFiliais: [],
   transpVeiculos: [],
   filialAutorizadosXml: [],
   funcDependentes: [],
@@ -494,11 +461,6 @@ export interface IInfoGeraisTabProps extends ITabProps {
 export interface IClienteTabProps extends ITabProps {
   activeClienteTab: number;
   setActiveClienteTab: (val: number) => void;
-}
-
-export interface IFornecedorTabProps extends ITabProps {
-  activeFornecedorTab: number;
-  setActiveFornecedorTab: (val: number) => void;
 }
 
 export interface IFuncionarioTabProps extends ITabProps {

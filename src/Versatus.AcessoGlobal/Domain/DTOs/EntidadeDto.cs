@@ -87,6 +87,9 @@ public record SalvarEntidadeDto
 
     /// <summary>Aba Representante (spec_entidade_representante RP-D2). Null: num representante novo valem os padrões; um gravado fica como está.</summary>
     public SalvarRepresentanteDto? Representante { get; init; }
+
+    /// <summary>Aba Fornecedor (spec_entidade_fornecedor_parte1 FN-D2). Null: num fornecedor novo valem os padrões; um gravado fica como está.</summary>
+    public SalvarFornecedorDto? Fornecedor { get; init; }
 }
 
 /// <summary>Um CNAE da jurídica (GLOENTIDADEJURIDICACNAE). Sem id: CNAE novo.</summary>

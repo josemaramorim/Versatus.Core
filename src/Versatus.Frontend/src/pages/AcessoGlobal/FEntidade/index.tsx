@@ -34,6 +34,7 @@ import { InfoGeraisTab } from './tabs/InfoGeraisTab';
 import { PapelEmMigracao } from './tabs/PapelEmMigracao';
 import { PapelClienteTab } from './tabs/PapelClienteTab';
 import { PapelRepresentanteTab } from './tabs/PapelRepresentanteTab';
+import { PapelFornecedorTab } from './tabs/PapelFornecedorTab';
 import { useParametro } from '../../../hooks/useParametro';
 import { tipoPessoaPadrao, ehClienteConsumidor, MSG_CLIENTE_CONSUMIDOR } from './parametrosEntidade';
 import {
@@ -51,7 +52,7 @@ export interface IEntidadeFormViewProps {
 
 /** Rótulo de cada papel, igual ao da aba (renderRoleTabs). */
 /** Papéis com aba própria; os outros mostram o aviso "em migração". */
-const PAPEIS_MIGRADOS = ['cliente', 'representante'];
+const PAPEIS_MIGRADOS = ['cliente', 'representante', 'fornecedor'];
 
 const NOME_PAPEL: Record<string, string> = {
   cliente: 'Cliente', fornecedor: 'Fornecedor', funcionario: 'Funcionário', transportadora: 'Transportadora',
@@ -237,10 +238,7 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
         ];
         break;
       case 'fornecedor':
-        fields = [
-          'idCategoriaFornecedor', 'idCondicaoPagamentoFornecedor', 'fornNumAlternativo',
-          'fornCotacaoProd', 'idCentroCusto', 'idProjeto', 'fornContas', 'fornFiliais'
-        ];
+        fields = ['fornecedor'];
         break;
       case 'funcionario':
         fields = [
@@ -643,6 +641,9 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
           {/* spec_entidade_cliente_parte1: o papel Cliente já grava; os outros papéis seguem em migração. */}
           {getRoleTabContent(activeMainTab) === 'cliente' && (
             <PapelClienteTab isBrowse={isBrowse} idEntidade={Number(watch('idEntidade') || 0)} />
+          )}
+          {getRoleTabContent(activeMainTab) === 'fornecedor' && (
+            <PapelFornecedorTab isBrowse={isBrowse} idEntidade={Number(watch('idEntidade') || 0)} />
           )}
           {getRoleTabContent(activeMainTab) === 'representante' && (
             <PapelRepresentanteTab isBrowse={isBrowse} idEntidade={Number(watch('idEntidade') || 0)} />

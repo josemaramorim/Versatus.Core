@@ -9,15 +9,11 @@ public class Banco
 {
     public int IdBanco { get; set; }
     
-    /// <summary>
-    /// Código do banco para cobrança. Mapeia para CodigoBancoCobranca no legado.
-    /// </summary>
-    public int? Codigo { get; set; }
+    /// <summary>Código do banco de cobrança (CODIGOBANCOCOBRANCA), não o código do banco (RV-65).</summary>
+    public int? CodigoBancoCobranca { get; set; }
 
-    /// <summary>
-    /// Nome/Descrição do banco. Mapeia para Descricao no legado.
-    /// </summary>
-    public string Nome { get; set; } = string.Empty;
+    /// <summary>Nome do banco (DESCRICAO).</summary>
+    public string Descricao { get; set; } = string.Empty;
 
     public bool Ativo { get; set; } = true;
 

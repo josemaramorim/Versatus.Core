@@ -155,6 +155,11 @@ public class EntidadeController : ControllerBase
     public async Task<IActionResult> ObterRepresentante(int id, [FromServices] EntidadeRepresentanteService representantes)
         => Ok(await representantes.ObterAsync(id, HttpContext.RequestAborted));
 
+    /// <summary>Aba Fornecedor (spec_entidade_fornecedor_parte1 FN-D2): os dados gravados ou, sem fornecedor, os padrões.</summary>
+    [HttpGet("{id:int}/fornecedor")]
+    public async Task<IActionResult> ObterFornecedor(int id, [FromServices] EntidadeFornecedorService fornecedores)
+        => Ok(await fornecedores.ObterAsync(id, HttpContext.RequestAborted));
+
     [HttpGet("{id:int}/cliente")]
     public async Task<IActionResult> ObterCliente(int id, [FromServices] EntidadeClienteService clientes)
         => Ok(await clientes.ObterAsync(id, HttpContext.RequestAborted));

@@ -130,8 +130,8 @@ public class MappingIntegrationTests : IDisposable
         var banco = new Banco
         {
             IdBanco = 341,
-            Codigo = 341,
-            Nome = "Banco Itaú S.A.",
+            CodigoBancoCobranca = 341,
+            Descricao = "Banco Itaú S.A.",
             Ativo = true,
             DataInclusao = DateTime.Today,
             HoraInclusao = DateTime.Today
@@ -160,8 +160,8 @@ public class MappingIntegrationTests : IDisposable
         var formaRecuperada = await _context.FormasPagamento.FirstOrDefaultAsync(fp => fp.IdForma == 1);
 
         bancoRecuperado.Should().NotBeNull();
-        bancoRecuperado!.Nome.Should().Be("Banco Itaú S.A.");
-        bancoRecuperado.Codigo.Should().Be(341);
+        bancoRecuperado!.Descricao.Should().Be("Banco Itaú S.A.");
+        bancoRecuperado.CodigoBancoCobranca.Should().Be(341);
 
         formaRecuperada.Should().NotBeNull();
         formaRecuperada!.Nome.Should().Be("Boleto Bancário");
