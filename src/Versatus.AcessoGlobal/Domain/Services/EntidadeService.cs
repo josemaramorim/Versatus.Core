@@ -358,7 +358,7 @@ public class EntidadeService : IEntidadeService
     public async Task<string?> MotivoBloqueioExclusaoAsync(int id, CancellationToken cancellationToken = default) =>
         await _serviceProvider.GetRequiredService<EntidadeClienteService>().MotivoNaoExcluirAsync(id, cancellationToken)
         ?? await _serviceProvider.GetRequiredService<EntidadeRepresentanteService>().MotivoNaoExcluirAsync(id, cancellationToken) // RP-D3
-        ?? await _serviceProvider.GetRequiredService<EntidadePapeisSimplesService>().MotivoNaoExcluirAsync(id, cancellationToken); // PC-D6
+        ?? await _serviceProvider.GetRequiredService<EntidadePapeisSimplesService>().MotivoNaoExcluirAsync(id, cancellationToken); // PC-D6, IA-D5
 
     public async Task<string?> MotivoBloqueioAlteracaoAsync(int id, CancellationToken cancellationToken = default)
     {
@@ -660,6 +660,8 @@ public class EntidadeService : IEntidadeService
             // spec_entidade_prospecto_outro_contador PC-D5: aviso da jurídica contadora sem nome ou CPF.
             entidade.AvisoContador = await _serviceProvider.GetRequiredService<EntidadePapeisSimplesService>()
                 .AvisoContadorAsync(entidade.IdEntidade, cancellationToken);
+            entidade.AvisoAgencia = await _serviceProvider.GetRequiredService<EntidadePapeisSimplesService>()
+                .AvisoAgenciaAsync(entidade.IdEntidade, cancellationToken); // IA-D4
 
             await transaction.CommitAsync(cancellationToken);
             return Result<Entidade>.Ok(entidade);
@@ -818,6 +820,8 @@ public class EntidadeService : IEntidadeService
             // spec_entidade_prospecto_outro_contador PC-D5: aviso da jurídica contadora sem nome ou CPF.
             entidade.AvisoContador = await _serviceProvider.GetRequiredService<EntidadePapeisSimplesService>()
                 .AvisoContadorAsync(entidade.IdEntidade, cancellationToken);
+            entidade.AvisoAgencia = await _serviceProvider.GetRequiredService<EntidadePapeisSimplesService>()
+                .AvisoAgenciaAsync(entidade.IdEntidade, cancellationToken); // IA-D4
 
             await transaction.CommitAsync(cancellationToken);
             return Result<Entidade>.Ok(entidade);
@@ -1109,6 +1113,13 @@ public class EntidadeService : IEntidadeService
         if (erros.Count > 0)
             return erros;
         erros = await papeis.SincronizarContadorAsync(id, dto.IsContador, dto.Contador, cancellationToken);
+        if (erros.Count > 0)
+            return erros;
+        // spec_entidade_intermediador_agencia IA-D2
+        erros = await papeis.SincronizarIntermediadorAsync(id, dto.IsIntermediador, dto.Intermediador, cancellationToken);
+        if (erros.Count > 0)
+            return erros;
+        erros = await papeis.SincronizarAgenciaAsync(id, dto.IsAgencia, dto.Agencia, cancellationToken);
         if (erros.Count > 0)
             return erros;
 

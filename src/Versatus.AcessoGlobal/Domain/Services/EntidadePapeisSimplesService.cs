@@ -13,7 +13,7 @@ namespace Versatus.AcessoGlobal.Domain.Services;
 /// Prospecto.cs, EntidadeOutro.cs, Contador.cs e as abas do FEntidade.cs. Usa o contexto de escrita (a mesma transação
 /// da Entidade, que já foi salva antes dos papéis).
 /// </summary>
-public class EntidadePapeisSimplesService
+public partial class EntidadePapeisSimplesService
 {
     /// <summary>VAL-PO-01: a mesma mensagem do cliente (SinteticoAnaliticoLanguage 1).</summary>
     public const string MsgCategoriaSintetica = EntidadeClienteService.MsgCategoriaSintetica;
@@ -118,7 +118,7 @@ public class EntidadePapeisSimplesService
         {
             if (contador != null)
             {
-                if (await MotivoNaoExcluirAsync(idEntidade, ct) is { } motivo)
+                if (await MotivoNaoExcluirContadorAsync(idEntidade, ct) is { } motivo)
                 {
                     erros.Add(new ValidationError("Contador", motivo));
                     return erros;
@@ -192,16 +192,24 @@ public class EntidadePapeisSimplesService
         return string.IsNullOrEmpty(c.NomeContador) || string.IsNullOrEmpty(c.CpfContador) ? AvisoJuridicaSemNomeCpf : null;
     }
 
-    /// <summary>PC-D6: o motivo de não excluir o contador (ligado a filial), ou null.</summary>
+    /// <summary>Exclusão da Entidade: PC-D6 (contador ligado a filial) e IA-D5 (agência em conta bancária), ou null.</summary>
     public async Task<string?> MotivoNaoExcluirAsync(int idEntidade, CancellationToken ct = default) =>
+        await MotivoNaoExcluirContadorAsync(idEntidade, ct) ?? await MotivoNaoExcluirAgenciaAsync(idEntidade, ct);
+
+    /// <summary>PC-D6: o motivo de não excluir o contador (ligado a filial), ou null.</summary>
+    public async Task<string?> MotivoNaoExcluirContadorAsync(int idEntidade, CancellationToken ct = default) =>
         await _context.Filiais.AsNoTracking().AnyAsync(f => f.IdContador == idEntidade, ct) ? MsgContadorVinculadoFilial : null;
 
-    /// <summary>Exclusão da Entidade: tira as linhas dos três papéis (a trava PC-D6 é conferida antes).</summary>
+    /// <summary>Exclusão da Entidade: tira as linhas dos papéis simples (as travas PC-D6 e IA-D5 são conferidas antes).</summary>
     public async Task ExcluirAsync(int idEntidade, CancellationToken ct = default)
     {
         _context.Prospectos.RemoveRange(await _context.Prospectos.Where(p => p.Id == idEntidade).ToListAsync(ct));
         _context.EntidadesOutro.RemoveRange(await _context.EntidadesOutro.Where(p => p.Id == idEntidade).ToListAsync(ct));
         _context.Contadores.RemoveRange(await _context.Contadores.Where(p => p.Id == idEntidade).ToListAsync(ct));
+        _context.Agencias.RemoveRange(await _context.Agencias.Where(p => p.Id == idEntidade).ToListAsync(ct));
+        _context.IntermediadoresFilial.RemoveRange(await _context.IntermediadoresFilial.Where(f => f.IdIntermediadorComercial == idEntidade).ToListAsync(ct));
+        await _context.SaveChangesAsync(ct);
+        _context.Intermediadores.RemoveRange(await _context.Intermediadores.Where(p => p.Id == idEntidade).ToListAsync(ct));
         await _context.SaveChangesAsync(ct);
     }
 

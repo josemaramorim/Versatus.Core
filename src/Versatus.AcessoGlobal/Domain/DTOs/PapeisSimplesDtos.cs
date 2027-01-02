@@ -42,3 +42,39 @@ public record ContadorDadosDto : PapelAuditadoDadosDto
     public string? NomeContador { get; init; }
     public string? CpfContador { get; init; }
 }
+
+/// <summary>Aba Intermediador comercial (spec_entidade_intermediador_agencia IA-D2). A filial é a logada (OP-IC-02).</summary>
+public record SalvarIntermediadorDto
+{
+    public int? IdCategoria { get; init; }
+    public bool Ativo { get; init; } = true;
+    public bool AtivoFilial { get; init; }
+    public string? IdentificacaoIntermediador { get; init; }
+}
+
+/// <summary>Aba Agência (IA-D2).</summary>
+public record SalvarAgenciaDto
+{
+    public int? IdBanco { get; init; }
+    public string? Numero { get; init; }
+    public string? Digito { get; init; }
+    public string? Descricao { get; init; }
+    public bool Ativo { get; init; } = true;
+}
+
+/// <summary>Dados da aba Intermediador, com a linha da filial logada.</summary>
+public record IntermediadorDadosDto : PapelCategoriaDadosDto
+{
+    public bool AtivoFilial { get; init; }
+    public string? IdentificacaoIntermediador { get; init; }
+}
+
+/// <summary>Dados da aba Agência (DescricaoBanco = nome do banco, para a busca mostrar sem nova consulta).</summary>
+public record AgenciaDadosDto : PapelAuditadoDadosDto
+{
+    public int? IdBanco { get; init; }
+    public string? DescricaoBanco { get; init; }
+    public string? Numero { get; init; }
+    public string? Digito { get; init; }
+    public string? Descricao { get; init; }
+}

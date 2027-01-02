@@ -74,6 +74,10 @@ public class EntidadeClienteBancoRealTests
     [InlineData(typeof(Prospecto), "IDGLOPROSPECTO", "")]                             // spec_entidade_prospecto_outro_contador
     [InlineData(typeof(EntidadeOutro), "IDGLOENTIDADEOUTRO", "")]
     [InlineData(typeof(Contador), "IDGLOCONTADOR", "")]
+    [InlineData(typeof(IntermediadorComercial), "IDGLOINTERMEDIADORCOMERCIAL", "")]          // spec_entidade_intermediador_agencia
+    [InlineData(typeof(IntermediadorComercialFilial), "IDGLOINTERMEDIADORCOMERCIAL,IDGLOFILIAL", "")]
+    [InlineData(typeof(Agencia), "IDGLOAGENCIA", "")]
+    [InlineData(typeof(ContaBancariaAgencia), "IDFINCAIXABANCO,IDGLOFILIAL", "ACEITE,BOLETOBENEFICIARIODIFERENTE,BOLETOSACADOAVALISTA,CHEQUEPENDENTE,CODIGOCARTEIRAREMESSA,CONTATERCEIRO,CPFCNPJ,CREDITOPENDENTE,DATAALTERACAO,DATAINCLUSAO,DATAULTIMOENVIO,DEBITOPENDENTE,DIASPARAPROTESTO,DIGITOCONTA,DIRETORIOARQUIVOREMESSA,DIRETORIOARQUIVORETORNO,ENVIARSPED,ESPECIEDOCTO,GERABOLETO,GERAREMESSA,HORAALTERACAO,HORAINCLUSAO,IDENTIFICACAOEMPRESA,IDFINCONTABANCARIAVINCULADA,IDFINITEMFINANCEIROABATIMENTO,IDFINITEMFINANCEIROACRECIMOS,IDFINITEMFINANCEIRODESCONTO,IDFINITEMFINANCEIROJUROS,IDFINITEMFINANCEIROMULTA,IDGLOENTIDADEBENEFICIARIOBOLETO,IDGLOENTIDADESACADOAVALISTABOLETO,IDGLOINSTITUICAOFINANCEIRA,IDGLOUSUARIOALTERACAO,IDGLOUSUARIOINCLUSAO,IDIMPDOCUMENTOIMPRESSAO,IDTIPOARQUIVOREMESSARETORNO,IDTIPOCONTABANCARIA,LIMITE,LOCALPAGAMENTO,NUMEROCONTA,NUMEROCONVENIO,OUTRASINSTRUCOES1,OUTRASINSTRUCOES2,PERMITEEMITIRCHEQUE,POSTOCOBRANCA,PROCESSARETORNO,QUANTIDADEULTIMOENVIO,REGISTROCOBRANCA,TIPOCARTEIRA,TITULAR,ULTIMONOSSONUMERO,ULTIMONUMEROARQUIVO")] // IA-D5: só a chave e a agência
     [InlineData(typeof(Fornecedor), "IDGLOFORNECEDOR", "")]                             // spec_entidade_fornecedor_parte1
     [InlineData(typeof(FornecedorConta), "IDGLOFORNECEDORCONTA", "")]
     [InlineData(typeof(Versatus.AcessoGlobal.Domain.Finance.Banco), "IDGLOBANCO", "BOLETOPREIMPRESSO,DIASCREDITOLIQUIDACAO,DIASVENCIMENTOMINIMO,DIGITO,DIGITOCODIGOBANCOCOBRANCA,GERABOLETO,GERAREMESSA,IDIMPDOCUMENTOIMPRESSAO,IDTIPOMODULOCALCULO,IMAGEMBANCO,IMPRIMIRENDERECOAVALISTA,IMPRIMIRENDERECOBENEFICIARIO,PROCESSARETORNO,UTILIZACHECKBOLETOCOMREGISTRO,UTILIZACODIGOBANCOCOBRANCADIFERENTE,UTILIZACODIGOCARTEIRAREMESSA,UTILIZACODIGOIDENTIFICACAO,UTILIZANEGATIVACAO,UTILIZANUMEROCONVENIO,UTILIZAPOSTOCOBRANCA")] // FN-D5: só o que a busca usa (a tela é a PX-12)
@@ -427,6 +431,54 @@ public class EntidadeClienteBancoRealTests
         Assert.Null(motivo);
         Assert.False(sobrou);
         Assert.False(await read.Contadores.AnyAsync(c => c.Id == idEntidade)); // rollback
+    }
+
+    /// <summary>
+    /// spec_entidade_intermediador_agencia OP-IC-01..03, OP-AG-01/03, IA-D5: numa entidade real, marcar os dois papéis
+    /// cria as linhas (a do intermediador na filial logada); desmarcar exclui; a agência do dev em conta bancária é lida.
+    /// </summary>
+    [Fact]
+    public async Task EntidadeReal_IntermediadorEAgencia_MarcarCria_DesmarcarExclui_ComRollback()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        var idEntidade = await read.Database.SqlQueryRaw<int>(
+            "SELECT TOP 1 e.IDGLOENTIDADE AS Value FROM GLOENTIDADE e WHERE e.ATIVO = 1 AND NOT EXISTS (SELECT 1 FROM GLOAGENCIA a WHERE a.IDGLOAGENCIA = e.IDGLOENTIDADE) " +
+            "AND NOT EXISTS (SELECT 1 FROM GLOINTERMEDIADORCOMERCIAL i WHERE i.IDGLOINTERMEDIADORCOMERCIAL = e.IDGLOENTIDADE) ORDER BY e.IDGLOENTIDADE").SingleAsync();
+        var idFilial = await read.Database.SqlQueryRaw<int>("SELECT TOP 1 IDGLOFILIAL AS Value FROM GLOFILIAL ORDER BY IDGLOFILIAL").SingleAsync();
+        var idBanco = await read.Database.SqlQueryRaw<int>("SELECT TOP 1 IDGLOBANCO AS Value FROM GLOBANCO ORDER BY IDGLOBANCO").SingleAsync();
+        var ctx = new Mock<IContextoExecucao>();
+        ctx.SetupGet(c => c.IdUsuario).Returns(1);
+        ctx.SetupGet(c => c.IdFilial).Returns(idFilial);
+        var svc = new EntidadePapeisSimplesService(context, ctx.Object, new ParametroRepository(context, read));
+
+        await using var transacao = await context.Database.BeginTransactionAsync();
+        var e1 = await svc.SincronizarIntermediadorAsync(idEntidade, true,
+            new SalvarIntermediadorDto { AtivoFilial = true, IdentificacaoIntermediador = "TESTE" });
+        var e2 = await svc.SincronizarAgenciaAsync(idEntidade, true,
+            new SalvarAgenciaDto { IdBanco = idBanco, Numero = "9999", Descricao = "Agência teste" });
+        context.ChangeTracker.Clear();
+        var inter = await svc.ObterIntermediadorAsync(idEntidade);
+        var agencia = await svc.ObterAgenciaAsync(idEntidade);
+        var aviso = await svc.AvisoAgenciaAsync(idEntidade);
+        var e3 = await svc.SincronizarIntermediadorAsync(idEntidade, false, null);
+        var e4 = await svc.SincronizarAgenciaAsync(idEntidade, false, null);
+        context.ChangeTracker.Clear();
+        var sobrou = await context.Intermediadores.AnyAsync(p => p.Id == idEntidade) || await context.Agencias.AnyAsync(p => p.Id == idEntidade)
+            || await context.IntermediadoresFilial.AnyAsync(f => f.IdIntermediadorComercial == idEntidade);
+        var contaUsaAgencia = await context.ContasBancariasAgencia.AsNoTracking().Select(c => c.IdAgencia).ToListAsync();
+        await transacao.RollbackAsync();
+
+        Assert.Empty(e1.Concat(e2).Concat(e3).Concat(e4));
+        Assert.True(inter.AtivoFilial);
+        Assert.Equal("TESTE", inter.IdentificacaoIntermediador);
+        Assert.Equal("9999", agencia.Numero);
+        Assert.False(string.IsNullOrEmpty(agencia.DescricaoBanco));
+        Assert.Equal(EntidadePapeisSimplesService.AvisoDigitoAgencia, aviso);
+        Assert.False(sobrou);
+        foreach (var id in contaUsaAgencia.Distinct())
+            Assert.Equal(EntidadePapeisSimplesService.MsgAgenciaVinculadaConta, await svc.MotivoNaoExcluirAgenciaAsync(id));
+        Assert.False(await read.Agencias.AnyAsync(a => a.Id == idEntidade)); // rollback
     }
 
     [Fact]

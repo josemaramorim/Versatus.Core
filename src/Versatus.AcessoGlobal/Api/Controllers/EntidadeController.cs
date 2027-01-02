@@ -160,6 +160,15 @@ public class EntidadeController : ControllerBase
     public async Task<IActionResult> ObterOutro(int id, [FromServices] EntidadePapeisSimplesService papeis)
         => Ok(await papeis.ObterOutroAsync(id, HttpContext.RequestAborted));
 
+    /// <summary>Abas Intermediador comercial (com a linha da filial logada) e Agência (spec_entidade_intermediador_agencia).</summary>
+    [HttpGet("{id:int}/intermediador")]
+    public async Task<IActionResult> ObterIntermediador(int id, [FromServices] EntidadePapeisSimplesService papeis)
+        => Ok(await papeis.ObterIntermediadorAsync(id, HttpContext.RequestAborted));
+
+    [HttpGet("{id:int}/agencia")]
+    public async Task<IActionResult> ObterAgencia(int id, [FromServices] EntidadePapeisSimplesService papeis)
+        => Ok(await papeis.ObterAgenciaAsync(id, HttpContext.RequestAborted));
+
     [HttpGet("{id:int}/contador")]
     public async Task<IActionResult> ObterContador(int id, [FromServices] EntidadePapeisSimplesService papeis)
         => Ok(await papeis.ObterContadorAsync(id, HttpContext.RequestAborted));

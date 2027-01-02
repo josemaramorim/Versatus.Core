@@ -36,3 +36,35 @@ public class Contador : PapelAuditado
     public string? NomeContador { get; set; }
     public string? CpfContador { get; set; }
 }
+
+/// <summary>Papel Intermediador comercial (GLOINTERMEDIADORCOMERCIAL) — spec_entidade_intermediador_agencia. Legado: IntermediadorComercial.cs.</summary>
+public class IntermediadorComercial : PapelComCategoria { }
+
+/// <summary>
+/// Linha do intermediador numa filial (GLOINTERMEDIADORCOMERCIALFILIAL). Legado: IntermediadorComercialFilial.cs; a aba
+/// mostra só a da filial logada (OP-IC-02). Nova nasce desmarcada (construtor do legado).
+/// </summary>
+public class IntermediadorComercialFilial
+{
+    public int IdIntermediadorComercial { get; set; }
+    public int IdFilial { get; set; }
+    public bool Ativo { get; set; }
+    public string? IdentificacaoIntermediador { get; set; }
+}
+
+/// <summary>Papel Agência (GLOAGENCIA) — spec_entidade_intermediador_agencia. Legado: Agencia.cs.</summary>
+public class Agencia : PapelAuditado
+{
+    public int IdBanco { get; set; }
+    public string Numero { get; set; } = string.Empty;
+    public string? Digito { get; set; }
+    public string Descricao { get; set; } = string.Empty;
+}
+
+/// <summary>FINCONTABANCARIA só com a chave e a agência: leitura para a trava IA-D5 (a conta é do GestaoFinanceira).</summary>
+public class ContaBancariaAgencia
+{
+    public int IdCaixaBanco { get; set; }
+    public int IdFilial { get; set; }
+    public int IdAgencia { get; set; }
+}

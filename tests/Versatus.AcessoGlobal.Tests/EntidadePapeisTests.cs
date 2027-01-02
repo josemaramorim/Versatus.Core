@@ -47,6 +47,10 @@ public class EntidadePapeisTests
             .ReturnsAsync(new List<Versatus.Framework.Validation.ValidationError>());
         _papSvc.Setup(s => s.SincronizarContadorAsync(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<SalvarContadorDto?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Versatus.Framework.Validation.ValidationError>());
+        _papSvc.Setup(s => s.SincronizarIntermediadorAsync(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<SalvarIntermediadorDto?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Versatus.Framework.Validation.ValidationError>());
+        _papSvc.Setup(s => s.SincronizarAgenciaAsync(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<SalvarAgenciaDto?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Versatus.Framework.Validation.ValidationError>());
         var sp = new ServiceCollection()
             .AddSingleton(_cliSvc.Object)
             .AddSingleton(_repSvc.Object)
@@ -113,6 +117,19 @@ public class EntidadePapeisTests
         _papSvc.Verify(s => s.SincronizarProspectoAsync(Id, true, pr, It.IsAny<CancellationToken>()), Times.Once);
         _papSvc.Verify(s => s.SincronizarOutroAsync(Id, false, ou, It.IsAny<CancellationToken>()), Times.Once);
         _papSvc.Verify(s => s.SincronizarContadorAsync(Id, true, co, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task IAD2_IntermediadorEAgencia_VaoComOsBlocosDaEntidade()
+    {
+        var ic = new SalvarIntermediadorDto { AtivoFilial = true, IdentificacaoIntermediador = "LJ" };
+        var ag = new SalvarAgenciaDto { IdBanco = 341 };
+        var dto = new SalvarEntidadeDto { Nome = "X", IsIntermediador = true, IsAgencia = false, Intermediador = ic, Agencia = ag };
+
+        await _service.ProcessarPapeisAsync(Id, dto, isNew: false, CancellationToken.None);
+
+        _papSvc.Verify(s => s.SincronizarIntermediadorAsync(Id, true, ic, It.IsAny<CancellationToken>()), Times.Once);
+        _papSvc.Verify(s => s.SincronizarAgenciaAsync(Id, false, ag, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

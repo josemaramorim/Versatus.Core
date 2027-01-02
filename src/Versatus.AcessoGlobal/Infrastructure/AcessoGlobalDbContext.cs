@@ -77,6 +77,10 @@ public class AcessoGlobalDbContext : DbContext
     public DbSet<Prospecto> Prospectos => Set<Prospecto>();             // spec_entidade_prospecto_outro_contador
     public DbSet<EntidadeOutro> EntidadesOutro => Set<EntidadeOutro>();
     public DbSet<Contador> Contadores => Set<Contador>();
+    public DbSet<IntermediadorComercial> Intermediadores => Set<IntermediadorComercial>(); // spec_entidade_intermediador_agencia
+    public DbSet<IntermediadorComercialFilial> IntermediadoresFilial => Set<IntermediadorComercialFilial>();
+    public DbSet<Agencia> Agencias => Set<Agencia>();
+    public DbSet<ContaBancariaAgencia> ContasBancariasAgencia => Set<ContaBancariaAgencia>();
     public DbSet<FornecedorConta> FornecedoresConta => Set<FornecedorConta>();
     public DbSet<Funcionario> Funcionarios => Set<Funcionario>();
     public DbSet<Transportadora> Transportadoras => Set<Transportadora>();
