@@ -104,6 +104,20 @@ export const CATALOGO_LOOKUP = {
       },
     },
   },
+  // spec_ftipocomissao TC-D8: ativos; o código exato acha também o inativo.
+  tipoComissao: {
+    busca: buscaLookup('/api/TipoComissao'),
+    cadastro: {
+      rota: '/acesso-global/tipocomissao',
+      carregar: async () => {
+        const [c, f] = await Promise.all([
+          import('../../../pages/AcessoGlobal/FTipoComissao/TipoComissaoCadastroConfig'),
+          import('../../../pages/AcessoGlobal/FTipoComissao/TipoComissaoForm'),
+        ]);
+        return { config: new c.TipoComissaoCadastroConfig(), Form: f.TipoComissaoForm };
+      },
+    },
+  },
   historicoPadrao: {
     busca: buscaPaginada('/api/HistoricoPadrao', 'idHistoricoPadrao', 'descricao'),
     cadastro: {

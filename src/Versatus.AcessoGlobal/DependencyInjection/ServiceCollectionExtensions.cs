@@ -77,6 +77,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<CadastroCidadeBairroService>();                                          // RV-38a2
         services.AddScoped<ITipoDocumentoService, TipoDocumentoService>();
         services.AddScoped<IIndiceEconomicoService, IndiceEconomicoService>();
+        services.AddScoped<TipoComissaoService>();
         services.AddScoped<IMenuService, MenuService>();
 
         return services;
