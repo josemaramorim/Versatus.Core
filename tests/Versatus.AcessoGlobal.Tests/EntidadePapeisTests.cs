@@ -25,6 +25,8 @@ public class EntidadePapeisTests
     private readonly Mock<EntidadeRepresentanteService> _repSvc = new(null!, null!);
     // Fornecedor: EntidadeFornecedorService (spec_entidade_fornecedor_parte1), conferido em EntidadeFornecedorServiceTests.
     private readonly Mock<EntidadeFornecedorService> _forSvc = new(null!, null!, null!);
+    // Prospecto, Outro e Contador: EntidadePapeisSimplesService (spec_entidade_prospecto_outro_contador).
+    private readonly Mock<EntidadePapeisSimplesService> _papSvc = new(null!, null!, null!);
     private readonly Mock<IFuncionarioRepository> _funRepo = new();
     private readonly Mock<IFuncionarioService> _funSvc = new();
     private readonly Mock<ITransportadoraRepository> _traRepo = new();
@@ -39,10 +41,17 @@ public class EntidadePapeisTests
             .ReturnsAsync(new List<Versatus.Framework.Validation.ValidationError>());
         _forSvc.Setup(s => s.SincronizarAsync(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<SalvarFornecedorDto?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Versatus.Framework.Validation.ValidationError>());
+        _papSvc.Setup(s => s.SincronizarProspectoAsync(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<SalvarPapelCategoriaDto?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Versatus.Framework.Validation.ValidationError>());
+        _papSvc.Setup(s => s.SincronizarOutroAsync(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<SalvarPapelCategoriaDto?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Versatus.Framework.Validation.ValidationError>());
+        _papSvc.Setup(s => s.SincronizarContadorAsync(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<SalvarContadorDto?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Versatus.Framework.Validation.ValidationError>());
         var sp = new ServiceCollection()
             .AddSingleton(_cliSvc.Object)
             .AddSingleton(_repSvc.Object)
             .AddSingleton(_forSvc.Object)
+            .AddSingleton(_papSvc.Object)
             .AddSingleton(_funRepo.Object).AddSingleton(_funSvc.Object)
             .AddSingleton(_traRepo.Object).AddSingleton(_traSvc.Object)
             .BuildServiceProvider();
@@ -89,6 +98,21 @@ public class EntidadePapeisTests
         _forSvc.Verify(s => s.SincronizarAsync(Id, true, null, It.IsAny<CancellationToken>()), Times.Once);
         _funSvc.Verify(s => s.CriarAsync(It.Is<CriarFuncionarioDto>(d => d.IdEntidade == Id && d.Ativo), It.IsAny<CancellationToken>()), Times.Once);
         _traSvc.Verify(s => s.CriarAsync(It.Is<CriarTransportadoraDto>(d => d.IdEntidade == Id && d.Ativo), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task PCD2_ProspectoOutroContador_VaoComOsBlocosDaEntidade()
+    {
+        var pr = new SalvarPapelCategoriaDto { IdCategoria = 2 };
+        var ou = new SalvarPapelCategoriaDto { Ativo = false };
+        var co = new SalvarContadorDto { Crc = "123" };
+        var dto = new SalvarEntidadeDto { Nome = "X", IsProspecto = true, IsOutro = false, IsContador = true, Prospecto = pr, Outro = ou, Contador = co };
+
+        await _service.ProcessarPapeisAsync(Id, dto, isNew: false, CancellationToken.None);
+
+        _papSvc.Verify(s => s.SincronizarProspectoAsync(Id, true, pr, It.IsAny<CancellationToken>()), Times.Once);
+        _papSvc.Verify(s => s.SincronizarOutroAsync(Id, false, ou, It.IsAny<CancellationToken>()), Times.Once);
+        _papSvc.Verify(s => s.SincronizarContadorAsync(Id, true, co, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

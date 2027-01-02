@@ -34,6 +34,7 @@ import { InfoGeraisTab } from './tabs/InfoGeraisTab';
 import { PapelEmMigracao } from './tabs/PapelEmMigracao';
 import { PapelClienteTab } from './tabs/PapelClienteTab';
 import { PapelRepresentanteTab } from './tabs/PapelRepresentanteTab';
+import { PapelCategoriaTab, PapelContadorTab } from './tabs/PapeisSimplesTabs';
 import { PapelFornecedorTab } from './tabs/PapelFornecedorTab';
 import { useParametro } from '../../../hooks/useParametro';
 import { tipoPessoaPadrao, ehClienteConsumidor, MSG_CLIENTE_CONSUMIDOR } from './parametrosEntidade';
@@ -52,7 +53,7 @@ export interface IEntidadeFormViewProps {
 
 /** Rótulo de cada papel, igual ao da aba (renderRoleTabs). */
 /** Papéis com aba própria; os outros mostram o aviso "em migração". */
-const PAPEIS_MIGRADOS = ['cliente', 'representante', 'fornecedor'];
+const PAPEIS_MIGRADOS = ['cliente', 'representante', 'fornecedor', 'prospecto', 'outro', 'contador'];
 
 const NOME_PAPEL: Record<string, string> = {
   cliente: 'Cliente', fornecedor: 'Fornecedor', funcionario: 'Funcionário', transportadora: 'Transportadora',
@@ -280,7 +281,7 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
         ];
         break;
       case 'contador':
-        fields = ['contadorCpf', 'contadorNome', 'contadorCrc', 'coAtivo'];
+        fields = ['contador'];
         break;
       case 'representante':
         fields = ['representante'];
@@ -295,10 +296,10 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
         fields = ['financeiraNomeResumido', 'idCategoriaFinanceira', 'financeiraContaCorrente', 'financeiraTaxaExtra', 'financeiraDiaVencimento', 'fnAtivo'];
         break;
       case 'outro':
-        fields = ['idCategoriaOutro', 'ouAtivo'];
+        fields = ['outro'];
         break;
       case 'prospecto':
-        fields = ['idCategoriaProspecto', 'prAtivo'];
+        fields = ['prospecto'];
         break;
       case 'aluno':
         fields = ['alTipoResponsavel', 'alIdClienteResponsavel', 'alDiaPreferenicaPagamento', 'alDataCadastro', 'alAtivo'];
@@ -647,6 +648,13 @@ export const EntidadeFormView: React.FC<IEntidadeFormViewProps> = ({
           )}
           {getRoleTabContent(activeMainTab) === 'representante' && (
             <PapelRepresentanteTab isBrowse={isBrowse} idEntidade={Number(watch('idEntidade') || 0)} />
+          )}
+          {(getRoleTabContent(activeMainTab) === 'prospecto' || getRoleTabContent(activeMainTab) === 'outro') && (
+            <PapelCategoriaTab key={getRoleTabContent(activeMainTab)} campo={getRoleTabContent(activeMainTab) as 'prospecto' | 'outro'}
+              isBrowse={isBrowse} idEntidade={Number(watch('idEntidade') || 0)} />
+          )}
+          {getRoleTabContent(activeMainTab) === 'contador' && (
+            <PapelContadorTab isBrowse={isBrowse} idEntidade={Number(watch('idEntidade') || 0)} />
           )}
           {getRoleTabContent(activeMainTab) !== '' && !PAPEIS_MIGRADOS.includes(getRoleTabContent(activeMainTab)) && (
             <PapelEmMigracao papel={NOME_PAPEL[getRoleTabContent(activeMainTab)] ?? getRoleTabContent(activeMainTab)} />

@@ -2,6 +2,7 @@
 import { clienteParaBackend } from './cliente';
 import { representanteParaBackend } from './representante';
 import { fornecedorParaBackend } from './fornecedor';
+import { contadorParaBackend, papelCategoriaParaBackend } from './papeisSimples';
 import { enderecoDoBackend, enderecoParaBackend } from './enderecos';
 import { contatoDoBackend, contatoParaBackend, telefoneDoBackend, telefoneParaBackend } from './telefonesContatos';
 import { cnaeDoBackend, cnaeParaBackend, empresaDoBackend, empresaParaBackend } from './cnaesEmpresas';
@@ -176,6 +177,10 @@ export class EntidadeCadastroConfig extends BaseCadastroConfig<IEntidadeForm> {
       representante: form.isRepresentante && form.representante ? representanteParaBackend(form.representante) : null,
       // spec_entidade_fornecedor_parte1 FN-D2: null = o servidor cria com os padrões ou deixa o gravado como está.
       fornecedor: form.isFornecedor && form.fornecedor ? fornecedorParaBackend(form.fornecedor) : null,
+      // spec_entidade_prospecto_outro_contador PC-D2: null = o servidor cria com os padrões ou deixa o gravado como está.
+      prospecto: form.isProspecto && form.prospecto ? papelCategoriaParaBackend(form.prospecto) : null,
+      outro: form.isOutro && form.outro ? papelCategoriaParaBackend(form.outro) : null,
+      contador: form.isContador && form.contador ? contadorParaBackend(form.contador, Number(form.tipoPessoa) === 3) : null,
       isFuncionario: form.isFuncionario || false,
       isTransportadora: form.isTransportadora || false,
       isComissionado: form.isComissionado || false,
@@ -210,6 +215,7 @@ export class EntidadeCadastroConfig extends BaseCadastroConfig<IEntidadeForm> {
     // + VAL-TE-03: aviso do tipo específico vazio (PAR-52/53/54 = Avisar), que o legado mostrava antes de gravar
     const avisos = [
       dados?.avisoTipoEspecifico, dados?.mensagemValidacaoIE, dados?.mensagemValidacaoCpfCnpj, dados?.avisoBloqueioCpfCnpj, dados?.avisoBairro,
+      dados?.avisoContador, // PC-D5
     ].filter(Boolean);
     return avisos.length ? avisos.join('\r\n') : null;
   }

@@ -151,6 +151,19 @@ public class EntidadeController : ControllerBase
     /// de um cliente novo (CL-01, CL-02), com as travas da tela (CL-03, CL-08, CL-D3).
     /// </summary>
     /// <summary>Aba Representante (spec_entidade_representante RP-D4): os dados gravados ou, sem representante, os padrões.</summary>
+    /// <summary>Abas Prospecto, Outro e Contador (spec_entidade_prospecto_outro_contador): os dados gravados ou os padrões.</summary>
+    [HttpGet("{id:int}/prospecto")]
+    public async Task<IActionResult> ObterProspecto(int id, [FromServices] EntidadePapeisSimplesService papeis)
+        => Ok(await papeis.ObterProspectoAsync(id, HttpContext.RequestAborted));
+
+    [HttpGet("{id:int}/outro")]
+    public async Task<IActionResult> ObterOutro(int id, [FromServices] EntidadePapeisSimplesService papeis)
+        => Ok(await papeis.ObterOutroAsync(id, HttpContext.RequestAborted));
+
+    [HttpGet("{id:int}/contador")]
+    public async Task<IActionResult> ObterContador(int id, [FromServices] EntidadePapeisSimplesService papeis)
+        => Ok(await papeis.ObterContadorAsync(id, HttpContext.RequestAborted));
+
     [HttpGet("{id:int}/representante")]
     public async Task<IActionResult> ObterRepresentante(int id, [FromServices] EntidadeRepresentanteService representantes)
         => Ok(await representantes.ObterAsync(id, HttpContext.RequestAborted));

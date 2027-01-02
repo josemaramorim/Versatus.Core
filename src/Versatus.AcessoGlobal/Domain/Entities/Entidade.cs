@@ -68,6 +68,9 @@ public class Entidade
     /// <summary>Aviso do tipo específico vazio (PAR-52/53/54 = Avisar, VAL-TE-03). Não é coluna.</summary>
     public string? AvisoTipoEspecifico { get; set; }
 
+    /// <summary>Aviso da jurídica contadora sem nome ou CPF do contador (OP-CT-02, PC-D5). Não é coluna.</summary>
+    public string? AvisoContador { get; set; }
+
     public int? IdTipoEspecificoEntidade { get; set; } // IDGLOTIPOESPECIFICOENTIDADE (PX-23, RV-39b)
 
     public int? IdNaturezaJuridica { get; set; } // IDGLONATUREZAJURIDICA (PX-24)

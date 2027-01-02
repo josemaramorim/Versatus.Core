@@ -357,7 +357,8 @@ public class EntidadeService : IEntidadeService
     /// </summary>
     public async Task<string?> MotivoBloqueioExclusaoAsync(int id, CancellationToken cancellationToken = default) =>
         await _serviceProvider.GetRequiredService<EntidadeClienteService>().MotivoNaoExcluirAsync(id, cancellationToken)
-        ?? await _serviceProvider.GetRequiredService<EntidadeRepresentanteService>().MotivoNaoExcluirAsync(id, cancellationToken); // RP-D3
+        ?? await _serviceProvider.GetRequiredService<EntidadeRepresentanteService>().MotivoNaoExcluirAsync(id, cancellationToken) // RP-D3
+        ?? await _serviceProvider.GetRequiredService<EntidadePapeisSimplesService>().MotivoNaoExcluirAsync(id, cancellationToken); // PC-D6
 
     public async Task<string?> MotivoBloqueioAlteracaoAsync(int id, CancellationToken cancellationToken = default)
     {
@@ -656,6 +657,9 @@ public class EntidadeService : IEntidadeService
                 await transaction.RollbackAsync(cancellationToken);
                 return Result<Entidade>.Fail(errosPapeis.ToArray());
             }
+            // spec_entidade_prospecto_outro_contador PC-D5: aviso da jurídica contadora sem nome ou CPF.
+            entidade.AvisoContador = await _serviceProvider.GetRequiredService<EntidadePapeisSimplesService>()
+                .AvisoContadorAsync(entidade.IdEntidade, cancellationToken);
 
             await transaction.CommitAsync(cancellationToken);
             return Result<Entidade>.Ok(entidade);
@@ -811,6 +815,9 @@ public class EntidadeService : IEntidadeService
                 await transaction.RollbackAsync(cancellationToken);
                 return Result<Entidade>.Fail(errosPapeis.ToArray());
             }
+            // spec_entidade_prospecto_outro_contador PC-D5: aviso da jurídica contadora sem nome ou CPF.
+            entidade.AvisoContador = await _serviceProvider.GetRequiredService<EntidadePapeisSimplesService>()
+                .AvisoContadorAsync(entidade.IdEntidade, cancellationToken);
 
             await transaction.CommitAsync(cancellationToken);
             return Result<Entidade>.Ok(entidade);
@@ -1015,6 +1022,7 @@ public class EntidadeService : IEntidadeService
             // CL-12: o cliente e as linhas de filial e de empresa.
             await _serviceProvider.GetRequiredService<EntidadeClienteService>().ExcluirAsync(id, cancellationToken);
             await _serviceProvider.GetRequiredService<EntidadeRepresentanteService>().ExcluirAsync(id, cancellationToken);
+            await _serviceProvider.GetRequiredService<EntidadePapeisSimplesService>().ExcluirAsync(id, cancellationToken);
 
             // OP-FN-03: as contas, os representantes e o fornecedor.
             await _serviceProvider.GetRequiredService<EntidadeFornecedorService>().ExcluirAsync(id, cancellationToken);
@@ -1089,6 +1097,18 @@ public class EntidadeService : IEntidadeService
         // spec_entidade_representante RP-D2
         erros = await _serviceProvider.GetRequiredService<EntidadeRepresentanteService>()
             .SincronizarAsync(id, dto.IsRepresentante, dto.Representante, cancellationToken);
+        if (erros.Count > 0)
+            return erros;
+
+        // spec_entidade_prospecto_outro_contador PC-D2
+        var papeis = _serviceProvider.GetRequiredService<EntidadePapeisSimplesService>();
+        erros = await papeis.SincronizarProspectoAsync(id, dto.IsProspecto, dto.Prospecto, cancellationToken);
+        if (erros.Count > 0)
+            return erros;
+        erros = await papeis.SincronizarOutroAsync(id, dto.IsOutro, dto.Outro, cancellationToken);
+        if (erros.Count > 0)
+            return erros;
+        erros = await papeis.SincronizarContadorAsync(id, dto.IsContador, dto.Contador, cancellationToken);
         if (erros.Count > 0)
             return erros;
 

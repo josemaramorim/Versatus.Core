@@ -133,3 +133,7 @@ servidor/objeto de negócio/gestao.financeira/View/FinanceiroUtil.cs
 servidor/objeto de negócio/gestao.financeira/formapagamentomov.cs
 servidor/objeto de negócio/gestao.financeira/formapagamentomovlista.cs
 servidor/servidor.factory/AcessoGlobalFactory.cs|1372-1412
+servidor/objeto de negócio/acesso.global/Prospecto.cs
+servidor/objeto de negócio/acesso.global/EntidadeOutro.cs
+servidor/objeto de negócio/acesso.global/Contador.cs
+servidor/servidor.factory/AcessoGlobalFactory.cs|886-897

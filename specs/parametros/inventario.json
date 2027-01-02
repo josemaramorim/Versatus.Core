@@ -22,7 +22,8 @@
   "AceitaCnpjCpfInvalido": {
     "chave": "AceitaCnpjCpfInvalido",
     "leituras": [
-      "cliente/cliente.aplicativo/aplicativo.acesso.global/ObjetoNegocio/VerificaEntidade.cs:37"
+      "cliente/cliente.aplicativo/aplicativo.acesso.global/ObjetoNegocio/VerificaEntidade.cs:37",
+      "servidor/servidor.factory/AcessoGlobalFactory.cs:893"
     ]
   },
   "BloquearUsuarioTrocarConceito": {

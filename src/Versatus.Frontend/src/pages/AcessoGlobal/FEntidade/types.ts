@@ -1,6 +1,7 @@
 import type { IClienteForm } from './cliente';
 import type { IRepresentanteForm } from './representante';
 import type { IFornecedorForm } from './fornecedor';
+import type { IContadorForm, IPapelCategoriaForm } from './papeisSimples';
 
 import type { IEndereco } from './enderecos';
 import type { IContato, ITelefone } from './telefonesContatos';
@@ -114,6 +115,10 @@ export interface IEntidadeForm {
   representante?: IRepresentanteForm;
   // Papel Fornecedor (spec_entidade_fornecedor_parte1): carregado pela aba em GET api/Entidade/{id}/fornecedor.
   fornecedor?: IFornecedorForm;
+  // Papéis Prospecto, Outro e Contador (spec_entidade_prospecto_outro_contador): carregados pelas abas.
+  prospecto?: IPapelCategoriaForm;
+  outro?: IPapelCategoriaForm;
+  contador?: IContadorForm;
   funcAtivo: boolean;
 
 
@@ -187,14 +192,6 @@ export interface IEntidadeForm {
   filialCodigoReceitaCp: string;
   filialTipoEmitenteMdfe: number;
 
-  // Representante fields
-
-  // Contador fields
-  contadorCpf: string;
-  contadorNome: string;
-  contadorCrc: string;
-  coAtivo: boolean;
-
   // Comissionado fields
   comissaoNomeComercial: string;
   comissaoPercentual: number;
@@ -236,11 +233,7 @@ export interface IEntidadeForm {
   obraIdOperacaoAtendimento: number;
   obraIdOperacaoDevolucao: number;
 
-  // Outro, Prospecto, Aluno, Professor, Intermediador
-  idCategoriaOutro: number;
-  ouAtivo: boolean;
-  idCategoriaProspecto: number;
-  prAtivo: boolean;
+  // Aluno, Professor, Intermediador
   alTipoResponsavel: number;
   alIdClienteResponsavel: number;
   alDiaPreferenicaPagamento: number;
@@ -385,10 +378,6 @@ export const defaultValues: IEntidadeForm = {
   filialCodigoAtividadeCp: '',
   filialCodigoReceitaCp: '',
   filialTipoEmitenteMdfe: 1,
-  contadorCpf: '',
-  contadorNome: '',
-  contadorCrc: '',
-  coAtivo: true,
   comissaoNomeComercial: '',
   comissaoPercentual: 0,
   comissaoTipo: 'Percentual',
@@ -422,10 +411,6 @@ export const defaultValues: IEntidadeForm = {
   obraIdProjeto: 1,
   obraIdOperacaoAtendimento: 1,
   obraIdOperacaoDevolucao: 1,
-  idCategoriaOutro: 1,
-  ouAtivo: true,
-  idCategoriaProspecto: 1,
-  prAtivo: true,
   alTipoResponsavel: 1,
   alIdClienteResponsavel: 1,
   alDiaPreferenicaPagamento: 5,

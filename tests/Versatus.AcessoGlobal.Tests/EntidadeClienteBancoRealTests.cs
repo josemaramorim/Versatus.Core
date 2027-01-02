@@ -71,6 +71,9 @@ public class EntidadeClienteBancoRealTests
     [InlineData(typeof(ClienteSpc), "IDGLOCLIENTESPC", "")]                           // parte 4
     [InlineData(typeof(Representante), "IDGLOREPRESENTANTE", "")]                     // spec_entidade_representante
     [InlineData(typeof(FornecedorRepresentante), "IDGLOFORNECEDOR,IDGLOREPRESENTANTE", "")]
+    [InlineData(typeof(Prospecto), "IDGLOPROSPECTO", "")]                             // spec_entidade_prospecto_outro_contador
+    [InlineData(typeof(EntidadeOutro), "IDGLOENTIDADEOUTRO", "")]
+    [InlineData(typeof(Contador), "IDGLOCONTADOR", "")]
     [InlineData(typeof(Fornecedor), "IDGLOFORNECEDOR", "")]                             // spec_entidade_fornecedor_parte1
     [InlineData(typeof(FornecedorConta), "IDGLOFORNECEDORCONTA", "")]
     [InlineData(typeof(Versatus.AcessoGlobal.Domain.Finance.Banco), "IDGLOBANCO", "BOLETOPREIMPRESSO,DIASCREDITOLIQUIDACAO,DIASVENCIMENTOMINIMO,DIGITO,DIGITOCODIGOBANCOCOBRANCA,GERABOLETO,GERAREMESSA,IDIMPDOCUMENTOIMPRESSAO,IDTIPOMODULOCALCULO,IMAGEMBANCO,IMPRIMIRENDERECOAVALISTA,IMPRIMIRENDERECOBENEFICIARIO,PROCESSARETORNO,UTILIZACHECKBOLETOCOMREGISTRO,UTILIZACODIGOBANCOCOBRANCADIFERENTE,UTILIZACODIGOCARTEIRAREMESSA,UTILIZACODIGOIDENTIFICACAO,UTILIZANEGATIVACAO,UTILIZANUMEROCONVENIO,UTILIZAPOSTOCOBRANCA")] // FN-D5: só o que a busca usa (a tela é a PX-12)
@@ -384,6 +387,48 @@ public class EntidadeClienteBancoRealTests
         Assert.False(depois);
         Assert.False(await read.Representantes.AnyAsync(r => r.IdRepresentante == idEntidade)); // rollback
     }
+    /// <summary>
+    /// spec_entidade_prospecto_outro_contador OP-PO-01/03, OP-CT-03/04, PC-D6: numa entidade real, marcar os três papéis
+    /// cria as linhas; desmarcar exclui; a trava do contador lê a GLOFILIAL.IDGLOCONTADOR.
+    /// </summary>
+    [Fact]
+    public async Task EntidadeReal_ProspectoOutroContador_MarcarCria_DesmarcarExclui_ComRollback()
+    {
+        await using var context = Escrita();
+        await using var read = Leitura();
+        var idEntidade = await read.Database.SqlQueryRaw<int>(
+            "SELECT TOP 1 e.IDGLOENTIDADE AS Value FROM GLOENTIDADE e WHERE NOT EXISTS (SELECT 1 FROM GLOCONTADOR c WHERE c.IDGLOCONTADOR = e.IDGLOENTIDADE) " +
+            "AND NOT EXISTS (SELECT 1 FROM GLOFILIAL f WHERE f.IDGLOCONTADOR = e.IDGLOENTIDADE) ORDER BY e.IDGLOENTIDADE").SingleAsync();
+        var ctx = new Mock<IContextoExecucao>();
+        ctx.SetupGet(c => c.IdUsuario).Returns(1);
+        var svc = new EntidadePapeisSimplesService(context, ctx.Object, new ParametroRepository(context, read));
+
+        await using var transacao = await context.Database.BeginTransactionAsync();
+        var e1 = await svc.SincronizarProspectoAsync(idEntidade, true, null);
+        var e2 = await svc.SincronizarOutroAsync(idEntidade, true, null);
+        var e3 = await svc.SincronizarContadorAsync(idEntidade, true, new SalvarContadorDto { Crc = "CRC-TESTE" });
+        context.ChangeTracker.Clear();
+        var contador = await svc.ObterContadorAsync(idEntidade);
+        var prospecto = await svc.ObterProspectoAsync(idEntidade);
+        var motivo = await svc.MotivoNaoExcluirAsync(idEntidade);
+        var e4 = await svc.SincronizarProspectoAsync(idEntidade, false, null);
+        var e5 = await svc.SincronizarOutroAsync(idEntidade, false, null);
+        var e6 = await svc.SincronizarContadorAsync(idEntidade, false, null);
+        context.ChangeTracker.Clear();
+        var sobrou = await context.Prospectos.AnyAsync(p => p.Id == idEntidade) || await context.EntidadesOutro.AnyAsync(p => p.Id == idEntidade)
+            || await context.Contadores.AnyAsync(p => p.Id == idEntidade);
+        await transacao.RollbackAsync();
+
+        Assert.Empty(e1.Concat(e2).Concat(e3).Concat(e4).Concat(e5).Concat(e6));
+        Assert.True(contador.Existe);
+        Assert.Equal("CRC-TESTE", contador.Crc);
+        Assert.True(prospecto.Existe);
+        Assert.StartsWith("1 - ", prospecto.UsuarioInclusao);
+        Assert.Null(motivo);
+        Assert.False(sobrou);
+        Assert.False(await read.Contadores.AnyAsync(c => c.Id == idEntidade)); // rollback
+    }
+
     [Fact]
     public async Task EntidadeReal_Fornecedor_ContaERepresentante_MarcarCria_DesmarcarExclui_ComRollback()
     {

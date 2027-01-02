@@ -21,6 +21,7 @@ public class FilialMapping : IEntityTypeConfiguration<Filial>
             .IsRequired();
 
         builder.Property(f => f.Ativo).HasColumnName("Ativo");
+        builder.Property(f => f.IdContador).HasColumnName("IdGloContador"); // PC-D6
 
         builder.Property(f => f.Logomarca).HasColumnName("Logomarca");
         builder.Property(f => f.LogomarcaMedia).HasColumnName("LogomarcaMedia");
