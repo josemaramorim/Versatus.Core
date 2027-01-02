@@ -267,6 +267,21 @@ export const CATALOGO_LOOKUP = {
     },
   },
 
+  // spec_entidade_intermediador_agencia IA-D7: papel Agência migrado — botão Info abre a Entidade.
+  agencia: {
+    busca: `${LK}/agencias`,
+    cadastro: {
+      rota: '/acesso-global/entidade',
+      carregar: async () => {
+        const [c, f] = await Promise.all([
+          import('../../../pages/AcessoGlobal/FEntidade/EntidadeCadastroConfig'),
+          import('../../../pages/AcessoGlobal/FEntidade'),
+        ]);
+        return { config: new c.EntidadeCadastroConfig(), Form: f.EntidadeFormView };
+      },
+    },
+  },
+
   // ── Sem cadastro no sistema novo (sem botão Info) ──
   operacao: { busca: `${LK}/operacoes`, pendencia: 'PX-03' },
   // spec_entidade_fornecedor_parte1 FN-D5: só a busca (GLOBANCO); a tela de Banco é a PX-12.
@@ -287,7 +302,6 @@ export const CATALOGO_LOOKUP = {
   },
   itemFinanceiro: { busca: `${LK}/itens-financeiros`, pendencia: 'E5-T09b0c' },
   /** Papéis da entidade (tabelas próprias): o cadastro é o da Entidade, com o papel — F1b (RV-29). */
-  agencia: { busca: `${LK}/agencias`, pendencia: 'RV-29' },
   instituicaoFinanceira: { busca: `${LK}/instituicoes-financeiras`, pendencia: 'RV-29' },
   // Papel Comissionado ainda não migrado: só busca, sem botão Info (spec_cadastros_cliente_grade CG-D2).
   comissionado: { busca: `${LK}/comissionados`, pendencia: 'PX-32' },

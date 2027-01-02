@@ -1,7 +1,7 @@
 import type { IClienteForm } from './cliente';
 import type { IRepresentanteForm } from './representante';
 import type { IFornecedorForm } from './fornecedor';
-import type { IContadorForm, IPapelCategoriaForm } from './papeisSimples';
+import type { IAgenciaForm, IContadorForm, IIntermediadorForm, IPapelCategoriaForm } from './papeisSimples';
 
 import type { IEndereco } from './enderecos';
 import type { IContato, ITelefone } from './telefonesContatos';
@@ -119,6 +119,9 @@ export interface IEntidadeForm {
   prospecto?: IPapelCategoriaForm;
   outro?: IPapelCategoriaForm;
   contador?: IContadorForm;
+  // Papéis Intermediador comercial e Agência (spec_entidade_intermediador_agencia): carregados pelas abas.
+  intermediador?: IIntermediadorForm;
+  agencia?: IAgenciaForm;
   funcAtivo: boolean;
 
 
@@ -201,12 +204,6 @@ export interface IEntidadeForm {
   idUsuarioVinculado: number;
   cmAtivo: boolean;
 
-  // Agência fields
-  agenciaBanco: number;
-  agenciaNome: string;
-  agenciaNumero: string;
-  aAtivo: boolean;
-
   // Financeira fields
   financeiraNomeResumido: string;
   idCategoriaFinanceira: number;
@@ -241,9 +238,6 @@ export interface IEntidadeForm {
   alAtivo: boolean;
   pfDataCadastro: string;
   pfAtivo: boolean;
-  iiIdentificacaoIntermediador: string;
-  idCategoriaIntermediador: number;
-  icAtivo: boolean;
 
   // Tabelas Grid Vinculadas (Sub-arrays)
   enderecos: IEndereco[];
@@ -385,10 +379,6 @@ export const defaultValues: IEntidadeForm = {
   idCategoriaComissionado: 1,
   idUsuarioVinculado: 1,
   cmAtivo: true,
-  agenciaBanco: 1,
-  agenciaNome: '',
-  agenciaNumero: '',
-  aAtivo: true,
   financeiraNomeResumido: '',
   idCategoriaFinanceira: 1,
   financeiraContaCorrente: '',
@@ -418,9 +408,6 @@ export const defaultValues: IEntidadeForm = {
   alAtivo: true,
   pfDataCadastro: '',
   pfAtivo: true,
-  iiIdentificacaoIntermediador: '',
-  idCategoriaIntermediador: 1,
-  icAtivo: true,
 
   // Sub-arrays de Grilhas vazios
   enderecos: [],

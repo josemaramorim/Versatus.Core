@@ -248,6 +248,9 @@ export const entidadeSchema = z.object({
   prospecto: z.any().optional(),
   outro: z.any().optional(),
   contador: z.any().optional(),
+  // Papéis Intermediador e Agência: o servidor confere (spec_entidade_intermediador_agencia).
+  intermediador: z.any().optional(),
+  agencia: z.any().optional(),
 
   // Funcionário fields
   funcionarioMatricula: z.string().optional().default(''),
@@ -328,12 +331,6 @@ export const entidadeSchema = z.object({
   idUsuarioVinculado: z.number().optional().default(1),
   cmAtivo: z.boolean().optional().default(true),
 
-  // Agência fields
-  agenciaBanco: z.number().optional().default(1),
-  agenciaNome: z.string().optional().default(''),
-  agenciaNumero: z.string().optional().default(''),
-  aAtivo: z.boolean().optional().default(true),
-
   // Financeira fields
   financeiraNomeResumido: z.string().optional().default(''),
   idCategoriaFinanceira: z.number().optional().default(1),
@@ -368,9 +365,6 @@ export const entidadeSchema = z.object({
   alAtivo: z.boolean().optional().default(true),
   pfDataCadastro: z.string().optional().default(''),
   pfAtivo: z.boolean().optional().default(true),
-  iiIdentificacaoIntermediador: z.string().optional().default(''),
-  idCategoriaIntermediador: z.number().optional().default(1),
-  icAtivo: z.boolean().optional().default(true),
 
   // Sub-arrays de Grilhas
   enderecos: z.array(enderecoSchema).default([]),

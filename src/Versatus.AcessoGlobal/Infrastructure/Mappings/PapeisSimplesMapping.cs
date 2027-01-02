@@ -61,3 +61,56 @@ public class ContadorMapping : IEntityTypeConfiguration<Contador>
         builder.Property(c => c.CpfContador).HasColumnName("CpfContador").HasMaxLength(14);
     }
 }
+
+/// <summary>GLOINTERMEDIADORCOMERCIAL.</summary>
+public class IntermediadorComercialMapping : IEntityTypeConfiguration<IntermediadorComercial>
+{
+    public void Configure(EntityTypeBuilder<IntermediadorComercial> builder)
+    {
+        PapelAuditadoMapping.Configurar(builder, "GloIntermediadorComercial", "IdGloIntermediadorComercial");
+        PapelAuditadoMapping.ConfigurarCategoria(builder);
+    }
+}
+
+/// <summary>GLOINTERMEDIADORCOMERCIALFILIAL (PK intermediador + filial; IDENTIFICACAOINTERMEDIADOR varchar(60)).</summary>
+public class IntermediadorComercialFilialMapping : IEntityTypeConfiguration<IntermediadorComercialFilial>
+{
+    public void Configure(EntityTypeBuilder<IntermediadorComercialFilial> builder)
+    {
+        builder.ToTable("GloIntermediadorComercialFilial");
+        builder.HasKey(f => new { f.IdIntermediadorComercial, f.IdFilial });
+        builder.Property(f => f.IdIntermediadorComercial).HasColumnName("IdGloIntermediadorComercial").ValueGeneratedNever();
+        builder.Property(f => f.IdFilial).HasColumnName("IdGloFilial").ValueGeneratedNever();
+        builder.Property(f => f.Ativo).HasColumnName("Ativo").IsRequired();
+        builder.Property(f => f.IdentificacaoIntermediador).HasColumnName("IdentificacaoIntermediador").HasMaxLength(60);
+        builder.HasOne<IntermediadorComercial>().WithMany().HasForeignKey(f => f.IdIntermediadorComercial).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Versatus.AcessoGlobal.Domain.Organization.Filial>().WithMany().HasForeignKey(f => f.IdFilial).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+/// <summary>GLOAGENCIA (NUMERO varchar(4) NN, DIGITO varchar(1), DESCRICAO varchar(100) NN).</summary>
+public class AgenciaMapping : IEntityTypeConfiguration<Agencia>
+{
+    public void Configure(EntityTypeBuilder<Agencia> builder)
+    {
+        PapelAuditadoMapping.Configurar(builder, "GloAgencia", "IdGloAgencia");
+        builder.Property(a => a.IdBanco).HasColumnName("IdGloBanco").IsRequired();
+        builder.Property(a => a.Numero).HasColumnName("Numero").HasMaxLength(4).IsRequired();
+        builder.Property(a => a.Digito).HasColumnName("Digito").HasMaxLength(1);
+        builder.Property(a => a.Descricao).HasColumnName("Descricao").HasMaxLength(100).IsRequired();
+        builder.HasOne<Versatus.AcessoGlobal.Domain.Finance.Banco>().WithMany().HasForeignKey(a => a.IdBanco).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+/// <summary>FINCONTABANCARIA — só a chave e a agência (IA-D5); as outras 50+ colunas são do GestaoFinanceira.</summary>
+public class ContaBancariaAgenciaMapping : IEntityTypeConfiguration<ContaBancariaAgencia>
+{
+    public void Configure(EntityTypeBuilder<ContaBancariaAgencia> builder)
+    {
+        builder.ToTable("FinContaBancaria");
+        builder.HasKey(c => new { c.IdCaixaBanco, c.IdFilial });
+        builder.Property(c => c.IdCaixaBanco).HasColumnName("IdFinCaixaBanco").ValueGeneratedNever();
+        builder.Property(c => c.IdFilial).HasColumnName("IdGloFilial").ValueGeneratedNever();
+        builder.Property(c => c.IdAgencia).HasColumnName("IdGloAgencia");
+    }
+}

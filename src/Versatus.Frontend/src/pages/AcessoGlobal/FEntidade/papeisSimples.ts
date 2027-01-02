@@ -70,3 +70,66 @@ export const mostraUsuarioPapel = (p: IPapelAuditado | null | undefined) => !!p?
 
 /** OP-CT-02 (LigarControlesContador): o quadro Nome/CPF do contador só aparece para jurídica (tipoPessoa 3). */
 export const mostraQuadroContador = (tipoPessoa: number | null | undefined) => Number(tipoPessoa) === 3;
+
+// Papéis Intermediador comercial e Agência — docs/spec_entidade_intermediador_agencia.md v1.0.
+
+/** Aba Intermediador (GET api/Entidade/{id}/intermediador). AtivoFilial/Identificação = filial logada. */
+export interface IIntermediadorForm extends IPapelCategoriaForm {
+  ativoFilial: boolean;
+  identificacaoIntermediador: string;
+}
+
+/** Aba Agência (GET api/Entidade/{id}/agencia). */
+export interface IAgenciaForm extends IPapelAuditado {
+  idBanco: number | null;
+  descricaoBanco: string | null;
+  numero: string;
+  digito: string;
+  descricao: string;
+}
+
+export const TAMANHO_AGENCIA = { numero: 4, digito: 1, descricao: 100, identificacao: 60 } as const;
+export const MSG_IDENTIFICACAO_OBRIGATORIA = 'Deve ser informado a identificação da empresa no intermediador comercial.';
+export const MSG_IDENTIFICACAO_MINIMO =
+  'A identificação da empresa no intermediador comercial, deve ter no MÍNIMO 2 (dois) caracteres.';
+
+export const intermediadorDoBackend = (d: Partial<IIntermediadorForm> | null | undefined): IIntermediadorForm => ({
+  ...papelCategoriaDoBackend(d),
+  ativoFilial: !!d?.ativoFilial,
+  identificacaoIntermediador: d?.identificacaoIntermediador ?? '',
+});
+
+export const agenciaDoBackend = (d: Partial<IAgenciaForm> | null | undefined): IAgenciaForm => ({
+  ...auditadoVazio(),
+  ...(d ?? {}),
+  idBanco: d?.idBanco && d.idBanco > 0 ? d.idBanco : null,
+  descricaoBanco: d?.descricaoBanco ?? null,
+  numero: d?.numero ?? '',
+  digito: d?.digito ?? '',
+  descricao: d?.descricao ?? '',
+  ativo: d?.ativo ?? true,
+});
+
+/** VAL-IC (IntermediadorComercialFilial.Validar): só com "Ativo na filial" marcado. */
+export const validarIdentificacao = (ativoFilial: boolean, identificacao: string | null | undefined): string | null => {
+  if (!ativoFilial) return null;
+  const t = (identificacao ?? '').trim();
+  if (!t) return MSG_IDENTIFICACAO_OBRIGATORIA;
+  if (t.length < 2) return MSG_IDENTIFICACAO_MINIMO;
+  return null;
+};
+
+/** IA-D2: desmarcar "Ativo na filial" limpa a identificação (o servidor faz o mesmo). */
+export const intermediadorParaBackend = (p: IIntermediadorForm) => ({
+  ...papelCategoriaParaBackend(p),
+  ativoFilial: !!p.ativoFilial,
+  identificacaoIntermediador: p.ativoFilial ? p.identificacaoIntermediador?.trim() || null : null,
+});
+
+export const agenciaParaBackend = (a: IAgenciaForm) => ({
+  idBanco: a.idBanco && a.idBanco > 0 ? a.idBanco : null,
+  numero: a.numero?.trim() || null,
+  digito: a.digito?.trim() || null,
+  descricao: a.descricao?.trim() || null,
+  ativo: !!a.ativo,
+});

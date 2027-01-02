@@ -94,6 +94,10 @@ public record SalvarEntidadeDto
     public SalvarPapelCategoriaDto? Outro { get; init; }
     public SalvarContadorDto? Contador { get; init; }
 
+    /// <summary>Abas Intermediador comercial e Agência (spec_entidade_intermediador_agencia IA-D2).</summary>
+    public SalvarIntermediadorDto? Intermediador { get; init; }
+    public SalvarAgenciaDto? Agencia { get; init; }
+
     /// <summary>Aba Fornecedor (spec_entidade_fornecedor_parte1 FN-D2). Null: num fornecedor novo valem os padrões; um gravado fica como está.</summary>
     public SalvarFornecedorDto? Fornecedor { get; init; }
 }

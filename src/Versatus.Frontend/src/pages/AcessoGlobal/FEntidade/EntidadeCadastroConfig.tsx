@@ -2,7 +2,7 @@
 import { clienteParaBackend } from './cliente';
 import { representanteParaBackend } from './representante';
 import { fornecedorParaBackend } from './fornecedor';
-import { contadorParaBackend, papelCategoriaParaBackend } from './papeisSimples';
+import { agenciaParaBackend, contadorParaBackend, intermediadorParaBackend, papelCategoriaParaBackend } from './papeisSimples';
 import { enderecoDoBackend, enderecoParaBackend } from './enderecos';
 import { contatoDoBackend, contatoParaBackend, telefoneDoBackend, telefoneParaBackend } from './telefonesContatos';
 import { cnaeDoBackend, cnaeParaBackend, empresaDoBackend, empresaParaBackend } from './cnaesEmpresas';
@@ -181,6 +181,9 @@ export class EntidadeCadastroConfig extends BaseCadastroConfig<IEntidadeForm> {
       prospecto: form.isProspecto && form.prospecto ? papelCategoriaParaBackend(form.prospecto) : null,
       outro: form.isOutro && form.outro ? papelCategoriaParaBackend(form.outro) : null,
       contador: form.isContador && form.contador ? contadorParaBackend(form.contador, Number(form.tipoPessoa) === 3) : null,
+      // spec_entidade_intermediador_agencia IA-D2: null = o servidor cria com os padrões ou deixa o gravado como está.
+      intermediador: form.isIntermediador && form.intermediador ? intermediadorParaBackend(form.intermediador) : null,
+      agencia: form.isAgencia && form.agencia ? agenciaParaBackend(form.agencia) : null,
       isFuncionario: form.isFuncionario || false,
       isTransportadora: form.isTransportadora || false,
       isComissionado: form.isComissionado || false,
@@ -216,6 +219,7 @@ export class EntidadeCadastroConfig extends BaseCadastroConfig<IEntidadeForm> {
     const avisos = [
       dados?.avisoTipoEspecifico, dados?.mensagemValidacaoIE, dados?.mensagemValidacaoCpfCnpj, dados?.avisoBloqueioCpfCnpj, dados?.avisoBairro,
       dados?.avisoContador, // PC-D5
+      dados?.avisoAgencia, // IA-D4
     ].filter(Boolean);
     return avisos.length ? avisos.join('\r\n') : null;
   }

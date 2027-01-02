@@ -137,3 +137,6 @@ servidor/objeto de negócio/acesso.global/Prospecto.cs
 servidor/objeto de negócio/acesso.global/EntidadeOutro.cs
 servidor/objeto de negócio/acesso.global/Contador.cs
 servidor/servidor.factory/AcessoGlobalFactory.cs|886-897
+servidor/objeto de negócio/acesso.global/IntermediadorComercial.cs
+servidor/objeto de negócio/acesso.global/IntermediadorComercialFilial.cs
+servidor/objeto de negócio/acesso.global/Agencia.cs

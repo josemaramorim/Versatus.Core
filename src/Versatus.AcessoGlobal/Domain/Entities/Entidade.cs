@@ -71,6 +71,9 @@ public class Entidade
     /// <summary>Aviso da jurídica contadora sem nome ou CPF do contador (OP-CT-02, PC-D5). Não é coluna.</summary>
     public string? AvisoContador { get; set; }
 
+    /// <summary>Aviso da agência sem dígito (OP-AG-02, IA-D4). Não é coluna.</summary>
+    public string? AvisoAgencia { get; set; }
+
     public int? IdTipoEspecificoEntidade { get; set; } // IDGLOTIPOESPECIFICOENTIDADE (PX-23, RV-39b)
 
     public int? IdNaturezaJuridica { get; set; } // IDGLONATUREZAJURIDICA (PX-24)
