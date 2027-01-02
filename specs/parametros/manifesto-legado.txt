@@ -140,3 +140,6 @@ servidor/servidor.factory/AcessoGlobalFactory.cs|886-897
 servidor/objeto de negócio/acesso.global/IntermediadorComercial.cs
 servidor/objeto de negócio/acesso.global/IntermediadorComercialFilial.cs
 servidor/objeto de negócio/acesso.global/Agencia.cs
+cliente/cliente.aplicativo/aplicativo.acesso.global/FTipoComissao.cs
+servidor/objeto de negócio/acesso.global/TipoComissao.cs
+servidor/objeto de negócio/acesso.global/TipoComissaoRegra.cs

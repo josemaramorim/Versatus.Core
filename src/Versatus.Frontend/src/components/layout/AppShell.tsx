@@ -16,6 +16,7 @@ import { FHistoricoPadrao } from '../../pages/AcessoGlobal/FHistoricoPadrao';
 import { FClienteSpc } from '../../pages/AcessoGlobal/FClienteSpc';
 import { FTipoDocumento } from '../../pages/AcessoGlobal/FTipoDocumento';
 import { FIndiceEconomico } from '../../pages/AcessoGlobal/FIndiceEconomico';
+import { FTipoComissao } from '../../pages/AcessoGlobal/FTipoComissao';
 import { FPais } from '../../pages/AcessoGlobal/FPais';
 import { FEstado } from '../../pages/AcessoGlobal/FEstado';
 import { FTipoLogradouro } from '../../pages/AcessoGlobal/FTipoLogradouro';
@@ -52,6 +53,8 @@ const PAGINA_MAP: Record<string, React.ComponentType> = {
   '/acesso-global/tipodocumento': FTipoDocumento,
   // Rotina 36 (GLOROTINA, módulo Acesso Global) → '/acesso-global/indiceeconomico' (E5-T09b0c0).
   '/acesso-global/indiceeconomico': FIndiceEconomico,
+  // Rotina 97 (GLOROTINA, módulo Acesso Global) → '/acesso-global/tipocomissao' (spec_ftipocomissao TC-D1).
+  '/acesso-global/tipocomissao': FTipoComissao,
   // Cadastro em grade (spec_cadastro_dinamico, PX-20a): rotinas 48 (FPais), 15 (FEstado) e 19 (CadastroDinamico
   // ITipoLogradouro → MenuService.FormatRota).
   '/acesso-global/pais': FPais,
@@ -96,6 +99,7 @@ const ROTA_TITULO_MAP: Record<string, string> = {
   '/acesso-global/historicopadrao': 'Histórico padrão',
   '/acesso-global/tipodocumento': 'Tipo de documento',
   '/acesso-global/indiceeconomico': 'Índice econômico',
+  '/acesso-global/tipocomissao': 'Tipo comissão',
   '/financeiro/caixabanco': 'Caixa / Banco',
   '/financeiro/documento': 'Documento financeiro',
   '/financeiro/consultaparcelafinanceiro': 'Pesquisa parcela doc. financeiro',

@@ -36,7 +36,8 @@
   "CalculoComissao": {
     "chave": "CalculoComissao",
     "leituras": [
-      "cliente/cliente.aplicativo/aplicativo.acesso.global/FEntidade.cs:15295"
+      "cliente/cliente.aplicativo/aplicativo.acesso.global/FEntidade.cs:15295",
+      "cliente/cliente.aplicativo/aplicativo.acesso.global/FTipoComissao.cs:389"
     ]
   },
   "CentroCustoTransferenciaFiliais": {
