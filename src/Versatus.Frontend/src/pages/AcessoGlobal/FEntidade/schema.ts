@@ -244,6 +244,10 @@ export const entidadeSchema = z.object({
 
   // Papel Fornecedor: o servidor confere os campos e as listas (spec_entidade_fornecedor_parte1).
   fornecedor: z.any().optional(),
+  // Papéis Prospecto, Outro e Contador: o servidor confere (spec_entidade_prospecto_outro_contador).
+  prospecto: z.any().optional(),
+  outro: z.any().optional(),
+  contador: z.any().optional(),
 
   // Funcionário fields
   funcionarioMatricula: z.string().optional().default(''),
@@ -315,14 +319,6 @@ export const entidadeSchema = z.object({
   filialCodigoReceitaCp: z.string().optional().default(''),
   filialTipoEmitenteMdfe: z.number().optional().default(1),
 
-  // Representante fields
-
-  // Contador fields
-  contadorCpf: z.string().optional().default(''),
-  contadorNome: z.string().optional().default(''),
-  contadorCrc: z.string().optional().default(''),
-  coAtivo: z.boolean().optional().default(true),
-
   // Comissionado fields
   comissaoNomeComercial: z.string().optional().default(''),
   comissaoPercentual: z.number().min(0).max(100, 'Percentual deve ser entre 0 e 100').optional().default(0),
@@ -364,11 +360,7 @@ export const entidadeSchema = z.object({
   obraIdOperacaoAtendimento: z.number().optional().default(1),
   obraIdOperacaoDevolucao: z.number().optional().default(1),
 
-  // Outro, Prospecto, Aluno, Professor, Intermediador
-  idCategoriaOutro: z.number().optional().default(1),
-  ouAtivo: z.boolean().optional().default(true),
-  idCategoriaProspecto: z.number().optional().default(1),
-  prAtivo: z.boolean().optional().default(true),
+  // Aluno, Professor, Intermediador
   alTipoResponsavel: z.number().optional().default(1),
   alIdClienteResponsavel: z.number().optional().default(1),
   alDiaPreferenicaPagamento: z.number().min(1).max(31).optional().default(5),
@@ -483,23 +475,7 @@ export const entidadeSchema = z.object({
     }
   }
 
-  // 7. Validação Condicional de Contador (isContador)
-  if (data.isContador) {
-    if (!data.contadorNome) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Nome do contador é obrigatório',
-        path: ['contadorNome'],
-      });
-    }
-    if (data.contadorCpf && !isValidCPF(data.contadorCpf)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'CPF do contador inválido',
-        path: ['contadorCpf'],
-      });
-    }
-  }
+  // 7. Contador: o servidor confere CRC e CPF (spec_entidade_prospecto_outro_contador VAL-CT-01/02).
 
   // 8. Validações Condicionais Legadas (Regras de Papel e Inscrições)
   

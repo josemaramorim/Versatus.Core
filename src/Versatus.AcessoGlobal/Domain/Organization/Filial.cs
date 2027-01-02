@@ -36,6 +36,9 @@ public class Filial
     /// </summary>
     public bool Ativo { get; set; } = true;
 
+    /// <summary>Contador da filial (IDGLOCONTADOR) — só leitura, para a trava PC-D6 (spec_entidade_prospecto_outro_contador).</summary>
+    public int? IdContador { get; set; }
+
     // Logomarcas (armazenadas em byte[] no legado)
     public byte[]? Logomarca { get; set; }
     public byte[]? LogomarcaMedia { get; set; }

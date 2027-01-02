@@ -88,6 +88,12 @@ public record SalvarEntidadeDto
     /// <summary>Aba Representante (spec_entidade_representante RP-D2). Null: num representante novo valem os padrões; um gravado fica como está.</summary>
     public SalvarRepresentanteDto? Representante { get; init; }
 
+    /// <summary>Abas Prospecto, Outro e Contador (spec_entidade_prospecto_outro_contador PC-D2). Null: num papel novo valem
+    /// os padrões; um gravado fica como está.</summary>
+    public SalvarPapelCategoriaDto? Prospecto { get; init; }
+    public SalvarPapelCategoriaDto? Outro { get; init; }
+    public SalvarContadorDto? Contador { get; init; }
+
     /// <summary>Aba Fornecedor (spec_entidade_fornecedor_parte1 FN-D2). Null: num fornecedor novo valem os padrões; um gravado fica como está.</summary>
     public SalvarFornecedorDto? Fornecedor { get; init; }
 }
